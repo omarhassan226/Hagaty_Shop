@@ -1,0 +1,42 @@
+import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { AppModule } from './app.module';
+import { getEnv } from './config/env';
+import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
+import { ResponseEnvelopeInterceptor } from './common/interceptors/response.interceptor';
+
+async function bootstrap(): Promise<void> {
+  const env = getEnv();
+  const app = await NestFactory.create(AppModule);
+  const logger = new Logger('Bootstrap');
+
+  app.setGlobalPrefix(env.API_PREFIX);
+  app.use(helmet());
+  app.use(cookieParser());
+
+  const allowedOrigins = env.CORS_ORIGINS.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  app.enableCors({
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+  });
+
+  app.useGlobalFilters(new GlobalHttpExceptionFilter());
+  app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+
+  await app.listen(env.API_PORT);
+  logger.log(
+    `HAGATY API running on http://localhost:${env.API_PORT}/${env.API_PREFIX} (${env.NODE_ENV})`,
+  );
+}
+
+bootstrap().catch((err: unknown) => {
+  console.error('Fatal startup error:', err);
+  process.exit(1);
+});

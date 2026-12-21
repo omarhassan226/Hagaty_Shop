@@ -1,0 +1,162 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { pickLocalized, type PublicCategoryDto } from '@hagaty/shared-types';
+import { AdminShell } from '../../components/AdminShell';
+import { adminFetch } from '../../lib/api';
+import { useAdminLocale } from '../../lib/i18n';
+
+export default function AdminCategoriesPage() {
+  const { locale, t } = useAdminLocale();
+  const [categories, setCategories] = useState<PublicCategoryDto[]>([]);
+  const [nameAr, setNameAr] = useState('');
+  const [nameEn, setNameEn] = useState('');
+  const [slug, setSlug] = useState('');
+  const [sortOrder, setSortOrder] = useState('1');
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    const res = await adminFetch<PublicCategoryDto[]>('/admin/categories');
+    if (res.ok && res.data) setCategories(res.data);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const res = await adminFetch('/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: { ar: nameAr, en: nameEn || undefined },
+        slug,
+        sortOrder: Number(sortOrder),
+        isActive: true,
+      }),
+    });
+    if (!res.ok) {
+      setError(res.error || 'Error');
+      return;
+    }
+    setNameAr('');
+    setNameEn('');
+    setSlug('');
+    await load();
+  }
+
+  async function toggleActive(c: PublicCategoryDto) {
+    await adminFetch(`/admin/categories/${c.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: !c.isActive }),
+    });
+    await load();
+  }
+
+  return (
+    <AdminShell>
+      {() => (
+        <div className="space-y-6 max-w-5xl">
+          <h1 className="text-2xl font-bold text-slate-900">{t.categories}</h1>
+
+          <form
+            onSubmit={handleCreate}
+            className="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
+          >
+            <div>
+              <label className="block text-xs font-semibold mb-1">الاسم عربي *</label>
+              <input
+                required
+                value={nameAr}
+                onChange={(e) => setNameAr(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">English Name</label>
+              <input
+                dir="ltr"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Slug *</label>
+              <input
+                required
+                dir="ltr"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {locale === 'ar' ? 'الترتيب' : 'Order'}
+              </label>
+              <input
+                type="number"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold"
+            >
+              + {t.add}
+            </button>
+            {error && <p className="md:col-span-5 text-xs text-red-600">{error}</p>}
+          </form>
+
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'الترتيب' : 'Order'}</th>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'الاسم' : 'Name'}</th>
+                  <th className="p-3 text-start">Slug</th>
+                  <th className="p-3 text-start">{t.status}</th>
+                  <th className="p-3 text-start"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {categories.map((c) => (
+                  <tr key={c.id}>
+                    <td className="p-3 font-mono">{c.sortOrder}</td>
+                    <td className="p-3 font-semibold">{pickLocalized(c.name, locale)}</td>
+                    <td className="p-3 font-mono text-xs text-slate-600">{c.slug}</td>
+                    <td className="p-3">
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-md font-semibold ${
+                          c.isActive
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {c.isActive ? t.active : t.inactive}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <button
+                        onClick={() => toggleActive(c)}
+                        className="text-teal-700 hover:underline font-semibold text-xs"
+                      >
+                        {c.isActive
+                          ? locale === 'ar' ? 'تعطيل' : 'Disable'
+                          : locale === 'ar' ? 'تفعيل' : 'Enable'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </AdminShell>
+  );
+}

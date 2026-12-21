@@ -1,0 +1,447 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  pickLocalized,
+  type AdminProductDto,
+  type PublicCategoryDto,
+} from '@hagaty/shared-types';
+import { AdminShell } from '../../components/AdminShell';
+import { adminFetch } from '../../lib/api';
+import { useAdminLocale } from '../../lib/i18n';
+
+interface ProductFormState {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  slug: string;
+  sku: string;
+  categoryId: string;
+  shortDescAr: string;
+  shortDescEn: string;
+  costPrice: string;
+  basePrice: string;
+  compareAtPrice: string;
+  stockQuantity: string;
+  imageUrl: string;
+  status: 'draft' | 'published' | 'archived';
+  isFeatured: boolean;
+}
+
+const EMPTY_FORM: ProductFormState = {
+  nameAr: '',
+  nameEn: '',
+  slug: '',
+  sku: '',
+  categoryId: '',
+  shortDescAr: '',
+  shortDescEn: '',
+  costPrice: '50',
+  basePrice: '120',
+  compareAtPrice: '',
+  stockQuantity: '4',
+  imageUrl: '',
+  status: 'published',
+  isFeatured: false,
+};
+
+export default function AdminProductsPage() {
+  const { locale, t } = useAdminLocale();
+  const [products, setProducts] = useState<AdminProductDto[]>([]);
+  const [categories, setCategories] = useState<PublicCategoryDto[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function loadAll() {
+    const [pRes, cRes] = await Promise.all([
+      adminFetch<{ items: AdminProductDto[] }>('/admin/products?limit=100'),
+      adminFetch<PublicCategoryDto[]>('/admin/categories'),
+    ]);
+    if (pRes.ok && pRes.data) setProducts(pRes.data.items);
+    if (cRes.ok && cRes.data) setCategories(cRes.data);
+  }
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  function openCreate() {
+    setForm({ ...EMPTY_FORM, categoryId: categories[0]?.id ?? '' });
+    setMessage(null);
+    setShowForm(true);
+  }
+
+  function openEdit(p: AdminProductDto) {
+    setForm({
+      id: p.id,
+      nameAr: p.name.ar,
+      nameEn: p.name.en ?? '',
+      slug: p.slug,
+      sku: p.sku,
+      categoryId: p.categoryIds[0] ?? '',
+      shortDescAr: p.shortDescription?.ar ?? '',
+      shortDescEn: p.shortDescription?.en ?? '',
+      costPrice: String(p.costPrice),
+      basePrice: String(p.basePrice),
+      compareAtPrice: p.compareAtPrice ? String(p.compareAtPrice) : '',
+      stockQuantity: String(p.stockQuantity),
+      imageUrl: p.images[0]?.url ?? '',
+      status: p.status,
+      isFeatured: p.isFeatured,
+    });
+    setMessage(null);
+    setShowForm(true);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage(null);
+
+    const payload = {
+      name: { ar: form.nameAr, en: form.nameEn || undefined },
+      slug: form.slug,
+      sku: form.sku,
+      categoryIds: form.categoryId ? [form.categoryId] : [],
+      shortDescription: form.shortDescAr
+        ? { ar: form.shortDescAr, en: form.shortDescEn || undefined }
+        : undefined,
+      costPrice: Number(form.costPrice),
+      basePrice: Number(form.basePrice),
+      compareAtPrice: form.compareAtPrice ? Number(form.compareAtPrice) : undefined,
+      stockQuantity: Number(form.stockQuantity),
+      images: form.imageUrl
+        ? [{ url: form.imageUrl, altAr: form.nameAr, altEn: form.nameEn || form.nameAr }]
+        : [],
+      status: form.status,
+      isFeatured: form.isFeatured,
+    };
+
+    const res = form.id
+      ? await adminFetch(`/admin/products/${form.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      : await adminFetch('/admin/products', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+
+    setSaving(false);
+    if (!res.ok) {
+      setMessage(res.error || 'Error saving product');
+      return;
+    }
+    setShowForm(false);
+    await loadAll();
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm(locale === 'ar' ? 'هل أنت متأكد من حذف المنتج؟' : 'Delete this product?')) {
+      return;
+    }
+    await adminFetch(`/admin/products/${id}`, { method: 'DELETE' });
+    await loadAll();
+  }
+
+  return (
+    <AdminShell>
+      {() => (
+        <div className="space-y-6 max-w-6xl">
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-slate-900">{t.products}</h1>
+            <button
+              onClick={openCreate}
+              className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold"
+            >
+              + {t.add}
+            </button>
+          </div>
+
+          {showForm && (
+            <form
+              onSubmit={handleSubmit}
+              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4"
+            >
+              <h2 className="font-bold text-lg text-slate-900">
+                {form.id ? t.edit : t.add}
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    الاسم بالعربية *
+                  </label>
+                  <input
+                    required
+                    value={form.nameAr}
+                    onChange={(e) => setForm({ ...form, nameAr: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    English Name
+                  </label>
+                  <input
+                    dir="ltr"
+                    value={form.nameEn}
+                    onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Slug (URL) *
+                  </label>
+                  <input
+                    required
+                    dir="ltr"
+                    placeholder="satin-bonnet"
+                    value={form.slug}
+                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    SKU *
+                  </label>
+                  <input
+                    required
+                    dir="ltr"
+                    placeholder="HGT-BH-003"
+                    value={form.sku}
+                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'القسم' : 'Category'}
+                  </label>
+                  <select
+                    value={form.categoryId}
+                    onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  >
+                    <option value="">--</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {pickLocalized(c.name, locale)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {t.status}
+                  </label>
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        status: e.target.value as ProductFormState['status'],
+                      })
+                    }
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  >
+                    <option value="published">{t.published}</option>
+                    <option value="draft">{t.draft}</option>
+                    <option value="archived">{t.archived}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'سعر التكلفة (للإدارة فقط)' : 'Cost Price (Admin Only)'} *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={form.costPrice}
+                    onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'سعر البيع (ج.م)' : 'Selling Price (EGP)'} *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={form.basePrice}
+                    onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'السعر قبل الخصم (اختياري)' : 'Compare-at Price (Optional)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.compareAtPrice}
+                    onChange={(e) => setForm({ ...form, compareAtPrice: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'الكمية في المخزون' : 'Stock Quantity'} *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={form.stockQuantity}
+                    onChange={(e) => setForm({ ...form, stockQuantity: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'رابط الصورة الرئيسية' : 'Main Image URL'}
+                  </label>
+                  <input
+                    dir="ltr"
+                    type="url"
+                    placeholder="https://..."
+                    value={form.imageUrl}
+                    onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    وصف مختصر (عربي)
+                  </label>
+                  <input
+                    value={form.shortDescAr}
+                    onChange={(e) => setForm({ ...form, shortDescAr: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Short Description (EN)
+                  </label>
+                  <input
+                    dir="ltr"
+                    value={form.shortDescEn}
+                    onChange={(e) => setForm({ ...form, shortDescEn: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.isFeatured}
+                  onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                />
+                {locale === 'ar' ? 'منتج مميز في الصفحة الرئيسية' : 'Featured on homepage'}
+              </label>
+
+              {message && (
+                <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                  {message}
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="bg-teal-700 hover:bg-teal-800 text-white px-5 py-2 rounded-xl text-sm font-semibold"
+                >
+                  {t.save}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="bg-slate-200 hover:bg-slate-300 text-slate-800 px-5 py-2 rounded-xl text-sm font-semibold"
+                >
+                  {t.cancel}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'المنتج' : 'Product'}</th>
+                  <th className="p-3 text-start">SKU</th>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'التكلفة' : 'Cost'}</th>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'السعر' : 'Price'}</th>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'الهامش' : 'Margin'}</th>
+                  <th className="p-3 text-start">{locale === 'ar' ? 'المخزون' : 'Stock'}</th>
+                  <th className="p-3 text-start">{t.status}</th>
+                  <th className="p-3 text-start"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {products.map((p) => {
+                  const margin = p.basePrice - p.costPrice;
+                  const marginPct = p.basePrice > 0 ? Math.round((margin / p.basePrice) * 100) : 0;
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-semibold text-slate-900">
+                        {pickLocalized(p.name, locale)}
+                      </td>
+                      <td className="p-3 font-mono text-xs text-slate-600">{p.sku}</td>
+                      <td className="p-3 text-slate-600">{p.costPrice} {t.egp}</td>
+                      <td className="p-3 font-bold text-slate-900">{p.basePrice} {t.egp}</td>
+                      <td className="p-3 text-emerald-700 font-semibold">
+                        +{margin} ({marginPct}%)
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
+                            p.stockQuantity <= p.lowStockThreshold
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {p.stockQuantity}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span className="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                          {t[p.status]}
+                        </span>
+                      </td>
+                      <td className="p-3 flex gap-2">
+                        <button
+                          onClick={() => openEdit(p)}
+                          className="text-teal-700 hover:underline font-semibold"
+                        >
+                          {t.edit}
+                        </button>
+                        <button
+                          onClick={() => handleDelete(p.id)}
+                          className="text-red-600 hover:underline font-semibold"
+                        >
+                          {t.delete}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </AdminShell>
+  );
+}

@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Customizable HAGATY Design Tokens */
+:root {
+  --color-brand-primary: #0f766e;
+  --color-brand-dark: #115e59;
+  --color-brand-accent: #d97706;
+  --color-brand-soft: #f0fdfa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+}
+
+body {
+  background-color: var(--color-surface-muted);
+  color: #0f172a;
+}

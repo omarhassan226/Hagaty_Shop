@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { Category, CategorySchema } from '../../schemas/category.schema';
+import { Product, ProductSchema } from '../../schemas/product.schema';
+import { Bundle, BundleSchema } from '../../schemas/bundle.schema';
+import { ContentPage, ContentPageSchema } from '../../schemas/content-page.schema';
+import { SlugRedirect, SlugRedirectSchema } from '../../schemas/slug-redirect.schema';
+import { StoreSettings, StoreSettingsSchema } from '../../schemas/store-settings.schema';
+import { AdminAuthModule } from '../admin-auth/admin-auth.module';
+import { AdminCatalogController } from './admin-catalog.controller';
+import { CatalogService } from './catalog.service';
+import { PublicCatalogController } from './public-catalog.controller';
+
+@Module({
+  imports: [
+    AdminAuthModule,
+    MongooseModule.forFeature([
+      { name: Category.name, schema: CategorySchema },
+      { name: Product.name, schema: ProductSchema },
+      { name: Bundle.name, schema: BundleSchema },
+      { name: ContentPage.name, schema: ContentPageSchema },
+      { name: SlugRedirect.name, schema: SlugRedirectSchema },
+      { name: StoreSettings.name, schema: StoreSettingsSchema },
+    ]),
+  ],
+  controllers: [PublicCatalogController, AdminCatalogController],
+  providers: [CatalogService],
+  exports: [CatalogService],
+})
+export class CatalogModule {}

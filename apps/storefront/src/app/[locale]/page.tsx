@@ -1,0 +1,180 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import Image from 'next/image';
+import { pickLocalized, type Locale } from '@hagaty/shared-types';
+import {
+  buildAlternates,
+  getPublicBundles,
+  getPublicCategories,
+  getPublicProducts,
+  SITE_URL,
+} from '../../lib/api';
+import { getStoreText } from '../../lib/i18n';
+import { StoreFooter, StoreHeader } from '../../components/StoreChrome';
+import { ProductCard } from '../../components/ProductCard';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: Locale }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = getStoreText(locale);
+  return {
+    title: locale === 'ar' ? 'حاجاتي HAGATY | منتجات منتقاة لمدن القناة' : 'HAGATY | Curated Store for Canal Cities',
+    description: t.heroSubtitle,
+    alternates: buildAlternates('/'),
+  };
+}
+
+export default async function StoreHomePage({
+  params,
+}: {
+  params: Promise<{ locale: Locale }>;
+}) {
+  const { locale } = await params;
+  const t = getStoreText(locale);
+
+  const [categoriesData, productsData, bundlesData] = await Promise.all([
+    getPublicCategories(),
+    getPublicProducts('limit=8&sort=featured'),
+    getPublicBundles(),
+  ]);
+
+  const categories = categoriesData ?? [];
+  const products = productsData?.items ?? [];
+  const bundles = bundlesData ?? [];
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'OnlineStore',
+    name: 'HAGATY | حاجاتي',
+    url: `${SITE_URL}/${locale}`,
+    areaServed: ['Ismailia', 'Suez', 'Port Said'],
+  };
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <StoreHeader locale={locale} categories={categories} currentPath="" />
+
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="bg-gradient-to-b from-brand-soft to-surface-muted py-10 sm:py-14 px-4">
+          <div className="max-w-4xl mx-auto text-center space-y-4">
+            <span className="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+              {t.tagline}
+            </span>
+            <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 leading-tight">
+              {t.heroTitle}
+            </h1>
+            <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto">
+              {t.heroSubtitle}
+            </p>
+          </div>
+        </section>
+
+        {/* Trust Bar */}
+        <section className="max-w-6xl mx-auto px-4 -mt-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-slate-200 rounded-2xl p-4 shadow-sm">
+            {[
+              { title: t.codTitle, desc: t.codDesc },
+              { title: t.deliveryTitle, desc: t.deliveryDesc },
+              { title: t.curatedTitle, desc: t.curatedDesc },
+              { title: t.returnsTitle, desc: t.returnsDesc },
+            ].map((item) => (
+              <div key={item.title} className="p-2">
+                <div className="font-bold text-sm text-brand-dark">{item.title}</div>
+                <div className="text-xs text-slate-600 mt-0.5">{item.desc}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Categories */}
+        <section className="max-w-6xl mx-auto px-4 pt-10">
+          <h2 className="text-xl font-bold text-slate-900 mb-5">{t.categoriesTitle}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {categories.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/${locale}/category/${cat.slug}`}
+                className="bg-surface border border-slate-200 rounded-2xl p-4 hover:border-brand-primary transition-colors"
+              >
+                <div className="font-bold text-slate-900 text-sm sm:text-base">
+                  {pickLocalized(cat.name, locale)}
+                </div>
+                {cat.description && (
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                    {pickLocalized(cat.description, locale)}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Featured Products */}
+        <section className="max-w-6xl mx-auto px-4 pt-12">
+          <h2 className="text-xl font-bold text-slate-900 mb-5">{t.featuredTitle}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} locale={locale} />
+            ))}
+          </div>
+        </section>
+
+        {/* Curated Bundles */}
+        {bundles.length > 0 && (
+          <section className="max-w-6xl mx-auto px-4 pt-12">
+            <h2 className="text-xl font-bold text-slate-900 mb-5">{t.bundlesTitle}</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {bundles.map((b) => (
+                <Link
+                  key={b.id}
+                  href={`/${locale}/gifts/${b.slug}`}
+                  className="bg-surface border border-amber-200 rounded-2xl p-5 flex gap-4 items-center hover:border-amber-400 transition-colors"
+                >
+                  {b.image && (
+                    <div className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100">
+                      <Image
+                        src={b.image.url}
+                        alt={pickLocalized(b.name, locale)}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="space-y-1 flex-1">
+                    <div className="font-bold text-slate-900">
+                      {pickLocalized(b.name, locale)}
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2">
+                      {pickLocalized(b.description, locale)}
+                    </p>
+                    <div className="flex items-baseline gap-2 pt-1">
+                      <span className="text-lg font-bold text-brand-primary">
+                        {b.bundlePrice} {t.egp}
+                      </span>
+                      {b.compareAtPrice && (
+                        <span className="text-xs line-through text-slate-400">
+                          {b.compareAtPrice} {t.egp}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      <StoreFooter locale={locale} />
+    </div>
+  );
+}
