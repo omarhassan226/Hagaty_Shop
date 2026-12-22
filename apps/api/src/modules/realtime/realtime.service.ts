@@ -7,9 +7,11 @@ import type {
   ChatMessageDto,
   ConversationDto,
   ConversationStatus,
+  CustomerNotificationDto,
 } from '@hagaty/shared-types';
 import { AppException } from '../../common/filters/http-exception.filter';
 import { getEnv } from '../../config/env';
+import { User, UserDocument } from '../../schemas/user.schema';
 import {
   Conversation,
   ConversationDocument,
@@ -32,6 +34,8 @@ export class RealtimeService {
     private readonly msgModel: Model<MessageDocument>,
     @InjectModel(Notification.name)
     private readonly notifModel: Model<NotificationDocument>,
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
     private readonly gateway: RealtimeGateway,
   ) {}
 
@@ -81,6 +85,94 @@ export class RealtimeService {
     await this.notifModel.updateMany(
       { recipientType: 'admin' },
       { $addToSet: { readBy: new Types.ObjectId(adminId) } },
+    );
+    return { readAll: true };
+  }
+
+  // ==================== CUSTOMER NOTIFICATIONS (ORDER UPDATES + ADMIN REPLIES) ====================
+
+  async notifyCustomerByUserOrPhone(input: {
+    userId?: string;
+    phone?: string;
+    conversationId?: string;
+    type: 'order_status' | 'new_message' | 'system';
+    title: string;
+    body: string;
+    route: string;
+    data?: Record<string, string>;
+  }): Promise<void> {
+    let resolvedUserId = input.userId;
+    if (!resolvedUserId && input.phone) {
+      const user = await this.userModel
+        .findOne({ phone: input.phone, role: 'customer' })
+        .select('_id')
+        .lean()
+        .exec();
+      if (user) resolvedUserId = user._id.toString();
+    }
+
+    const payloadData = { ...(input.data ?? {}), route: input.route };
+
+    if (resolvedUserId) {
+      const doc = await this.notifModel.create({
+        recipientType: 'customer',
+        recipientId: new Types.ObjectId(resolvedUserId),
+        type: input.type,
+        title: input.title,
+        body: input.body,
+        data: payloadData,
+        readBy: [],
+      });
+      const dto = this.toCustomerNotificationDto(doc, resolvedUserId);
+      this.gateway.emitCustomerNotification(
+        { customerId: resolvedUserId, conversationId: input.conversationId },
+        dto,
+      );
+    } else if (input.conversationId) {
+      // Guest chat live toast even without registered account
+      this.gateway.emitCustomerNotification(
+        { conversationId: input.conversationId },
+        {
+          id: `live_${Date.now()}`,
+          type: input.type,
+          title: input.title,
+          body: input.body,
+          route: input.route,
+          data: payloadData,
+          isRead: false,
+          createdAt: new Date().toISOString(),
+        },
+      );
+    }
+  }
+
+  async listCustomerNotifications(customerId: string, limit = 30) {
+    const docs = await this.notifModel
+      .find({
+        recipientType: 'customer',
+        recipientId: new Types.ObjectId(customerId),
+      })
+      .sort({ createdAt: -1 })
+      .limit(Math.min(100, limit))
+      .exec();
+
+    const items = docs.map((d) => this.toCustomerNotificationDto(d, customerId));
+    const unreadCount = items.filter((n) => !n.isRead).length;
+    return { items, unreadCount };
+  }
+
+  async markCustomerNotificationRead(id: string, customerId: string) {
+    await this.notifModel.updateOne(
+      { _id: id, recipientType: 'customer', recipientId: new Types.ObjectId(customerId) },
+      { $addToSet: { readBy: new Types.ObjectId(customerId) } },
+    );
+    return { read: true };
+  }
+
+  async markAllCustomerNotificationsRead(customerId: string) {
+    await this.notifModel.updateMany(
+      { recipientType: 'customer', recipientId: new Types.ObjectId(customerId) },
+      { $addToSet: { readBy: new Types.ObjectId(customerId) } },
     );
     return { readAll: true };
   }
@@ -267,6 +359,22 @@ export class RealtimeService {
     this.gateway.emitNewChatMessage(convDto.id, msgDto);
     this.gateway.emitConversationUpdated(convDto);
 
+    // Notify customer (persisted if registered + live toast via Socket.IO)
+    try {
+      await this.notifyCustomerByUserOrPhone({
+        userId: conv.customerId?.toString(),
+        phone: conv.customerPhone,
+        conversationId: convDto.id,
+        type: 'new_message',
+        title: 'رسالة جديدة من دعم حاجاتي',
+        body: text.slice(0, 100),
+        route: '/notifications?openChat=1',
+        data: { conversationId: convDto.id },
+      });
+    } catch {
+      // non-blocking
+    }
+
     return msgDto;
   }
 
@@ -329,6 +437,27 @@ export class RealtimeService {
       isRead: adminId
         ? doc.readBy.some((r) => r.toString() === adminId)
         : false,
+      createdAt: (timestamps.createdAt ?? new Date()).toISOString(),
+    };
+  }
+
+  private toCustomerNotificationDto(
+    doc: NotificationDocument,
+    customerId: string,
+  ): CustomerNotificationDto {
+    const timestamps = doc as unknown as { createdAt?: Date };
+    const type =
+      doc.type === 'order_status' || doc.type === 'new_message'
+        ? doc.type
+        : 'system';
+    return {
+      id: doc._id.toString(),
+      type,
+      title: doc.title,
+      body: doc.body,
+      route: doc.data?.route || '/notifications',
+      data: doc.data ?? {},
+      isRead: doc.readBy.some((r) => r.toString() === customerId),
       createdAt: (timestamps.createdAt ?? new Date()).toISOString(),
     };
   }

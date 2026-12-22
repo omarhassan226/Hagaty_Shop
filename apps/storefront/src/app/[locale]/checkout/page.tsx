@@ -10,6 +10,8 @@ import {
   type Locale,
 } from '@hagaty/shared-types';
 import { useCart } from '../../../components/CartProvider';
+import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { Spinner } from '../../../components/Spinner';
 import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -34,6 +36,7 @@ export default function CheckoutPage() {
   const params = useParams<{ locale: string }>();
   const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
   const { items, clearCart, attribution } = useCart();
+  const { user, refreshAuth } = useCustomerAuth();
 
   const [zones, setZones] = useState<DeliveryZonePublic[]>([]);
   const [governorate, setGovernorate] = useState<CanalGovernorate>('Ismailia');
@@ -46,6 +49,18 @@ export default function CheckoutPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
+
+  const [quickPassword, setQuickPassword] = useState('');
+  const [quickRegistering, setQuickRegistering] = useState(false);
+  const [quickRegMsg, setQuickRegMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      if (!name) setName(user.name);
+      if (!phone) setPhone(user.phone);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const [quote, setQuote] = useState<CheckoutQuoteDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -158,6 +173,35 @@ export default function CheckoutPage() {
     }
   }
 
+  async function handleQuickRegister(e: FormEvent) {
+    e.preventDefault();
+    setQuickRegistering(true);
+    setQuickRegMsg(null);
+    try {
+      const res = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name, phone, password: quickPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setQuickRegMsg(json?.error?.message || 'تعذر إنشاء الحساب');
+        return;
+      }
+      await refreshAuth();
+      setQuickRegMsg(
+        locale === 'ar'
+          ? 'تم إنشاء حسابك وربط هذا الطلب به بنجاح ✓ ستصلك إشعارات فورية بكل تحديث!'
+          : 'Account created & linked to this order ✓ You will now receive live notifications!',
+      );
+    } catch {
+      setQuickRegMsg('تعذر الاتصال بالخادم');
+    } finally {
+      setQuickRegistering(false);
+    }
+  }
+
   if (confirmation) {
     const trackHref = confirmation.trackingToken
       ? `/${locale}/track?order=${encodeURIComponent(confirmation.orderNumber)}&token=${encodeURIComponent(confirmation.trackingToken)}`
@@ -185,11 +229,54 @@ export default function CheckoutPage() {
                 : `Cash on Delivery Total: ${confirmation.grandTotal} EGP`}
             </div>
           </div>
-          <p className="text-xs text-slate-600">
-            {locale === 'ar'
-              ? 'سنتواصل معك لتأكيد الطلب قبل الشحن. احتفظ برقم الطلب لمتابعة حالته في أي وقت.'
-              : 'We will contact you to confirm before dispatch. Keep your order number to track status anytime.'}
-          </p>
+
+          {!user && (
+            <form
+              onSubmit={handleQuickRegister}
+              className="bg-brand-soft border border-teal-200 rounded-2xl p-4 text-start space-y-3"
+            >
+              <div className="font-bold text-sm text-brand-dark">
+                {locale === 'ar'
+                  ? 'اختياري: احفظ حسابك لمتابعة طلبك واستلام الإشعارات الفورية'
+                  : 'Optional: Save an account to track this order & get live updates'}
+              </div>
+              <p className="text-xs text-slate-600">
+                {locale === 'ar'
+                  ? `سنستخدم بياناتك (${name} — ${phone})، فقط اختر كلمة مرور:`
+                  : `We'll use (${name} — ${phone}). Just pick a password:`}
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  dir="ltr"
+                  placeholder={locale === 'ar' ? 'كلمة مرور (6+ أحرف)' : 'Password (6+ chars)'}
+                  value={quickPassword}
+                  onChange={(e) => setQuickPassword(e.target.value)}
+                  className="flex-1 border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={quickRegistering}
+                  className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0"
+                >
+                  {quickRegistering && <Spinner size="sm" />}
+                  <span>{locale === 'ar' ? 'إنشاء حساب' : 'Save'}</span>
+                </button>
+              </div>
+              {quickRegMsg && (
+                <p className="text-xs font-semibold text-teal-800">{quickRegMsg}</p>
+              )}
+            </form>
+          )}
+
+          {user && quickRegMsg && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">
+              {quickRegMsg}
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link
               href={trackHref}
@@ -398,11 +485,14 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-brand-primary hover:bg-brand-dark disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm transition-colors"
+                className="w-full bg-brand-primary hover:bg-brand-dark disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
               >
-                {submitting
-                  ? locale === 'ar' ? 'جاري تأكيد الطلب...' : 'Placing Order...'
-                  : locale === 'ar' ? 'تأكيد الطلب الآن' : 'Place COD Order'}
+                {submitting && <Spinner size="sm" />}
+                <span>
+                  {submitting
+                    ? locale === 'ar' ? 'جاري تأكيد الطلب...' : 'Placing Order...'
+                    : locale === 'ar' ? 'تأكيد الطلب الآن' : 'Place COD Order'}
+                </span>
               </button>
             </div>
           </form>

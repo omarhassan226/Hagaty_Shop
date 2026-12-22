@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import type { Locale, OrderStatus, PublicOrderTrackDto } from '@hagaty/shared-types';
+import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -116,11 +117,14 @@ export default function TrackOrderPage() {
           <button
             type="submit"
             disabled={loading}
-            className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-6 py-2.5 rounded-xl text-sm"
+            className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-6 py-2.5 rounded-xl text-sm flex items-center gap-2"
           >
-            {loading
-              ? locale === 'ar' ? 'جاري البحث...' : 'Checking...'
-              : locale === 'ar' ? 'عرض حالة الطلب' : 'Check Status'}
+            {loading && <Spinner size="sm" />}
+            <span>
+              {loading
+                ? locale === 'ar' ? 'جاري البحث...' : 'Checking...'
+                : locale === 'ar' ? 'عرض حالة الطلب' : 'Check Status'}
+            </span>
           </button>
           {error && <p className="text-sm text-red-600 font-semibold">{error}</p>}
         </form>

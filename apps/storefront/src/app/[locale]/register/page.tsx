@@ -1,0 +1,144 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import type { Locale } from '@hagaty/shared-types';
+import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { Spinner } from '../../../components/Spinner';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+export default function CustomerRegisterPage() {
+  const params = useParams<{ locale: string }>();
+  const router = useRouter();
+  const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
+  const { refreshAuth } = useCustomerAuth();
+
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name, phone, email: email || undefined, password }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error?.message || 'تعذر إنشاء الحساب');
+        return;
+      }
+      await refreshAuth();
+      router.push(`/${locale}/account`);
+    } catch {
+      setError('تعذر الاتصال بالخادم');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="flex-1 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-surface border border-slate-200 rounded-3xl p-8 space-y-6 shadow-sm">
+        <div className="text-center space-y-1">
+          <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
+            حاجاتي HAGATY
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900 pt-2">
+            {locale === 'ar' ? 'إنشاء حساب جديد (اختياري)' : 'Create Optional Account'}
+          </h1>
+          <p className="text-xs text-slate-500">
+            {locale === 'ar'
+              ? 'سيتم ربط جميع طلباتك السابقة بنفس رقم الموبايل تلقائيًا'
+              : 'All past orders using your phone number will link automatically'}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {locale === 'ar' ? 'الاسم بالكامل *' : 'Full Name *'}
+            </label>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {locale === 'ar' ? 'رقم الموبايل المصري *' : 'Egyptian Mobile *'}
+            </label>
+            <input
+              required
+              dir="ltr"
+              placeholder="01012345678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {locale === 'ar' ? 'البريد الإلكتروني (اختياري)' : 'Email (Optional)'}
+            </label>
+            <input
+              type="email"
+              dir="ltr"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {locale === 'ar' ? 'كلمة المرور (6 أحرف على الأقل) *' : 'Password (min 6 chars) *'}
+            </label>
+            <input
+              required
+              type="password"
+              minLength={6}
+              dir="ltr"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-brand-primary hover:bg-brand-dark disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2"
+          >
+            {loading && <Spinner size="sm" />}
+            <span>{locale === 'ar' ? 'إنشاء الحساب' : 'Create Account'}</span>
+          </button>
+        </form>
+
+        <div className="text-center text-xs text-slate-600">
+          {locale === 'ar' ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
+          <Link href={`/${locale}/login`} className="text-brand-primary font-bold hover:underline">
+            {locale === 'ar' ? 'تسجيل الدخول' : 'Sign In'}
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}

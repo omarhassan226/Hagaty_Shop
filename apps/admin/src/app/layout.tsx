@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Cairo } from 'next/font/google';
 import { AdminLocaleProvider } from '../lib/i18n';
+import { GlobalLoadingBar } from '../components/Spinner';
 import './globals.css';
 
 const cairo = Cairo({
@@ -22,7 +23,10 @@ export default function AdminRootLayout({
   return (
     <html lang="ar" dir="rtl" className={cairo.variable}>
       <body className="font-sans antialiased min-h-screen">
-        <AdminLocaleProvider>{children}</AdminLocaleProvider>
+        <AdminLocaleProvider>
+          <GlobalLoadingBar />
+          {children}
+        </AdminLocaleProvider>
       </body>
     </html>
   );

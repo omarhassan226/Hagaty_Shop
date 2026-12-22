@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { io, type Socket } from 'socket.io-client';
 import type { ChatMessageDto, ConversationDto } from '@hagaty/shared-types';
 import { trackEvent } from '../lib/tracker';
+import { useCustomerAuth } from './CustomerAuthProvider';
+import { Spinner } from './Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
@@ -12,12 +14,25 @@ const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000'
 export function SupportChatWidget() {
   const pathname = usePathname();
   const isEn = pathname?.startsWith('/en');
+  const { openChatTick, user } = useCustomerAuth();
 
   const [open, setOpen] = useState(false);
   const [conversation, setConversation] = useState<ConversationDto | null>(null);
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+
+  useEffect(() => {
+    if (openChatTick > 0) setOpen(true);
+  }, [openChatTick]);
+
+  useEffect(() => {
+    if (user) {
+      if (!name) setName(user.name);
+      if (!phone) setPhone(user.phone);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -211,11 +226,14 @@ export function SupportChatWidget() {
               <button
                 type="submit"
                 disabled={sending}
-                className="w-full bg-brand-primary hover:bg-brand-dark text-white font-bold py-2.5 rounded-xl text-sm"
+                className="w-full bg-brand-primary hover:bg-brand-dark text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2"
               >
-                {sending
-                  ? isEn ? 'Sending...' : 'جاري الإرسال...'
-                  : isEn ? 'Start Chat' : 'بدء المحادثة'}
+                {sending && <Spinner size="sm" />}
+                <span>
+                  {sending
+                    ? isEn ? 'Sending...' : 'جاري الإرسال...'
+                    : isEn ? 'Start Chat' : 'بدء المحادثة'}
+                </span>
               </button>
             </form>
           ) : (
@@ -266,9 +284,10 @@ export function SupportChatWidget() {
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}
-                  className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs"
+                  className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
                 >
-                  {isEn ? 'Send' : 'إرسال'}
+                  {sending && <Spinner size="sm" />}
+                  <span>{isEn ? 'Send' : 'إرسال'}</span>
                 </button>
               </form>
               {error && <p className="px-3 pb-2 text-xs text-red-600">{error}</p>}

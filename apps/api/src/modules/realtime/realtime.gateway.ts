@@ -14,6 +14,7 @@ import {
   type AdminNotificationDto,
   type ChatMessageDto,
   type ConversationDto,
+  type CustomerNotificationDto,
 } from '@hagaty/shared-types';
 import { getEnv } from '../../config/env';
 import {
@@ -21,14 +22,19 @@ import {
   type AdminJwtPayload,
 } from '../admin-auth/admin-auth.guard';
 import {
+  CUSTOMER_ACCESS_COOKIE,
+  type CustomerJwtPayload,
+} from '../customer-auth/customer-auth.guard';
+import {
   CHAT_TOKEN_COOKIE,
   parseCookieHeader,
   verifyChatToken,
 } from './chat-token.util';
 
 export interface SocketAuthData {
-  kind: 'admin' | 'guest_chat';
+  kind: 'admin' | 'customer' | 'guest_chat';
   adminId?: string;
+  customerId?: string;
   conversationId?: string;
   guestSessionId?: string;
 }
@@ -79,20 +85,42 @@ export class RealtimeGateway implements OnGatewayConnection {
       }
     }
 
-    // 2. Check verified Guest Chat cookie
+    // 2. Check Customer Auth cookie and/or Guest Chat cookie
+    let authenticated = false;
+    const authData: SocketAuthData = { kind: 'guest_chat' };
+
+    const custToken = cookies[CUSTOMER_ACCESS_COOKIE];
+    if (custToken) {
+      try {
+        const custPayload = await this.jwtService.verifyAsync<CustomerJwtPayload>(
+          custToken,
+          { secret: env.JWT_CUSTOMER_ACCESS_SECRET },
+        );
+        if (custPayload.scope === 'customer') {
+          authData.kind = 'customer';
+          authData.customerId = custPayload.sub;
+          await client.join(`customer:${custPayload.sub}`);
+          authenticated = true;
+        }
+      } catch {
+        // ignore invalid customer token
+      }
+    }
+
     const chatToken = cookies[CHAT_TOKEN_COOKIE];
     const verifiedChat = verifyChatToken(chatToken, env.CHAT_TOKEN_SECRET);
     if (verifiedChat) {
-      const authData: SocketAuthData = {
-        kind: 'guest_chat',
-        conversationId: verifiedChat.conversationId,
-        guestSessionId: verifiedChat.guestSessionId,
-      };
-      client.data.auth = authData;
+      authData.conversationId = verifiedChat.conversationId;
+      authData.guestSessionId = verifiedChat.guestSessionId;
       await client.join(`conversation:${verifiedChat.conversationId}`);
+      authenticated = true;
+    }
+
+    if (authenticated) {
+      client.data.auth = authData;
       client.emit('connection:ready', {
-        scope: 'guest_chat',
-        conversationId: verifiedChat.conversationId,
+        scope: authData.kind,
+        conversationId: authData.conversationId,
         serverTime: new Date().toISOString(),
       });
       return;
@@ -137,5 +165,22 @@ export class RealtimeGateway implements OnGatewayConnection {
   emitConversationUpdated(conversation: ConversationDto): void {
     if (!this.server) return;
     this.server.to('admin:global').emit('chat:conversation:updated', { conversation });
+  }
+
+  emitCustomerNotification(
+    target: { customerId?: string; conversationId?: string },
+    notification: CustomerNotificationDto,
+  ): void {
+    if (!this.server) return;
+    if (target.customerId) {
+      this.server
+        .to(`customer:${target.customerId}`)
+        .emit('customer:notification:new', { notification });
+    }
+    if (target.conversationId) {
+      this.server
+        .to(`conversation:${target.conversationId}`)
+        .emit('customer:notification:new', { notification });
+    }
   }
 }

@@ -773,6 +773,31 @@ export class OrdersService {
       after: { orderStatus: nextStatus, reason },
     });
 
+    // Notify customer in real time + persist in their notifications inbox
+    const statusArMap: Record<OrderStatus, string> = {
+      pending_confirmation: 'بانتظار التأكيد',
+      confirmed: 'تم تأكيد الطلب',
+      preparing: 'جاري تجهيز طلبك',
+      ready_for_dispatch: 'طلبك جاهز للشحن',
+      out_for_delivery: 'طلبك خرج مع المندوب للتوصيل',
+      delivered: 'تم تسليم طلبك بنجاح',
+      cancelled: 'تم إلغاء الطلب',
+      returned: 'مرتجع / تعذر التسليم',
+    };
+    try {
+      await this.realtimeService.notifyCustomerByUserOrPhone({
+        userId: order.userId?.toString(),
+        phone: order.customer.phone,
+        type: 'order_status',
+        title: `تحديث حالة الطلب #${order.orderNumber}`,
+        body: statusArMap[nextStatus] || nextStatus,
+        route: `/track?order=${encodeURIComponent(order.orderNumber)}`,
+        data: { orderNumber: order.orderNumber, status: nextStatus },
+      });
+    } catch {
+      // non-blocking
+    }
+
     return this.toAdminOrderDto(order);
   }
 

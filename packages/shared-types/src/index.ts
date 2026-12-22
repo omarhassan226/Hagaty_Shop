@@ -629,3 +629,37 @@ export interface AdminNotificationDto {
   isRead: boolean;
   createdAt: string;
 }
+
+// --- Customer Optional Auth & Notifications ---
+
+export interface CustomerProfileAuthDto {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+}
+
+export interface CustomerAddressDto {
+  id: string;
+  recipientName: string;
+  phone: string;
+  governorate: CanalGovernorate;
+  area: string;
+  street: string;
+  building?: string;
+  floor?: string;
+  apartment?: string;
+  deliveryNotes?: string;
+  isDefault: boolean;
+}
+
+export interface CustomerNotificationDto {
+  id: string;
+  type: 'order_status' | 'new_message' | 'system';
+  title: string;
+  body: string;
+  route: string;
+  data: Record<string, string>;
+  isRead: boolean;
+  createdAt: string;
+}

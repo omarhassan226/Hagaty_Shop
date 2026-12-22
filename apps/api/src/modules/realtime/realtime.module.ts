@@ -9,6 +9,7 @@ import {
   Notification,
   NotificationSchema,
 } from '../../schemas/notification.schema';
+import { User, UserSchema } from '../../schemas/user.schema';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { AdminRealtimeController } from './admin-realtime.controller';
 import { PublicChatController } from './public-chat.controller';
@@ -22,6 +23,7 @@ import { RealtimeService } from './realtime.service';
       { name: Conversation.name, schema: ConversationSchema },
       { name: Message.name, schema: MessageSchema },
       { name: Notification.name, schema: NotificationSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
   controllers: [PublicChatController, AdminRealtimeController],

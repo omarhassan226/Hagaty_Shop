@@ -363,3 +363,35 @@ export const updateConversationStatusSchema = z.object({
   status: z.enum(['open', 'pending', 'closed']).optional(),
   isBlocked: z.boolean().optional(),
 });
+
+// --- Customer Optional Auth & Address Validation ---
+
+export const customerRegisterSchema = z.object({
+  name: z.string().trim().min(2, 'يرجى إدخال الاسم بالكامل').max(80),
+  phone: egyptianPhoneSchema,
+  email: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
+  password: z.string().min(6, 'كلمة المرور يجب أن لا تقل عن 6 أحرف').max(100),
+});
+
+export const customerLoginSchema = z.object({
+  identifier: z.string().trim().min(4, 'أدخل رقم الموبايل أو البريد الإلكتروني'),
+  password: z.string().min(6, 'كلمة المرور مطلوبة'),
+});
+
+export const updateCustomerProfileSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
+});
+
+export const upsertCustomerAddressSchema = z.object({
+  recipientName: z.string().trim().min(2).max(80),
+  phone: egyptianPhoneSchema,
+  governorate: canalGovernorateSchema,
+  area: z.string().trim().min(2).max(80),
+  street: z.string().trim().min(4).max(200),
+  building: z.string().trim().max(40).optional(),
+  floor: z.string().trim().max(20).optional(),
+  apartment: z.string().trim().max(20).optional(),
+  deliveryNotes: z.string().trim().max(250).optional(),
+  isDefault: z.boolean().default(false),
+});
