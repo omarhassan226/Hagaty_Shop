@@ -27,7 +27,8 @@ const envSchema = z.object({
   COOKIE_DOMAIN: z.string().optional(),
 
   GEMINI_API_KEY: z.string().trim().optional(),
-  GEMINI_MODEL: z.string().trim().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().trim().default('gemini-3.5-flash-lite'),
+  GEMINI_MODELS: z.string().trim().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

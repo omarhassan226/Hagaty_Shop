@@ -11,6 +11,11 @@ import {
   extractBudgetFromText,
   scoreProductsLocally,
 } from './ai-grounding.utils';
+import {
+  buildGeminiModelChain,
+  DEFAULT_GEMINI_MODEL_CHAIN,
+  resetCachedGeminiModel,
+} from './gemini-client';
 
 const MOCK_PRODUCTS: PublicProductDto[] = [
   {
@@ -149,5 +154,15 @@ describe('AI Concierge Grounding & Anti-Hallucination Utilities', () => {
         locale: 'ar',
       }).success,
     ).toBe(true);
+  });
+
+  it('builds a deduplicated Gemini multi-model fallback chain', () => {
+    resetCachedGeminiModel();
+    const chain = buildGeminiModelChain('models/gemini-3.5-flash-lite', 'gemini-3.5-flash,gemini-2.0-flash');
+    expect(chain[0]).toBe('gemini-3.5-flash-lite');
+    expect(chain).toContain('gemini-3.5-flash');
+    expect(chain).toContain('gemini-flash-latest');
+    expect(new Set(chain).size).toBe(chain.length);
+    expect(chain.length).toBeGreaterThanOrEqual(DEFAULT_GEMINI_MODEL_CHAIN.length);
   });
 });

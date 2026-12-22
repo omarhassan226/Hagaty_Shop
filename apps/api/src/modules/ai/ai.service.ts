@@ -20,6 +20,10 @@ import {
   extractBudgetFromText,
   scoreProductsLocally,
 } from './ai-grounding.utils';
+import {
+  generateGeminiJsonWithFallback,
+  getActiveGeminiModel,
+} from './gemini-client';
 
 interface GeminiStructuredOutput {
   reply?: string;
@@ -52,7 +56,7 @@ export class AiService {
     return {
       geminiEnabled,
       visionSupported: geminiEnabled,
-      model: env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: getActiveGeminiModel(env.GEMINI_MODEL),
       engineLabelAr: geminiEnabled
         ? 'مدعوم بذكاء Google Gemini الفوري + كتالوج حاجاتي الحقيقي'
         : 'محرك حاجاتي الذكي المربوط مباشرة بالمخزون الحقيقي',
@@ -294,47 +298,17 @@ ${JSON.stringify(catalogCompact)}`;
       }`,
     });
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      args.model,
-    )}:generateContent?key=${encodeURIComponent(args.apiKey)}`;
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 14_000);
-
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: userParts }],
-          generationConfig: {
-            temperature: 0.35,
-            responseMimeType: 'application/json',
-          },
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        this.logger.warn(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
-        return null;
-      }
-
-      const json = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) return null;
-
-      const parsed = JSON.parse(rawText) as GeminiStructuredOutput;
-      return parsed;
-    } finally {
-      clearTimeout(timeout);
-    }
+    const env = getEnv();
+    const result = await generateGeminiJsonWithFallback<GeminiStructuredOutput>({
+      apiKey: args.apiKey,
+      primaryModel: args.model,
+      extraModelsCsv: env.GEMINI_MODELS,
+      systemInstruction,
+      userParts,
+      temperature: 0.35,
+      timeoutMs: 12_000,
+    });
+    return result?.data ?? null;
   }
 
   private buildLocalReply(

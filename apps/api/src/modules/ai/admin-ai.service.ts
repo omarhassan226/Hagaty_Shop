@@ -15,6 +15,7 @@ import { Order, OrderDocument } from '../../schemas/order.schema';
 import { Expense, ExpenseDocument } from '../../schemas/expense.schema';
 import { StoreSettings, StoreSettingsDocument } from '../../schemas/store-settings.schema';
 import { StockAlert, StockAlertDocument } from '../../schemas/stock-alert.schema';
+import { generateGeminiJsonWithFallback } from './gemini-client';
 
 function slugifyLatin(input: string, fallbackPrefix: string): string {
   const cleaned = input
@@ -379,31 +380,17 @@ ${schemaByEntity[args.entityType]}`;
       text: `Admin hint/prompt: ${args.prompt || 'Generate professional fields from the provided context/image.'}\nExisting form context: ${JSON.stringify(args.context ?? {})}`,
     });
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      args.model,
-    )}:generateContent?key=${encodeURIComponent(args.apiKey)}`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: 'application/json',
-        },
-      }),
+    const env = getEnv();
+    const result = await generateGeminiJsonWithFallback<Record<string, unknown>>({
+      apiKey: args.apiKey,
+      primaryModel: args.model,
+      extraModelsCsv: env.GEMINI_MODELS,
+      systemInstruction,
+      userParts: parts,
+      temperature: 0.4,
+      timeoutMs: 14_000,
     });
-
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const raw = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) return null;
-    return JSON.parse(raw) as Record<string, unknown>;
+    return result?.data ?? null;
   }
 
   private async callGeminiAdvisor(args: {
@@ -433,47 +420,28 @@ Return ONLY valid JSON:
 REAL METRICS (Last 30 Days):
 ${JSON.stringify({ ...args.metricsSnapshot, lowStockNames: args.lowStockNames, outOfStockNames: args.outOfStockNames })}`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      args.model,
-    )}:generateContent?key=${encodeURIComponent(args.apiKey)}`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text:
-                  args.question ||
-                  'Give me an executive profit, COD risk, and restock analysis for my store this month.',
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.35,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const raw = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) return null;
-    return JSON.parse(raw) as {
+    const env = getEnv();
+    const result = await generateGeminiJsonWithFallback<{
       answer: string;
       profitAlerts: string[];
       restockActions: string[];
       growthIdeas: string[];
-    };
+    }>({
+      apiKey: args.apiKey,
+      primaryModel: args.model,
+      extraModelsCsv: env.GEMINI_MODELS,
+      systemInstruction,
+      userParts: [
+        {
+          text:
+            args.question ||
+            'Give me an executive profit, COD risk, and restock analysis for my store this month.',
+        },
+      ],
+      temperature: 0.35,
+      timeoutMs: 14_000,
+    });
+    return result?.data ?? null;
   }
 
   buildSmartFallbackFields(
