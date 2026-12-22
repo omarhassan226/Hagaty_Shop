@@ -28,10 +28,13 @@ import {
   InventoryMovementReason,
 } from '../../schemas/inventory-movement.schema';
 import { AuditLog, AuditLogDocument } from '../../schemas/audit-log.schema';
+import { Coupon, CouponDocument } from '../../schemas/coupon.schema';
 import { computeProductTotalStock } from '../catalog/catalog.mapper';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
   computeCodRisk,
+  computeCouponDiscount,
+  computeEffectiveShipping,
   createTrackingToken,
   generateOrderNumber,
   hashTrackingToken,
@@ -57,6 +60,7 @@ export class OrdersService {
     @InjectModel(CustomerProfile.name) private readonly customerModel: Model<CustomerProfileDocument>,
     @InjectModel(InventoryMovement.name) private readonly movementModel: Model<InventoryMovementDocument>,
     @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
+    @InjectModel(Coupon.name) private readonly couponModel: Model<CouponDocument>,
     private readonly realtimeService: RealtimeService,
   ) {}
 
@@ -177,17 +181,44 @@ export class OrdersService {
   async quoteCheckout(
     items: CartItemInput[],
     governorate: CanalGovernorate,
+    couponCode?: string,
   ): Promise<CheckoutQuoteDto> {
     const validated = await this.validateCart(items);
+    const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
     const zone = await this.getDeliveryZoneOrThrow(governorate);
-    const discountTotal = 0;
-    const grandTotal = Math.max(0, validated.subtotal - discountTotal + zone.customerShippingFee);
+    const freeThreshold = settings?.freeShippingThresholdEgp ?? 450;
+
+    let discountTotal = 0;
+    let appliedCouponCode: string | undefined;
+    let couponError: string | undefined;
+
+    if (couponCode && couponCode.trim().length > 0) {
+      const coupon = await this.couponModel
+        .findOne({ code: couponCode.trim().toUpperCase() })
+        .exec();
+      const evaluated = computeCouponDiscount(validated.subtotal, coupon);
+      discountTotal = evaluated.discountTotal;
+      appliedCouponCode = evaluated.appliedCode;
+      couponError = evaluated.error;
+    }
+
+    const subtotalAfterDiscount = Math.max(0, validated.subtotal - discountTotal);
+    const { shippingFee, freeShippingUnlocked } = computeEffectiveShipping(
+      subtotalAfterDiscount,
+      zone.customerShippingFee,
+      freeThreshold,
+    );
+    const grandTotal = subtotalAfterDiscount + shippingFee;
 
     return {
       items: validated.items,
       subtotal: validated.subtotal,
       discountTotal,
-      shippingFee: zone.customerShippingFee,
+      appliedCouponCode,
+      couponError,
+      shippingFee,
+      freeShippingThresholdEgp: freeThreshold,
+      freeShippingUnlocked,
       grandTotal,
       currency: 'EGP',
       estimatedDeliveryTextAr: zone.estimatedDeliveryTextAr,
@@ -212,6 +243,7 @@ export class OrdersService {
       };
       customerNotes?: string;
       customerAttachmentUrl?: string;
+      couponCode?: string;
       visitorSessionId?: string;
       attribution?: Record<string, string | undefined>;
     },
@@ -481,9 +513,32 @@ export class OrdersService {
     const trackingToken = createTrackingToken(orderNumber, env.ORDER_TRACKING_HMAC_SECRET);
     const trackingTokenHash = hashTrackingToken(trackingToken);
 
-    const shippingFee = zone.customerShippingFee;
+    let discountTotal = 0;
+    let appliedCouponCode: string | undefined;
+    if (input.couponCode && input.couponCode.trim().length > 0) {
+      const coupon = await this.couponModel
+        .findOne({ code: input.couponCode.trim().toUpperCase() })
+        .exec();
+      const evaluated = computeCouponDiscount(subtotal, coupon);
+      if (evaluated.appliedCode) {
+        discountTotal = evaluated.discountTotal;
+        appliedCouponCode = evaluated.appliedCode;
+        await this.couponModel.updateOne(
+          { code: appliedCouponCode },
+          { $inc: { usageCount: 1 } },
+        );
+      }
+    }
+
+    const freeThreshold = settings?.freeShippingThresholdEgp ?? 450;
+    const subtotalAfterDiscount = Math.max(0, subtotal - discountTotal);
+    const { shippingFee } = computeEffectiveShipping(
+      subtotalAfterDiscount,
+      zone.customerShippingFee,
+      freeThreshold,
+    );
     const actualCourierCost = zone.estimatedCourierCost;
-    const grandTotal = subtotal + shippingFee;
+    const grandTotal = subtotalAfterDiscount + shippingFee;
 
     const order = await this.orderModel.create({
       orderNumber,
@@ -497,7 +552,8 @@ export class OrdersService {
       deliveryAddress: input.deliveryAddress,
       items: lineItems,
       subtotal,
-      discountTotal: 0,
+      discountTotal,
+      couponCode: appliedCouponCode,
       shippingFee,
       actualCourierCost,
       packagingCost,
@@ -1023,6 +1079,70 @@ export class OrdersService {
       .limit(Math.min(100, limit))
       .lean()
       .exec();
+  }
+
+  // ==================== ADMIN COUPONS CRUD ====================
+
+  async listCoupons() {
+    const docs = await this.couponModel.find().sort({ createdAt: -1 }).exec();
+    return docs.map((c) => ({
+      id: c._id.toString(),
+      code: c.code,
+      discountType: c.discountType,
+      discountValue: c.discountValue,
+      minimumOrderValue: c.minimumOrderValue,
+      usageLimit: c.usageLimit,
+      usageCount: c.usageCount,
+      expiresAt: c.expiresAt?.toISOString(),
+      isActive: c.isActive,
+    }));
+  }
+
+  async createCoupon(data: {
+    code: string;
+    discountType: 'fixed' | 'percentage';
+    discountValue: number;
+    minimumOrderValue: number;
+    usageLimit: number;
+    expiresAt?: string;
+    isActive: boolean;
+  }) {
+    try {
+      const doc = await this.couponModel.create({
+        ...data,
+        expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
+      });
+      return {
+        id: doc._id.toString(),
+        code: doc.code,
+        discountType: doc.discountType,
+        discountValue: doc.discountValue,
+        minimumOrderValue: doc.minimumOrderValue,
+        usageLimit: doc.usageLimit,
+        usageCount: doc.usageCount,
+        expiresAt: doc.expiresAt?.toISOString(),
+        isActive: doc.isActive,
+      };
+    } catch (err: unknown) {
+      if ((err as { code?: number })?.code === 11000) {
+        throw new AppException('VALIDATION_ERROR', 'كود الخصم موجود بالفعل', HttpStatus.CONFLICT);
+      }
+      throw err;
+    }
+  }
+
+  async toggleCoupon(id: string, isActive: boolean) {
+    const doc = await this.couponModel
+      .findByIdAndUpdate(id, { $set: { isActive } }, { new: true })
+      .exec();
+    if (!doc) throw new AppException('NOT_FOUND', 'الكوبون غير موجود', HttpStatus.NOT_FOUND);
+    return { id: doc._id.toString(), isActive: doc.isActive };
+  }
+
+  async deleteCoupon(id: string) {
+    const deleted = await this.couponModel.findByIdAndDelete(id).exec();
+    if (!deleted) throw new AppException('NOT_FOUND', 'الكوبون غير موجود', HttpStatus.NOT_FOUND);
+    return { deleted: true, id };
   }
 
   // ==================== HELPERS ====================

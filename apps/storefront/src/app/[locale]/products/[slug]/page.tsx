@@ -14,6 +14,10 @@ import { StoreFooter, StoreHeader } from '../../../../components/StoreChrome';
 import { ProductCard } from '../../../../components/ProductCard';
 import { ProductAddToCart } from '../../../../components/AddToCartControls';
 import { TrackProductView } from '../../../../components/AnalyticsTracker';
+import {
+  ProductCompetitiveActions,
+  RecentlyViewedShelf,
+} from '../../../../components/CompetitiveFeatures';
 
 export async function generateMetadata({
   params,
@@ -158,6 +162,8 @@ export default async function ProductDetailPage({
 
             <ProductAddToCart product={product} locale={locale} />
 
+            <ProductCompetitiveActions product={product} locale={locale} />
+
             <div className="p-3.5 rounded-2xl bg-brand-soft border border-teal-200 text-xs sm:text-sm text-brand-dark font-semibold">
               {t.deliveryInfo}
             </div>
@@ -191,6 +197,7 @@ export default async function ProductDetailPage({
             </div>
           </section>
         )}
+        <RecentlyViewedShelf locale={locale} />
       </main>
 
       <StoreFooter locale={locale} />

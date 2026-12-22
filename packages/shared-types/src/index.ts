@@ -353,10 +353,26 @@ export interface CheckoutQuoteDto {
   items: ValidatedCartLineDto[];
   subtotal: number;
   discountTotal: number;
+  appliedCouponCode?: string;
+  couponError?: string;
   shippingFee: number;
+  freeShippingThresholdEgp: number;
+  freeShippingUnlocked: boolean;
   grandTotal: number;
   currency: string;
   estimatedDeliveryTextAr?: string;
+}
+
+export interface AdminCouponDto {
+  id: string;
+  code: string;
+  discountType: 'fixed' | 'percentage';
+  discountValue: number;
+  minimumOrderValue: number;
+  usageLimit: number;
+  usageCount: number;
+  expiresAt?: string;
+  isActive: boolean;
 }
 
 export interface PublicOrderTrackDto {

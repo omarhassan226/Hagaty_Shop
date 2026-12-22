@@ -22,6 +22,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  TicketPercent,
   Users,
   Wallet,
   X,
@@ -117,6 +118,7 @@ export function AdminShell({
     { href: '/products', label: t.products, Icon: Package },
     { href: '/categories', label: t.categories, Icon: FolderTree },
     { href: '/bundles', label: t.bundles, Icon: Gift },
+    { href: '/coupons', label: t.coupons, Icon: TicketPercent },
     { href: '/content', label: t.content, Icon: FileText },
     { href: '/settings', label: t.settings, Icon: Settings },
   ];

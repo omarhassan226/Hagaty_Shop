@@ -50,6 +50,7 @@ export class PublicOrdersController {
     return this.ordersService.quoteCheckout(
       parsed.data.items,
       parsed.data.governorate,
+      parsed.data.couponCode,
     );
   }
 

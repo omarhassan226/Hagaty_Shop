@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
 import { QuickZoomButton } from './QuickZoomButton';
+import { WishlistCardButton } from './CompetitiveFeatures';
 
 export function ProductCard({
   product,
@@ -31,6 +32,18 @@ export function ProductCard({
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
             <QuickZoomButton src={img.url} alt={title} />
+            <WishlistCardButton
+              product={{
+                id: product.id,
+                slug: product.slug,
+                nameAr: product.name.ar,
+                nameEn: product.name.en,
+                basePrice: product.basePrice,
+                compareAtPrice: product.compareAtPrice,
+                imageUrl: img.url,
+                inStock: product.inStock,
+              }}
+            />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">

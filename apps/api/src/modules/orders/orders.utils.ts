@@ -55,3 +55,58 @@ export function computeCodRisk(
   }
   return { refusalRatePct, codRiskLevel: 'normal' };
 }
+
+export function computeCouponDiscount(
+  subtotal: number,
+  coupon: {
+    code: string;
+    discountType: 'fixed' | 'percentage';
+    discountValue: number;
+    minimumOrderValue: number;
+    usageLimit: number;
+    usageCount: number;
+    expiresAt?: Date;
+    isActive: boolean;
+  } | null,
+  now = new Date(),
+): { discountTotal: number; appliedCode?: string; error?: string } {
+  if (!coupon) {
+    return { discountTotal: 0, error: 'كود الخصم غير صحيح' };
+  }
+  if (!coupon.isActive) {
+    return { discountTotal: 0, error: 'كود الخصم غير مفعل حاليًا' };
+  }
+  if (coupon.expiresAt && coupon.expiresAt < now) {
+    return { discountTotal: 0, error: 'انتهت صلاحية كود الخصم' };
+  }
+  if (coupon.usageLimit > 0 && coupon.usageCount >= coupon.usageLimit) {
+    return { discountTotal: 0, error: 'تم استنفاد الحد الأقصى لاستخدام هذا الكود' };
+  }
+  if (subtotal < coupon.minimumOrderValue) {
+    return {
+      discountTotal: 0,
+      error: `الحد الأدنى لتفعيل الكود هو ${coupon.minimumOrderValue} ج.م`,
+    };
+  }
+
+  let discount = 0;
+  if (coupon.discountType === 'fixed') {
+    discount = Math.min(subtotal, coupon.discountValue);
+  } else {
+    const pct = Math.min(80, Math.max(0, coupon.discountValue));
+    discount = Math.round((subtotal * pct) / 100);
+  }
+
+  return { discountTotal: Math.max(0, discount), appliedCode: coupon.code };
+}
+
+export function computeEffectiveShipping(
+  subtotalAfterDiscount: number,
+  zoneFee: number,
+  freeShippingThresholdEgp: number,
+): { shippingFee: number; freeShippingUnlocked: boolean } {
+  if (freeShippingThresholdEgp > 0 && subtotalAfterDiscount >= freeShippingThresholdEgp) {
+    return { shippingFee: 0, freeShippingUnlocked: true };
+  }
+  return { shippingFee: zoneFee, freeShippingUnlocked: false };
+}

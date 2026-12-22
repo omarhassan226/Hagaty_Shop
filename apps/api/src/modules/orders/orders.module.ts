@@ -13,6 +13,7 @@ import {
   InventoryMovementSchema,
 } from '../../schemas/inventory-movement.schema';
 import { AuditLog, AuditLogSchema } from '../../schemas/audit-log.schema';
+import { Coupon, CouponSchema } from '../../schemas/coupon.schema';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { AdminOrdersController } from './admin-orders.controller';
@@ -31,6 +32,7 @@ import { PublicOrdersController } from './public-orders.controller';
       { name: CustomerProfile.name, schema: CustomerProfileSchema },
       { name: InventoryMovement.name, schema: InventoryMovementSchema },
       { name: AuditLog.name, schema: AuditLogSchema },
+      { name: Coupon.name, schema: CouponSchema },
     ]),
   ],
   controllers: [PublicOrdersController, AdminOrdersController],

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { TicketPercent, Truck } from 'lucide-react';
 import {
   CANAL_GOVERNORATE_LABELS_AR,
   type CanalGovernorate,
@@ -53,6 +54,8 @@ export default function CheckoutPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const checkoutErrors = validateCheckoutFields({ name, phone, area, street });
@@ -116,6 +119,7 @@ export default function CheckoutPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         governorate,
+        couponCode: appliedCoupon || undefined,
         items: items.map((i) => ({
           itemType: i.itemType,
           productId: i.productId,
@@ -130,7 +134,7 @@ export default function CheckoutPage() {
         if (json?.success) setQuote(json.data);
       })
       .catch(() => {});
-  }, [items, governorate]);
+  }, [items, governorate, appliedCoupon]);
 
   const currentZone = zones.find((z) => z.governorate === governorate);
 
@@ -170,6 +174,7 @@ export default function CheckoutPage() {
             deliveryNotes: deliveryNotes || undefined,
           },
           acceptedPolicies,
+          couponCode: quote?.appliedCouponCode || undefined,
           customerAttachmentUrl: customerAttachmentUrl || undefined,
           visitorSessionId: getAnonymousSessionId() || undefined,
           attribution,
@@ -530,14 +535,63 @@ export default function CheckoutPage() {
                   </div>
                 ))}
               </div>
+              {/* Promo Coupon Box */}
+              <div className="space-y-1.5 border-b border-slate-100 pb-3">
+                <label className="text-xs font-bold text-slate-700 inline-flex items-center gap-1.5">
+                  <TicketPercent className="w-3.5 h-3.5 text-brand-primary" />
+                  <span>{locale === 'ar' ? 'لديك كود خصم؟' : 'Have a promo code?'}</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    dir="ltr"
+                    placeholder="WELCOME10"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAppliedCoupon(couponInput.trim())}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"
+                  >
+                    {locale === 'ar' ? 'تطبيق' : 'Apply'}
+                  </button>
+                </div>
+                {quote?.appliedCouponCode && (
+                  <p className="text-[11px] text-emerald-700 font-semibold">
+                    {locale === 'ar'
+                      ? `تم تطبيق الكود ${quote.appliedCouponCode} (خصم ${quote.discountTotal} ج.م) ✓`
+                      : `Coupon ${quote.appliedCouponCode} applied (-${quote.discountTotal} EGP) ✓`}
+                  </p>
+                )}
+                {quote?.couponError && (
+                  <p className="text-[11px] text-red-600 font-semibold">{quote.couponError}</p>
+                )}
+              </div>
+
               <div className="space-y-2 text-sm border-b border-slate-100 pb-3">
                 <div className="flex justify-between">
                   <span className="text-slate-600">{locale === 'ar' ? 'المنتجات' : 'Subtotal'}</span>
                   <span className="font-semibold">{quote ? `${quote.subtotal} EGP` : '...'}</span>
                 </div>
+                {quote && quote.discountTotal > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>{locale === 'ar' ? 'الخصم' : 'Discount'}</span>
+                    <span>-{quote.discountTotal} EGP</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
-                  <span className="text-slate-600">{locale === 'ar' ? 'الشحن' : 'Delivery'}</span>
-                  <span className="font-semibold">{quote ? `${quote.shippingFee} EGP` : '...'}</span>
+                  <span className="text-slate-600 inline-flex items-center gap-1">
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>{locale === 'ar' ? 'الشحن' : 'Delivery'}</span>
+                  </span>
+                  <span className="font-semibold">
+                    {quote
+                      ? quote.freeShippingUnlocked
+                        ? locale === 'ar' ? 'مجاني 🎉' : 'FREE 🎉'
+                        : `${quote.shippingFee} EGP`
+                      : '...'}
+                  </span>
                 </div>
               </div>
               <div className="flex justify-between text-base font-bold text-slate-900">

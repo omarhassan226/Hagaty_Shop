@@ -21,6 +21,7 @@ import {
 import { getStoreText } from '../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../components/StoreChrome';
 import { ProductCard } from '../../components/ProductCard';
+import { RecentlyViewedShelf } from '../../components/CompetitiveFeatures';
 
 export async function generateMetadata({
   params,
@@ -203,6 +204,7 @@ export default async function StoreHomePage({
             </div>
           </section>
         )}
+        <RecentlyViewedShelf locale={locale} />
       </main>
 
       <StoreFooter locale={locale} />

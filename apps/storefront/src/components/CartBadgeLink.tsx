@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
   Globe,
+  Heart,
   LogIn,
   LogOut,
   Menu,
@@ -18,6 +19,7 @@ import {
 import type { Locale } from '@hagaty/shared-types';
 import { useCart } from './CartProvider';
 import { useCustomerAuth } from './CustomerAuthProvider';
+import { useWishlist } from './WishlistProvider';
 import { Spinner } from './Spinner';
 
 export function CartBadgeLink({
@@ -31,6 +33,7 @@ export function CartBadgeLink({
   const router = useRouter();
   const { totalCount } = useCart();
   const { user, unreadNotifs, logout } = useCustomerAuth();
+  const { wishlist } = useWishlist();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -63,6 +66,19 @@ export function CartBadgeLink({
         >
           <PackageSearch className="w-3.5 h-3.5" />
           <span>{locale === 'ar' ? 'تتبع طلبك' : 'Track'}</span>
+        </Link>
+
+        <Link
+          href={`/${locale}/wishlist`}
+          aria-label={locale === 'ar' ? 'المفضلة' : 'Wishlist'}
+          className="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-line hover:border-rose-300 text-ink hover:text-rose-500 bg-surface transition-all"
+        >
+          <Heart className="w-4 h-4" />
+          {wishlist.length > 0 && (
+            <span className="absolute -top-1 -end-1 bg-rose-500 text-white text-[10px] min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center font-bold shadow-sm">
+              {wishlist.length}
+            </span>
+          )}
         </Link>
 
         <Link

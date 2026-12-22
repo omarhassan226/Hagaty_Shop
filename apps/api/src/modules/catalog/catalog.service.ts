@@ -247,6 +247,7 @@ export class CatalogService {
       storeName: doc.storeName,
       defaultLanguage: doc.defaultLanguage,
       currency: doc.currency,
+      freeShippingThresholdEgp: doc.freeShippingThresholdEgp ?? 450,
       supportHoursAr: doc.supportHoursAr,
       deliveryZones: doc.deliveryZones
         .filter((z) => z.isActive)

@@ -45,6 +45,9 @@ export class StoreSettings {
   @Prop({ default: 8000, min: 0 })
   inventoryBudgetCapEgp: number;
 
+  @Prop({ default: 450, min: 0 })
+  freeShippingThresholdEgp: number;
+
   @Prop({ type: [DeliveryZone], default: [] })
   deliveryZones: DeliveryZone[];
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createOrderSchema } from '@hagaty/validation';
 import {
   computeCodRisk,
+  computeCouponDiscount,
+  computeEffectiveShipping,
   createTrackingToken,
   generateOrderNumber,
   hashTrackingToken,
@@ -59,5 +61,41 @@ describe('Orders Utilities & State Machine', () => {
     if (validCanal.success) {
       expect(validCanal.data.customer.phone).toBe('+201012345678');
     }
+  });
+
+  it('computes fixed & percentage coupons and enforces min order / expiry', () => {
+    const pct = computeCouponDiscount(400, {
+      code: 'WELCOME10',
+      discountType: 'percentage',
+      discountValue: 10,
+      minimumOrderValue: 200,
+      usageLimit: 100,
+      usageCount: 2,
+      isActive: true,
+    });
+    expect(pct).toEqual({ discountTotal: 40, appliedCode: 'WELCOME10' });
+
+    const tooLow = computeCouponDiscount(150, {
+      code: 'WELCOME10',
+      discountType: 'percentage',
+      discountValue: 10,
+      minimumOrderValue: 200,
+      usageLimit: 0,
+      usageCount: 0,
+      isActive: true,
+    });
+    expect(tooLow.discountTotal).toBe(0);
+    expect(tooLow.error).toBeDefined();
+  });
+
+  it('unlocks free shipping when subtotal reaches threshold', () => {
+    expect(computeEffectiveShipping(300, 45, 450)).toEqual({
+      shippingFee: 45,
+      freeShippingUnlocked: false,
+    });
+    expect(computeEffectiveShipping(450, 45, 450)).toEqual({
+      shippingFee: 0,
+      freeShippingUnlocked: true,
+    });
   });
 });

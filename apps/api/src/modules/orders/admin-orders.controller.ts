@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Param,
@@ -15,6 +16,7 @@ import {
   updateOrderCostsSchema,
   updateOrderPaymentSchema,
   updateOrderStatusSchema,
+  upsertCouponSchema,
 } from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
 import {
@@ -174,5 +176,40 @@ export class AdminOrdersController {
   @RequirePermissions('audit:read')
   listAuditLogs(@Query('limit') limit?: string) {
     return this.ordersService.listAuditLogs(limit ? Number(limit) : 50);
+  }
+
+  // --- Coupons ---
+
+  @Get('coupons')
+  @RequirePermissions('catalog:read')
+  listCoupons() {
+    return this.ordersService.listCoupons();
+  }
+
+  @Post('coupons')
+  @RequirePermissions('catalog:write')
+  createCoupon(@Body() body: unknown) {
+    const parsed = upsertCouponSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'يرجى مراجعة بيانات الكوبون',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.ordersService.createCoupon(parsed.data);
+  }
+
+  @Patch('coupons/:id')
+  @RequirePermissions('catalog:write')
+  toggleCoupon(@Param('id') id: string, @Body() body: { isActive?: boolean }) {
+    return this.ordersService.toggleCoupon(id, Boolean(body?.isActive));
+  }
+
+  @Delete('coupons/:id')
+  @RequirePermissions('catalog:write')
+  deleteCoupon(@Param('id') id: string) {
+    return this.ordersService.deleteCoupon(id);
   }
 }

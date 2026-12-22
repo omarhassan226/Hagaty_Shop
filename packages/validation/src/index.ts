@@ -248,6 +248,7 @@ export const createOrderSchema = z.object({
   }),
   customerNotes: z.string().trim().max(300).optional(),
   customerAttachmentUrl: z.string().trim().url().optional().or(z.literal('')),
+  couponCode: z.string().trim().max(40).optional(),
   acceptedPolicies: z.literal(true, {
     errorMap: () => ({ message: 'يرجى الموافقة على تفاصيل الطلب وسياسة الاستبدال والشحن' }),
   }),
@@ -398,4 +399,20 @@ export const upsertCustomerAddressSchema = z.object({
   apartment: z.string().trim().max(20).optional(),
   deliveryNotes: z.string().trim().max(250).optional(),
   isDefault: z.boolean().default(false),
+});
+
+export const upsertCouponSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(3, 'كود الخصم 3 أحرف على الأقل')
+    .max(30)
+    .regex(/^[A-Z0-9_-]+$/, 'أحرف إنجليزية وأرقام فقط'),
+  discountType: z.enum(['fixed', 'percentage']),
+  discountValue: z.coerce.number().min(1, 'قيمة الخصم يجب أن تكون أكبر من 0'),
+  minimumOrderValue: z.coerce.number().min(0).default(0),
+  usageLimit: z.coerce.number().int().min(0).default(0),
+  expiresAt: z.string().optional(),
+  isActive: z.boolean().default(true),
 });

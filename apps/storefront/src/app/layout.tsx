@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Cairo } from 'next/font/google';
 import { CartProvider } from '../components/CartProvider';
 import { CustomerAuthProvider } from '../components/CustomerAuthProvider';
+import { WishlistProvider } from '../components/WishlistProvider';
 import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import { SupportChatWidget } from '../components/SupportChatWidget';
 import { GlobalLoadingBar } from '../components/Spinner';
@@ -32,13 +33,15 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" className={cairo.variable}>
       <body className="font-sans antialiased min-h-screen flex flex-col">
         <CustomerAuthProvider>
-          <CartProvider>
-            <GlobalLoadingBar />
-            <AnalyticsPageTracker />
-            {children}
-            <SupportChatWidget />
-            <GlobalImageLightbox />
-          </CartProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <GlobalLoadingBar />
+              <AnalyticsPageTracker />
+              {children}
+              <SupportChatWidget />
+              <GlobalImageLightbox />
+            </CartProvider>
+          </WishlistProvider>
         </CustomerAuthProvider>
       </body>
     </html>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { ShoppingBag, Truck } from 'lucide-react';
 import {
   pickLocalized,
   type Locale,
@@ -64,9 +65,38 @@ export default function CartPage() {
   return (
     <ClientPageShell locale={locale}>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-ink">
-          {locale === 'ar' ? 'سلة التسوق' : 'Shopping Cart'}
+        <h1 className="text-2xl font-bold text-ink inline-flex items-center gap-2">
+          <ShoppingBag className="w-6 h-6 text-brand-primary" />
+          <span>{locale === 'ar' ? 'سلة التسوق' : 'Shopping Cart'}</span>
         </h1>
+
+        {items.length > 0 && (() => {
+          const threshold = 450;
+          const remaining = Math.max(0, threshold - subtotal);
+          const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+          return (
+            <div className="bg-brand-soft border border-brand-primary/25 rounded-2xl p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-brand-dark">
+                <Truck className="w-4 h-4 text-brand-primary shrink-0" />
+                <span>
+                  {remaining === 0
+                    ? locale === 'ar'
+                      ? 'مبروك! حصلت على شحن مجاني لطلبك'
+                      : 'Congrats! You unlocked FREE shipping!'
+                    : locale === 'ar'
+                      ? `أضف منتجات بقيمة ${remaining} ج.م فقط للحصول على شحن مجاني`
+                      : `Add ${remaining} EGP more to unlock FREE shipping`}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-brand-primary rounded-full transition-all duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {items.length === 0 ? (
           <div className="bg-surface border border-slate-200 rounded-2xl p-10 text-center space-y-4">
