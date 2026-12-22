@@ -7,6 +7,8 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { HealthModule } from './modules/health/health.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     HealthModule,
     AdminAuthModule,
     CatalogModule,
+    OrdersModule,
+    AnalyticsModule,
   ],
   providers: [
     {

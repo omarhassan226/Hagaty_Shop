@@ -49,6 +49,12 @@ export function AdminShell({
 
   const navItems = [
     { href: '/', label: t.overview },
+    { href: '/analytics', label: t.analytics },
+    { href: '/finance', label: t.finance },
+    { href: '/inventory-intelligence', label: t.inventoryIntel },
+    { href: '/orders', label: t.orders },
+    { href: '/customers', label: t.customers },
+    { href: '/inventory', label: t.inventory },
     { href: '/products', label: t.products },
     { href: '/categories', label: t.categories },
     { href: '/bundles', label: t.bundles },

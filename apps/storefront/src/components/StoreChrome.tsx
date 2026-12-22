@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Locale, PublicCategoryDto } from '@hagaty/shared-types';
 import { pickLocalized } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
+import { CartBadgeLink } from './CartBadgeLink';
 
 export function StoreHeader({
   locale,
@@ -51,6 +52,7 @@ export function StoreHeader({
         </form>
 
         <div className="flex items-center gap-2">
+          <CartBadgeLink locale={locale} />
           <Link
             href={`/${otherLocale}${currentPath}`}
             className="text-xs font-bold border border-slate-300 hover:border-brand-primary px-3 py-1.5 rounded-xl text-slate-700"

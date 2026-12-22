@@ -1,0 +1,57 @@
+import { createHash, createHmac, randomBytes } from 'crypto';
+import {
+  type OrderStatus,
+  VALID_ORDER_TRANSITIONS,
+} from '@hagaty/shared-types';
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function generateOrderNumber(now = new Date()): string {
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const bytes = randomBytes(5);
+  let suffix = '';
+  for (let i = 0; i < 5; i += 1) {
+    suffix += ALPHABET[(bytes[i] ?? 0) % ALPHABET.length];
+  }
+  return `HGT-${yy}${mm}-${suffix}`;
+}
+
+export function createTrackingToken(orderNumber: string, secret: string): string {
+  const nonce = randomBytes(12).toString('hex');
+  const sig = createHmac('sha256', secret)
+    .update(`${orderNumber}:${nonce}`)
+    .digest('hex')
+    .slice(0, 24);
+  return `${nonce}.${sig}`;
+}
+
+export function hashTrackingToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export function isValidOrderTransition(
+  from: OrderStatus,
+  to: OrderStatus,
+): boolean {
+  const allowed = VALID_ORDER_TRANSITIONS[from] ?? [];
+  return allowed.includes(to);
+}
+
+export function computeCodRisk(
+  totalOrders: number,
+  returnedOrders: number,
+  cancelledOrders: number,
+): { refusalRatePct: number; codRiskLevel: 'normal' | 'watch' | 'high_risk' } {
+  if (totalOrders <= 0) {
+    return { refusalRatePct: 0, codRiskLevel: 'normal' };
+  }
+  const refusalRatePct = Math.round((returnedOrders / totalOrders) * 100);
+  if (returnedOrders >= 2 || (totalOrders >= 2 && refusalRatePct >= 40)) {
+    return { refusalRatePct, codRiskLevel: 'high_risk' };
+  }
+  if (returnedOrders === 1 || cancelledOrders >= 2) {
+    return { refusalRatePct, codRiskLevel: 'watch' };
+  }
+  return { refusalRatePct, codRiskLevel: 'normal' };
+}

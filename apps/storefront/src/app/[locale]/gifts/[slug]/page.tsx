@@ -9,6 +9,7 @@ import {
 } from '../../../../lib/api';
 import { getStoreText } from '../../../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../../../components/StoreChrome';
+import { BundleAddToCart } from '../../../../components/AddToCartControls';
 
 export async function generateMetadata({
   params,
@@ -69,6 +70,8 @@ export default async function BundleDetailPage({
               </span>
             )}
           </div>
+
+          <BundleAddToCart bundle={bundle} locale={locale} />
 
           <div className="space-y-3 pt-4 border-t border-slate-100">
             <h2 className="font-bold text-slate-900">{t.bundleContents}</h2>

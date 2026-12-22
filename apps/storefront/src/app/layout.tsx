@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Cairo } from 'next/font/google';
+import { CartProvider } from '../components/CartProvider';
+import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import './globals.css';
 
 const cairo = Cairo({
@@ -25,7 +27,10 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={cairo.variable}>
       <body className="font-sans antialiased min-h-screen flex flex-col">
-        {children}
+        <CartProvider>
+          <AnalyticsPageTracker />
+          {children}
+        </CartProvider>
       </body>
     </html>
   );

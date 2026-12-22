@@ -321,3 +321,274 @@ export interface AuthAdminProfile {
   role: AdminRole;
   permissions: Permission[];
 }
+
+// --- Phase 2: Cart, Orders, Inventory & CRM DTOs ---
+
+export interface CartItemInput {
+  itemType: 'product' | 'bundle';
+  productId?: string;
+  variantId?: string;
+  bundleId?: string;
+  quantity: number;
+}
+
+export interface ValidatedCartLineDto {
+  itemType: 'product' | 'bundle';
+  productId?: string;
+  variantId?: string;
+  bundleId?: string;
+  sku: string;
+  name: LocalizedText;
+  variantLabel?: string;
+  imageUrl?: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  availableStock: number;
+  isAvailable: boolean;
+}
+
+export interface CheckoutQuoteDto {
+  items: ValidatedCartLineDto[];
+  subtotal: number;
+  discountTotal: number;
+  shippingFee: number;
+  grandTotal: number;
+  currency: string;
+  estimatedDeliveryTextAr?: string;
+}
+
+export interface PublicOrderTrackDto {
+  orderNumber: string;
+  orderStatus: OrderStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  customerName: string;
+  governorate: CanalGovernorate;
+  area: string;
+  items: Array<{
+    sku: string;
+    nameAr: string;
+    nameEn?: string;
+    variantLabel?: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+  subtotal: number;
+  discountTotal: number;
+  shippingFee: number;
+  grandTotal: number;
+  currency: string;
+  statusHistory: Array<{
+    status: OrderStatus;
+    note?: string;
+    changedAt: string;
+  }>;
+  createdAt: string;
+}
+
+export interface AdminOrderDto {
+  id: string;
+  orderNumber: string;
+  customer: { name: string; phone: string; email?: string };
+  deliveryAddress: {
+    governorate: CanalGovernorate;
+    area: string;
+    street: string;
+    building?: string;
+    floor?: string;
+    apartment?: string;
+    landmark?: string;
+    deliveryNotes?: string;
+  };
+  items: Array<{
+    itemType: 'product' | 'bundle';
+    productId?: string;
+    variantId?: string;
+    bundleId?: string;
+    sku: string;
+    nameSnapshotAr: string;
+    nameSnapshotEn?: string;
+    variantLabelSnapshot?: string;
+    unitPriceSnapshot: number;
+    unitCostSnapshot: number;
+    quantity: number;
+    lineTotal: number;
+    lineCostTotal: number;
+  }>;
+  subtotal: number;
+  discountTotal: number;
+  shippingFee: number;
+  actualCourierCost: number;
+  packagingCost: number;
+  grandTotal: number;
+  totalCogs: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  statusHistory: Array<{
+    status: OrderStatus;
+    note?: string;
+    reason?: string;
+    changedAt: string;
+  }>;
+  cancellationOrReturnReason?: string;
+  customerNotes?: string;
+  internalNotes: string;
+  source: string;
+  deliveredAt?: string;
+  createdAt: string;
+}
+
+export interface AdminCustomerProfileDto {
+  id: string;
+  phone: string;
+  name: string;
+  email?: string;
+  lastGovernorate?: string;
+  lastArea?: string;
+  stats: {
+    totalOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+    returnedOrders: number;
+    totalDeliveredSpend: number;
+    lastOrderAt?: string;
+  };
+  codRiskLevel: 'normal' | 'watch' | 'high_risk';
+  refusalRatePct: number;
+  internalNotes: string;
+}
+
+// --- Phase 3: BI, Analytics, Unit Economics & Inventory Intelligence ---
+
+export interface LiveVisitorsDto {
+  activeCount: number;
+  windowMinutes: number;
+  byPage: Array<{ path: string; count: number }>;
+  byDevice: { mobile: number; tablet: number; desktop: number };
+  bySource: Array<{ source: string; count: number }>;
+  privacyNotice: string;
+}
+
+export interface ProductAnalyticsRowDto {
+  productId: string;
+  nameAr: string;
+  nameEn?: string;
+  slug: string;
+  sku: string;
+  stockQuantity: number;
+  views: number;
+  addToCarts: number;
+  unitsOrdered: number;
+  unitsDelivered: number;
+  deliveredRevenue: number;
+  atcRatePct: number;
+  conversionRatePct: number;
+  highInterestLowConversion: boolean;
+}
+
+export interface SearchAnalyticsDto {
+  topSearches: Array<{ query: string; count: number; avgResults: number }>;
+  zeroResultSearches: Array<{ query: string; count: number }>;
+}
+
+export interface ConversionFunnelDto {
+  steps: Array<{
+    key: string;
+    labelAr: string;
+    labelEn: string;
+    count: number;
+    conversionFromPrevPct: number;
+  }>;
+  abandonedCarts: {
+    sessionsCount: number;
+    estimatedValueEgp: number;
+    abandonmentRatePct: number;
+  };
+}
+
+export interface TrafficSourceRowDto {
+  source: string;
+  campaign: string;
+  sessions: number;
+  ordersCreated: number;
+  ordersDelivered: number;
+  deliveredRevenue: number;
+  adSpend: number;
+  roas: number | null;
+  cacPerDelivered: number | null;
+}
+
+export interface ProfitLossReportDto {
+  period: { from: string; to: string };
+  ordersCreatedCount: number;
+  ordersDeliveredCount: number;
+  ordersCancelledCount: number;
+  ordersReturnedCount: number;
+  refusalRatePct: number;
+  grossOrderValue: number;
+  deliveredRevenue: number;
+  aovDelivered: number;
+  totalCogs: number;
+  totalPackagingCost: number;
+  customerShippingCollected: number;
+  actualCourierCostDelivered: number;
+  merchantShippingSubsidy: number;
+  returnedShippingLoss: number;
+  adSpend: number;
+  adCostPerDeliveredOrder: number;
+  grossProductMargin: number;
+  contributionMargin: number;
+  contributionPerDeliveredOrder: number;
+  fixedOperatingExpenses: number;
+  netProfit: number;
+}
+
+export interface InventoryIntelligenceDto {
+  totalStockCapitalEgp: number;
+  inventoryBudgetCapEgp: number;
+  budgetUtilizationPct: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  byCategory: Array<{
+    categoryId: string;
+    nameAr: string;
+    nameEn?: string;
+    skuCount: number;
+    totalUnits: number;
+    capitalEgp: number;
+  }>;
+  items: Array<{
+    productId: string;
+    nameAr: string;
+    nameEn?: string;
+    sku: string;
+    stockQuantity: number;
+    lowStockThreshold: number;
+    costPrice: number;
+    stockValueEgp: number;
+    unitsSold30d: number;
+    dailyVelocity: number;
+    daysOfStockRemaining: number | null;
+    views30d: number;
+    classification: 'fast_mover' | 'steady' | 'slow_mover' | 'out_of_stock';
+  }>;
+}
+
+export interface ExpenseDto {
+  id: string;
+  date: string;
+  category:
+    | 'ads'
+    | 'packaging_bulk'
+    | 'samples'
+    | 'tools_hosting'
+    | 'shipping_loss'
+    | 'other_fixed';
+  amount: number;
+  utmSource?: string;
+  utmCampaign?: string;
+  note: string;
+}

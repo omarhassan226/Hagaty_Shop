@@ -12,6 +12,8 @@ import {
 import { getStoreText } from '../../../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../../../components/StoreChrome';
 import { ProductCard } from '../../../../components/ProductCard';
+import { ProductAddToCart } from '../../../../components/AddToCartControls';
+import { TrackProductView } from '../../../../components/AnalyticsTracker';
 
 export async function generateMetadata({
   params,
@@ -82,6 +84,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="flex-1 flex flex-col">
+      <TrackProductView productId={product.id} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
@@ -153,25 +156,7 @@ export default async function ProductDetailPage({
               </p>
             )}
 
-            {product.hasVariants && product.variants.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-700">{t.variants}</div>
-                <div className="flex flex-wrap gap-2">
-                  {product.variants.map((v) => (
-                    <span
-                      key={v.id}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${
-                        v.inStock
-                          ? 'border-brand-primary bg-brand-soft text-brand-dark'
-                          : 'border-slate-200 text-slate-400 line-through'
-                      }`}
-                    >
-                      {locale === 'en' && v.labelEn ? v.labelEn : v.labelAr}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+            <ProductAddToCart product={product} locale={locale} />
 
             <div className="p-3.5 rounded-2xl bg-brand-soft border border-teal-200 text-xs sm:text-sm text-brand-dark font-semibold">
               {t.deliveryInfo}

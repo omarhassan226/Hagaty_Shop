@@ -207,3 +207,140 @@ export const updateStoreSettingsSchema = z.object({
     )
     .optional(),
 });
+
+// --- Phase 2: Cart, Checkout, Order Tracking & Inventory Validation ---
+
+export const cartItemInputSchema = z.object({
+  itemType: z.enum(['product', 'bundle']).default('product'),
+  productId: z.string().trim().optional(),
+  variantId: z.string().trim().optional(),
+  bundleId: z.string().trim().optional(),
+  quantity: z.coerce.number().int().min(1).max(50),
+});
+
+export const validateCartSchema = z.object({
+  items: z.array(cartItemInputSchema).min(1, 'السلة فارغة'),
+});
+
+export const checkoutQuoteSchema = z.object({
+  items: z.array(cartItemInputSchema).min(1, 'السلة فارغة'),
+  governorate: canalGovernorateSchema,
+  couponCode: z.string().trim().max(40).optional(),
+});
+
+export const createOrderSchema = z.object({
+  items: z.array(cartItemInputSchema).min(1, 'السلة فارغة'),
+  customer: z.object({
+    name: z.string().trim().min(2, 'يرجى إدخال الاسم بالكامل').max(100),
+    phone: egyptianPhoneSchema,
+    email: z.string().trim().email().optional().or(z.literal('')),
+  }),
+  deliveryAddress: z.object({
+    governorate: canalGovernorateSchema,
+    area: z.string().trim().min(2, 'يرجى تحديد المنطقة أو الحي').max(80),
+    street: z.string().trim().min(4, 'يرجى كتابة العنوان بالتفصيل').max(200),
+    building: z.string().trim().max(40).optional(),
+    floor: z.string().trim().max(20).optional(),
+    apartment: z.string().trim().max(20).optional(),
+    landmark: z.string().trim().max(120).optional(),
+    deliveryNotes: z.string().trim().max(250).optional(),
+  }),
+  customerNotes: z.string().trim().max(300).optional(),
+  acceptedPolicies: z.literal(true, {
+    errorMap: () => ({ message: 'يرجى الموافقة على تفاصيل الطلب وسياسة الاستبدال والشحن' }),
+  }),
+  visitorSessionId: z.string().uuid().optional(),
+  attribution: z
+    .object({
+      utmSource: z.string().max(100).optional(),
+      utmMedium: z.string().max(100).optional(),
+      utmCampaign: z.string().max(150).optional(),
+      utmContent: z.string().max(150).optional(),
+      utmTerm: z.string().max(150).optional(),
+      referrerDomain: z.string().max(150).optional(),
+      landingPage: z.string().max(300).optional(),
+    })
+    .optional(),
+});
+
+export const trackOrderSchema = z
+  .object({
+    orderNumber: z.string().trim().min(4).max(40),
+    phone: egyptianPhoneSchema.optional(),
+    token: z.string().trim().min(16).max(128).optional(),
+  })
+  .refine((d) => Boolean(d.phone || d.token), {
+    message: 'يرجى إدخال رقم الموبايل المستخدم في الطلب للتحقق',
+  });
+
+export const updateOrderStatusSchema = z.object({
+  status: z.enum([
+    'pending_confirmation',
+    'confirmed',
+    'preparing',
+    'ready_for_dispatch',
+    'out_for_delivery',
+    'delivered',
+    'cancelled',
+    'returned',
+  ]),
+  note: z.string().trim().max(300).optional(),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const updateOrderPaymentSchema = z.object({
+  paymentStatus: z.enum(['pending', 'paid', 'failed', 'refunded']),
+});
+
+export const updateOrderCostsSchema = z.object({
+  actualCourierCost: z.coerce.number().min(0).optional(),
+  packagingCost: z.coerce.number().min(0).optional(),
+});
+
+export const inventoryAdjustmentSchema = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().optional(),
+  quantityChange: z.coerce.number().int().refine((v) => v !== 0, 'الكمية يجب ألا تكون صفرًا'),
+  reason: z.enum(['manual_restock', 'manual_adjustment', 'damaged']),
+  note: z.string().trim().max(250).optional(),
+});
+
+// --- Phase 3: Analytics Ingestion & Expenses Validation ---
+
+export const analyticsIngestSchema = z
+  .object({
+    sessionId: z.string().uuid(),
+    eventType: z.enum(ANALYTICS_EVENT_TYPES),
+    path: z.string().trim().max(300),
+    deviceType: z.enum(['mobile', 'tablet', 'desktop']).optional(),
+    referrerDomain: z.string().trim().max(150).optional(),
+    productId: z.string().trim().max(64).optional(),
+    categoryId: z.string().trim().max(64).optional(),
+    bundleId: z.string().trim().max(64).optional(),
+    searchQuery: z.string().trim().max(120).optional(),
+    searchResultsCount: z.number().int().min(0).max(10000).optional(),
+    quantity: z.number().int().min(1).max(999).optional(),
+    value: z.number().min(0).max(1000000).optional(),
+    utmSource: z.string().trim().max(100).optional(),
+    utmMedium: z.string().trim().max(100).optional(),
+    utmCampaign: z.string().trim().max(150).optional(),
+    utmContent: z.string().trim().max(150).optional(),
+    utmTerm: z.string().trim().max(150).optional(),
+  })
+  .strict();
+
+export const createExpenseSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD'),
+  category: z.enum([
+    'ads',
+    'packaging_bulk',
+    'samples',
+    'tools_hosting',
+    'shipping_loss',
+    'other_fixed',
+  ]),
+  amount: z.coerce.number().min(0.01, 'المبلغ يجب أن يكون أكبر من صفر'),
+  utmSource: z.string().trim().max(100).optional(),
+  utmCampaign: z.string().trim().max(150).optional(),
+  note: z.string().trim().max(300).default(''),
+});

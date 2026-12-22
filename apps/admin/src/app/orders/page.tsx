@@ -1,0 +1,284 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  VALID_ORDER_TRANSITIONS,
+  type AdminOrderDto,
+  type OrderStatus,
+} from '@hagaty/shared-types';
+import { AdminShell } from '../../components/AdminShell';
+import { adminFetch } from '../../lib/api';
+import { useAdminLocale } from '../../lib/i18n';
+
+const STATUS_AR: Record<OrderStatus, string> = {
+  pending_confirmation: 'بانتظار التأكيد',
+  confirmed: 'مؤكد',
+  preparing: 'جاري التجهيز',
+  ready_for_dispatch: 'جاهز للشحن',
+  out_for_delivery: 'خرج للتوصيل',
+  delivered: 'تم التسليم',
+  cancelled: 'ملغي',
+  returned: 'مرتجع / مرفوض',
+};
+
+export default function AdminOrdersPage() {
+  const { locale, t } = useAdminLocale();
+  const [orders, setOrders] = useState<AdminOrderDto[]>([]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<AdminOrderDto | null>(null);
+  const [notesDraft, setNotesDraft] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function loadOrders() {
+    const qs = new URLSearchParams();
+    if (statusFilter !== 'all') qs.set('status', statusFilter);
+    if (search.trim()) qs.set('search', search.trim());
+    const res = await adminFetch<{ items: AdminOrderDto[] }>(`/admin/orders?${qs.toString()}`);
+    if (res.ok && res.data) {
+      setOrders(res.data.items);
+      if (selected) {
+        const refreshed = res.data.items.find((o) => o.id === selected.id);
+        if (refreshed) setSelected(refreshed);
+      }
+    }
+  }
+
+  useEffect(() => {
+    loadOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
+
+  async function transitionStatus(order: AdminOrderDto, nextStatus: OrderStatus) {
+    let reason: string | undefined;
+    if (nextStatus === 'cancelled' || nextStatus === 'returned') {
+      reason =
+        window.prompt(
+          locale === 'ar'
+            ? 'أدخل سبب الإلغاء أو الرفض (اختياري):'
+            : 'Enter cancellation/return reason (optional):',
+        ) ?? undefined;
+    }
+    setMsg(null);
+    const res = await adminFetch<AdminOrderDto>(`/admin/orders/${order.id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus, reason }),
+    });
+    if (!res.ok) {
+      setMsg(res.error || 'Error');
+      return;
+    }
+    if (res.data) setSelected(res.data);
+    await loadOrders();
+  }
+
+  async function saveNotes() {
+    if (!selected) return;
+    const res = await adminFetch<AdminOrderDto>(`/admin/orders/${selected.id}/notes`, {
+      method: 'PATCH',
+      body: JSON.stringify({ internalNotes: notesDraft }),
+    });
+    if (res.ok && res.data) {
+      setSelected(res.data);
+      setMsg(locale === 'ar' ? 'تم حفظ الملاحظة الداخلية' : 'Internal notes saved');
+    }
+  }
+
+  return (
+    <AdminShell>
+      {() => (
+        <div className="space-y-6 max-w-6xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold text-slate-900">{t.orders}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                placeholder={locale === 'ar' ? 'بحث برقم الطلب أو الموبايل...' : 'Search order # or phone...'}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && loadOrders()}
+                className="border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white"
+              >
+                <option value="all">{locale === 'ar' ? 'كل الحالات' : 'All Statuses'}</option>
+                {(Object.keys(STATUS_AR) as OrderStatus[]).map((st) => (
+                  <option key={st} value={st}>
+                    {locale === 'ar' ? STATUS_AR[st] : st}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={loadOrders}
+                className="bg-teal-700 text-white px-4 py-1.5 rounded-xl text-sm font-semibold"
+              >
+                {locale === 'ar' ? 'تحديث' : 'Refresh'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th className="p-3 text-start">{locale === 'ar' ? 'رقم الطلب' : 'Order #'}</th>
+                    <th className="p-3 text-start">{locale === 'ar' ? 'العميل' : 'Customer'}</th>
+                    <th className="p-3 text-start">{locale === 'ar' ? 'المحافظة' : 'City'}</th>
+                    <th className="p-3 text-start">{locale === 'ar' ? 'الإجمالي' : 'Total'}</th>
+                    <th className="p-3 text-start">{t.status}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-slate-500">
+                        {locale === 'ar' ? 'لا توجد طلبات حتى الآن' : 'No orders yet'}
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((o) => (
+                      <tr
+                        key={o.id}
+                        onClick={() => {
+                          setSelected(o);
+                          setNotesDraft(o.internalNotes || '');
+                          setMsg(null);
+                        }}
+                        className={`cursor-pointer hover:bg-teal-50/40 ${
+                          selected?.id === o.id ? 'bg-teal-50' : ''
+                        }`}
+                      >
+                        <td className="p-3 font-mono text-xs font-bold text-teal-800">
+                          {o.orderNumber}
+                        </td>
+                        <td className="p-3">
+                          <div className="font-semibold text-slate-900">{o.customer.name}</div>
+                          <div className="text-xs text-slate-500 font-mono">{o.customer.phone}</div>
+                        </td>
+                        <td className="p-3 text-xs text-slate-700">
+                          {o.deliveryAddress.governorate} - {o.deliveryAddress.area}
+                        </td>
+                        <td className="p-3 font-bold">
+                          {o.grandTotal} {t.egp}
+                        </td>
+                        <td className="p-3">
+                          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 font-semibold">
+                            {locale === 'ar' ? STATUS_AR[o.orderStatus] : o.orderStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {selected && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit">
+                <div className="border-b border-slate-100 pb-3">
+                  <div className="font-mono text-sm font-bold text-teal-800">
+                    {selected.orderNumber}
+                  </div>
+                  <div className="font-bold text-slate-900 mt-1">{selected.customer.name}</div>
+                  <div className="text-xs font-mono text-slate-600">{selected.customer.phone}</div>
+                  <div className="text-xs text-slate-600 mt-1">
+                    {selected.deliveryAddress.governorate}، {selected.deliveryAddress.area} —{' '}
+                    {selected.deliveryAddress.street}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-xs">
+                  {selected.items.map((it, idx) => (
+                    <div key={idx} className="flex justify-between">
+                      <span>
+                        {it.nameSnapshotAr} {it.variantLabelSnapshot ? `(${it.variantLabelSnapshot})` : ''} × {it.quantity}
+                      </span>
+                      <span className="font-bold">{it.lineTotal} {t.egp}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Unit Economics Box */}
+                <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 border border-slate-200">
+                  <div className="font-bold text-slate-800 mb-1">
+                    {locale === 'ar' ? 'اقتصاديات الطلب (للإدارة فقط)' : 'Order Unit Economics'}
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{locale === 'ar' ? 'المطلوب من العميل (COD):' : 'Customer COD:'}</span>
+                    <span className="font-bold">{selected.grandTotal} {t.egp}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>{locale === 'ar' ? 'تكلفة البضاعة (COGS):' : 'Product COGS:'}</span>
+                    <span>-{selected.totalCogs}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>{locale === 'ar' ? 'التغليف + شركة الشحن:' : 'Packaging + Courier:'}</span>
+                    <span>-{selected.packagingCost + selected.actualCourierCost}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-emerald-700 pt-1 border-t border-slate-200">
+                    <span>{locale === 'ar' ? 'المساهمة قبل الإعلان:' : 'Contribution (pre-ads):'}</span>
+                    <span>
+                      {selected.grandTotal -
+                        selected.totalCogs -
+                        selected.packagingCost -
+                        selected.actualCourierCost}{' '}
+                      {t.egp}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Valid Transitions */}
+                {VALID_ORDER_TRANSITIONS[selected.orderStatus].length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-slate-700">
+                      {locale === 'ar' ? 'تغيير الحالة:' : 'Transition Status:'}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {VALID_ORDER_TRANSITIONS[selected.orderStatus].map((nextSt) => (
+                        <button
+                          key={nextSt}
+                          onClick={() => transitionStatus(selected, nextSt)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
+                            nextSt === 'cancelled' || nextSt === 'returned'
+                              ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                              : 'bg-teal-700 text-white hover:bg-teal-800'
+                          }`}
+                        >
+                          {locale === 'ar' ? STATUS_AR[nextSt] : nextSt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Internal Notes */}
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <label className="block text-xs font-bold text-slate-700">
+                    {locale === 'ar' ? 'ملاحظات داخلية (لا تظهر للعميل)' : 'Internal Notes (Private)'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl p-2 text-xs"
+                  />
+                  <button
+                    onClick={saveNotes}
+                    className="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  >
+                    {t.save}
+                  </button>
+                </div>
+
+                {msg && <p className="text-xs text-teal-700 font-semibold">{msg}</p>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </AdminShell>
+  );
+}

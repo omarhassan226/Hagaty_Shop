@@ -1,0 +1,413 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import {
+  CANAL_GOVERNORATE_LABELS_AR,
+  type CanalGovernorate,
+  type CheckoutQuoteDto,
+  type Locale,
+} from '@hagaty/shared-types';
+import { useCart } from '../../../components/CartProvider';
+import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+interface DeliveryZonePublic {
+  governorate: CanalGovernorate;
+  areas: string[];
+  customerShippingFee: number;
+  estimatedDeliveryTextAr: string;
+}
+
+interface OrderConfirmation {
+  orderNumber: string;
+  trackingToken?: string;
+  grandTotal: number;
+  shippingFee: number;
+  subtotal: number;
+  estimatedDeliveryTextAr?: string;
+}
+
+export default function CheckoutPage() {
+  const params = useParams<{ locale: string }>();
+  const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
+  const { items, clearCart, attribution } = useCart();
+
+  const [zones, setZones] = useState<DeliveryZonePublic[]>([]);
+  const [governorate, setGovernorate] = useState<CanalGovernorate>('Ismailia');
+  const [area, setArea] = useState('');
+  const [street, setStreet] = useState('');
+  const [building, setBuilding] = useState('');
+  const [floor, setFloor] = useState('');
+  const [apartment, setApartment] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [acceptedPolicies, setAcceptedPolicies] = useState(true);
+
+  const [quote, setQuote] = useState<CheckoutQuoteDto | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
+
+  // Unique idempotency key per checkout session to prevent duplicate orders
+  const idempotencyKeyRef = useRef<string>(
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `idem_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+  );
+
+  useEffect(() => {
+    if (items.length > 0) {
+      trackEvent('begin_checkout', {
+        value: items.reduce((s, i) => s + i.unitPriceHint * i.quantity, 0),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetch(`${API_URL}/store-settings/public`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data?.deliveryZones)) {
+          setZones(json.data.deliveryZones);
+          const first = json.data.deliveryZones[0];
+          if (first) {
+            setGovernorate(first.governorate);
+            if (first.areas[0]) setArea(first.areas[0]);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    fetch(`${API_URL}/checkout/quote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        governorate,
+        items: items.map((i) => ({
+          itemType: i.itemType,
+          productId: i.productId,
+          variantId: i.variantId,
+          bundleId: i.bundleId,
+          quantity: i.quantity,
+        })),
+      }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success) setQuote(json.data);
+      })
+      .catch(() => {});
+  }, [items, governorate]);
+
+  const currentZone = zones.find((z) => z.governorate === governorate);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch(`${API_URL}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKeyRef.current,
+        },
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            itemType: i.itemType,
+            productId: i.productId,
+            variantId: i.variantId,
+            bundleId: i.bundleId,
+            quantity: i.quantity,
+          })),
+          customer: { name, phone },
+          deliveryAddress: {
+            governorate,
+            area,
+            street,
+            building: building || undefined,
+            floor: floor || undefined,
+            apartment: apartment || undefined,
+            deliveryNotes: deliveryNotes || undefined,
+          },
+          acceptedPolicies,
+          visitorSessionId: getAnonymousSessionId() || undefined,
+          attribution,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error?.message || 'تعذر إتمام الطلب، يرجى مراجعة البيانات');
+        return;
+      }
+      setConfirmation(json.data);
+      clearCart();
+    } catch {
+      setError('تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (confirmation) {
+    const trackHref = confirmation.trackingToken
+      ? `/${locale}/track?order=${encodeURIComponent(confirmation.orderNumber)}&token=${encodeURIComponent(confirmation.trackingToken)}`
+      : `/${locale}/track?order=${encodeURIComponent(confirmation.orderNumber)}`;
+
+    return (
+      <main className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-lg w-full bg-surface border border-emerald-200 rounded-3xl p-8 text-center space-y-5 shadow-sm">
+          <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 font-bold text-2xl mx-auto flex items-center justify-center">
+            ✓
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {locale === 'ar' ? 'تم استلام طلبك بنجاح!' : 'Order Received Successfully!'}
+          </h1>
+          <div className="bg-slate-50 rounded-2xl p-4 space-y-2 text-sm">
+            <div className="text-slate-500">
+              {locale === 'ar' ? 'رقم الطلب' : 'Order Number'}
+            </div>
+            <div className="text-xl font-mono font-bold text-brand-primary">
+              {confirmation.orderNumber}
+            </div>
+            <div className="text-slate-700 font-semibold pt-1">
+              {locale === 'ar'
+                ? `المبلغ المطلوب عند الاستلام: ${confirmation.grandTotal} ج.م`
+                : `Cash on Delivery Total: ${confirmation.grandTotal} EGP`}
+            </div>
+          </div>
+          <p className="text-xs text-slate-600">
+            {locale === 'ar'
+              ? 'سنتواصل معك لتأكيد الطلب قبل الشحن. احتفظ برقم الطلب لمتابعة حالته في أي وقت.'
+              : 'We will contact you to confirm before dispatch. Keep your order number to track status anytime.'}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <Link
+              href={trackHref}
+              className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-6 py-3 rounded-xl text-sm"
+            >
+              {locale === 'ar' ? 'تتبع حالة الطلب الآن' : 'Track Your Order Now'}
+            </Link>
+            <Link
+              href={`/${locale}`}
+              className="border border-slate-300 text-slate-700 font-semibold px-6 py-3 rounded-xl text-sm"
+            >
+              {locale === 'ar' ? 'العودة للمتجر' : 'Back to Store'}
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <header className="bg-surface border-b border-slate-200 px-4 h-16 flex items-center justify-between">
+        <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
+          {locale === 'ar' ? 'حاجاتي HAGATY' : 'HAGATY'}
+        </Link>
+        <Link href={`/${locale}/cart`} className="text-sm font-semibold text-slate-600">
+          {locale === 'ar' ? 'العودة للسلة' : 'Back to Cart'}
+        </Link>
+      </header>
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold text-slate-900 mb-6">
+          {locale === 'ar' ? 'إتمام الطلب كزائر (الدفع عند الاستلام)' : 'Guest COD Checkout'}
+        </h1>
+
+        {items.length === 0 ? (
+          <div className="bg-surface border border-slate-200 rounded-2xl p-8 text-center">
+            <p className="text-slate-600">
+              {locale === 'ar' ? 'السلة فارغة.' : 'Your cart is empty.'}
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-surface border border-slate-200 rounded-2xl p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'الاسم بالكامل *' : 'Full Name *'}
+                  </label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'رقم الموبايل المصري *' : 'Egyptian Mobile Number *'}
+                  </label>
+                  <input
+                    required
+                    dir="ltr"
+                    placeholder="01012345678"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'المحافظة (مدن القناة) *' : 'Governorate (Canal Cities) *'}
+                  </label>
+                  <select
+                    value={governorate}
+                    onChange={(e) => {
+                      const nextGov = e.target.value as CanalGovernorate;
+                      setGovernorate(nextGov);
+                      const z = zones.find((x) => x.governorate === nextGov);
+                      setArea(z?.areas[0] ?? '');
+                    }}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  >
+                    {(['Ismailia', 'Suez', 'Port Said'] as CanalGovernorate[]).map((gov) => (
+                      <option key={gov} value={gov}>
+                        {locale === 'ar' ? CANAL_GOVERNORATE_LABELS_AR[gov] : gov}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {locale === 'ar' ? 'المنطقة / الحي *' : 'Area / District *'}
+                  </label>
+                  <input
+                    required
+                    list="canal-areas"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  />
+                  <datalist id="canal-areas">
+                    {(currentZone?.areas ?? []).map((a) => (
+                      <option key={a} value={a} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {locale === 'ar' ? 'العنوان بالتفصيل (الشارع / علامة مميزة) *' : 'Detailed Street Address *'}
+                </label>
+                <input
+                  required
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <input
+                  placeholder={locale === 'ar' ? 'عمارة (اختياري)' : 'Building'}
+                  value={building}
+                  onChange={(e) => setBuilding(e.target.value)}
+                  className="border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder={locale === 'ar' ? 'الدور' : 'Floor'}
+                  value={floor}
+                  onChange={(e) => setFloor(e.target.value)}
+                  className="border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder={locale === 'ar' ? 'شقة' : 'Apt'}
+                  value={apartment}
+                  onChange={(e) => setApartment(e.target.value)}
+                  className="border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {locale === 'ar' ? 'ملاحظات للمندوب (اختياري)' : 'Delivery Notes (Optional)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={deliveryNotes}
+                  onChange={(e) => setDeliveryNotes(e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <label className="flex items-start gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedPolicies}
+                  onChange={(e) => setAcceptedPolicies(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  {locale === 'ar'
+                    ? 'أؤكد صحة بيانات الطلب وأوافق على سياسة الشحن والاستبدال (الدفع نقدًا عند الاستلام).'
+                    : 'I confirm my order details and agree to the Shipping & Returns policy (Cash on Delivery).'}
+                </span>
+              </label>
+
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+                  {error}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-surface border border-slate-200 rounded-2xl p-6 space-y-4 h-fit">
+              <h2 className="font-bold text-slate-900">
+                {locale === 'ar' ? 'مراجعة الفاتورة' : 'Order Review'}
+              </h2>
+              <div className="space-y-2 text-sm border-b border-slate-100 pb-3">
+                <div className="flex justify-between">
+                  <span className="text-slate-600">{locale === 'ar' ? 'المنتجات' : 'Subtotal'}</span>
+                  <span className="font-semibold">{quote ? `${quote.subtotal} EGP` : '...'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">{locale === 'ar' ? 'الشحن' : 'Delivery'}</span>
+                  <span className="font-semibold">{quote ? `${quote.shippingFee} EGP` : '...'}</span>
+                </div>
+              </div>
+              <div className="flex justify-between text-base font-bold text-slate-900">
+                <span>{locale === 'ar' ? 'الإجمالي عند الاستلام' : 'Total (COD)'}</span>
+                <span className="text-brand-primary">
+                  {quote ? `${quote.grandTotal} ${locale === 'ar' ? 'ج.م' : 'EGP'}` : '...'}
+                </span>
+              </div>
+              {quote?.estimatedDeliveryTextAr && (
+                <p className="text-xs text-teal-800 bg-brand-soft rounded-xl px-3 py-2">
+                  {quote.estimatedDeliveryTextAr}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full bg-brand-primary hover:bg-brand-dark disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm transition-colors"
+              >
+                {submitting
+                  ? locale === 'ar' ? 'جاري تأكيد الطلب...' : 'Placing Order...'
+                  : locale === 'ar' ? 'تأكيد الطلب الآن' : 'Place COD Order'}
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

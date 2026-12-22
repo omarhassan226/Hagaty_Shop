@@ -4,6 +4,7 @@ import { getPublicCategories, searchPublicProducts } from '../../../lib/api';
 import { getStoreText } from '../../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../../components/StoreChrome';
 import { ProductCard } from '../../../components/ProductCard';
+import { TrackSearch } from '../../../components/AnalyticsTracker';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: true },
@@ -29,6 +30,7 @@ export default async function SearchPage({
 
   return (
     <div className="flex-1 flex flex-col">
+      <TrackSearch query={q} resultsCount={items.length} />
       <StoreHeader
         locale={locale}
         categories={categories ?? []}

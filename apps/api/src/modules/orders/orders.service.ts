@@ -1,0 +1,1088 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
+import type {
+  AdminCustomerProfileDto,
+  AdminOrderDto,
+  CanalGovernorate,
+  CartItemInput,
+  CheckoutQuoteDto,
+  OrderStatus,
+  PaymentStatus,
+  PublicOrderTrackDto,
+  ValidatedCartLineDto,
+} from '@hagaty/shared-types';
+import { AppException } from '../../common/filters/http-exception.filter';
+import { getEnv } from '../../config/env';
+import { Product, ProductDocument } from '../../schemas/product.schema';
+import { Bundle, BundleDocument } from '../../schemas/bundle.schema';
+import { StoreSettings, StoreSettingsDocument } from '../../schemas/store-settings.schema';
+import { Order, OrderDocument, OrderLineItemSubdoc } from '../../schemas/order.schema';
+import {
+  CustomerProfile,
+  CustomerProfileDocument,
+} from '../../schemas/customer-profile.schema';
+import {
+  InventoryMovement,
+  InventoryMovementDocument,
+  InventoryMovementReason,
+} from '../../schemas/inventory-movement.schema';
+import { AuditLog, AuditLogDocument } from '../../schemas/audit-log.schema';
+import { computeProductTotalStock } from '../catalog/catalog.mapper';
+import {
+  computeCodRisk,
+  createTrackingToken,
+  generateOrderNumber,
+  hashTrackingToken,
+  isValidOrderTransition,
+} from './orders.utils';
+
+interface StockDecrementOp {
+  productId: Types.ObjectId;
+  variantId?: string;
+  sku: string;
+  productNameAr: string;
+  qty: number;
+  stockAfter: number;
+}
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    @InjectModel(Product.name) private readonly productModel: Model<ProductDocument>,
+    @InjectModel(Bundle.name) private readonly bundleModel: Model<BundleDocument>,
+    @InjectModel(StoreSettings.name) private readonly settingsModel: Model<StoreSettingsDocument>,
+    @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
+    @InjectModel(CustomerProfile.name) private readonly customerModel: Model<CustomerProfileDocument>,
+    @InjectModel(InventoryMovement.name) private readonly movementModel: Model<InventoryMovementDocument>,
+    @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
+  ) {}
+
+  // ==================== CART & QUOTE ====================
+
+  async validateCart(items: CartItemInput[]): Promise<{
+    items: ValidatedCartLineDto[];
+    subtotal: number;
+    allAvailable: boolean;
+  }> {
+    const lines: ValidatedCartLineDto[] = [];
+    let subtotal = 0;
+    let allAvailable = true;
+
+    for (const item of items) {
+      if (item.itemType === 'bundle' && item.bundleId) {
+        const bundle = await this.bundleModel
+          .findOne({ _id: item.bundleId, status: 'published' })
+          .exec();
+        if (!bundle) {
+          throw new AppException('NOT_FOUND', 'إحدى الباقات غير متاحة حاليًا', HttpStatus.BAD_REQUEST);
+        }
+
+        const compIds = bundle.items.map((i) => i.productId);
+        const compProducts = await this.productModel.find({ _id: { $in: compIds } }).exec();
+        const prodMap = new Map(compProducts.map((p) => [p._id.toString(), p]));
+
+        let availableStock = bundle.fixedStockQuantity ?? 0;
+        if (bundle.stockPolicy === 'derived') {
+          let minSets = Number.MAX_SAFE_INTEGER;
+          for (const bi of bundle.items) {
+            const p = prodMap.get(bi.productId.toString());
+            if (!p || p.status !== 'published') {
+              minSets = 0;
+              break;
+            }
+            minSets = Math.min(minSets, Math.floor(computeProductTotalStock(p) / bi.quantity));
+          }
+          availableStock = minSets === Number.MAX_SAFE_INTEGER ? 0 : minSets;
+        }
+
+        const isAvailable = availableStock >= item.quantity;
+        if (!isAvailable) allAvailable = false;
+        const lineTotal = bundle.bundlePrice * item.quantity;
+        subtotal += lineTotal;
+
+        lines.push({
+          itemType: 'bundle',
+          bundleId: bundle._id.toString(),
+          sku: `BND-${bundle.slug.toUpperCase().slice(0, 12)}`,
+          name: bundle.name,
+          imageUrl: bundle.image?.url,
+          unitPrice: bundle.bundlePrice,
+          quantity: item.quantity,
+          lineTotal,
+          availableStock,
+          isAvailable,
+        });
+      } else if (item.productId) {
+        const product = await this.productModel
+          .findOne({ _id: item.productId, status: 'published' })
+          .exec();
+        if (!product) {
+          throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح حاليًا', HttpStatus.BAD_REQUEST);
+        }
+
+        let unitPrice = product.basePrice;
+        let availableStock = product.stockQuantity;
+        let sku = product.sku;
+        let variantLabel: string | undefined;
+        let resolvedVariantId: string | undefined;
+
+        if (product.hasVariants && product.variants.length > 0) {
+          const variant = product.variants.find(
+            (v) =>
+              v.isActive &&
+              (v._id?.toString() === item.variantId || v.sku === item.variantId),
+          );
+          if (!variant) {
+            throw new AppException(
+              'VALIDATION_ERROR',
+              `يرجى اختيار النوع/اللون للمنتج: ${product.name.ar}`,
+              HttpStatus.BAD_REQUEST,
+            );
+          }
+          unitPrice = variant.priceOverride ?? product.basePrice;
+          availableStock = variant.stockQuantity;
+          sku = variant.sku;
+          variantLabel = variant.labelAr;
+          resolvedVariantId = variant._id?.toString();
+        }
+
+        const isAvailable = availableStock >= item.quantity;
+        if (!isAvailable) allAvailable = false;
+        const lineTotal = unitPrice * item.quantity;
+        subtotal += lineTotal;
+
+        lines.push({
+          itemType: 'product',
+          productId: product._id.toString(),
+          variantId: resolvedVariantId,
+          sku,
+          name: product.name,
+          variantLabel,
+          imageUrl: product.images?.[0]?.url,
+          unitPrice,
+          quantity: item.quantity,
+          lineTotal,
+          availableStock,
+          isAvailable,
+        });
+      }
+    }
+
+    return { items: lines, subtotal, allAvailable };
+  }
+
+  async quoteCheckout(
+    items: CartItemInput[],
+    governorate: CanalGovernorate,
+  ): Promise<CheckoutQuoteDto> {
+    const validated = await this.validateCart(items);
+    const zone = await this.getDeliveryZoneOrThrow(governorate);
+    const discountTotal = 0;
+    const grandTotal = Math.max(0, validated.subtotal - discountTotal + zone.customerShippingFee);
+
+    return {
+      items: validated.items,
+      subtotal: validated.subtotal,
+      discountTotal,
+      shippingFee: zone.customerShippingFee,
+      grandTotal,
+      currency: 'EGP',
+      estimatedDeliveryTextAr: zone.estimatedDeliveryTextAr,
+    };
+  }
+
+  // ==================== ORDER CREATION (IDEMPOTENT + ATOMIC STOCK) ====================
+
+  async createOrder(
+    input: {
+      items: CartItemInput[];
+      customer: { name: string; phone: string; email?: string };
+      deliveryAddress: {
+        governorate: CanalGovernorate;
+        area: string;
+        street: string;
+        building?: string;
+        floor?: string;
+        apartment?: string;
+        landmark?: string;
+        deliveryNotes?: string;
+      };
+      customerNotes?: string;
+      visitorSessionId?: string;
+      attribution?: Record<string, string | undefined>;
+    },
+    idempotencyKey?: string,
+  ) {
+    // 1. Idempotency check
+    if (idempotencyKey) {
+      const existing = await this.orderModel.findOne({ idempotencyKey }).exec();
+      if (existing) {
+        return {
+          orderNumber: existing.orderNumber,
+          grandTotal: existing.grandTotal,
+          currency: existing.currency,
+          orderStatus: existing.orderStatus,
+          idempotentReplay: true,
+        };
+      }
+    }
+
+    const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
+    const zone = await this.getDeliveryZoneOrThrow(input.deliveryAddress.governorate);
+    const packagingCost = settings?.defaultPackagingCost ?? 15;
+
+    // 2. Build authoritative line items & atomic stock operations
+    const lineItems: OrderLineItemSubdoc[] = [];
+    const decrementedOps: StockDecrementOp[] = [];
+    let subtotal = 0;
+    let totalCogs = 0;
+
+    try {
+      for (const item of input.items) {
+        if (item.itemType === 'bundle' && item.bundleId) {
+          const bundle = await this.bundleModel
+            .findOne({ _id: item.bundleId, status: 'published' })
+            .exec();
+          if (!bundle) {
+            throw new AppException('NOT_FOUND', 'إحدى الباقات غير متاحة', HttpStatus.BAD_REQUEST);
+          }
+
+          let bundleUnitCost = 0;
+          for (const bi of bundle.items) {
+            const compQty = bi.quantity * item.quantity;
+            const updatedProd = await this.productModel
+              .findOneAndUpdate(
+                { _id: bi.productId, status: 'published', stockQuantity: { $gte: compQty } },
+                { $inc: { stockQuantity: -compQty } },
+                { new: true },
+              )
+              .select('+costPrice')
+              .exec();
+
+            if (!updatedProd) {
+              throw new AppException(
+                'OUT_OF_STOCK',
+                `الكمية المطلوبة غير متوفرة للباقة: ${bundle.name.ar}`,
+                HttpStatus.CONFLICT,
+              );
+            }
+
+            bundleUnitCost += (updatedProd.costPrice ?? 0) * bi.quantity;
+            decrementedOps.push({
+              productId: updatedProd._id,
+              sku: updatedProd.sku,
+              productNameAr: updatedProd.name.ar,
+              qty: compQty,
+              stockAfter: updatedProd.stockQuantity,
+            });
+          }
+
+          const lineTotal = bundle.bundlePrice * item.quantity;
+          const lineCostTotal = bundleUnitCost * item.quantity;
+          subtotal += lineTotal;
+          totalCogs += lineCostTotal;
+
+          lineItems.push({
+            itemType: 'bundle',
+            bundleId: bundle._id,
+            sku: `BND-${bundle.slug.toUpperCase().slice(0, 12)}`,
+            nameSnapshotAr: bundle.name.ar,
+            nameSnapshotEn: bundle.name.en,
+            imageSnapshot: bundle.image?.url,
+            unitPriceSnapshot: bundle.bundlePrice,
+            unitCostSnapshot: bundleUnitCost,
+            quantity: item.quantity,
+            lineTotal,
+            lineCostTotal,
+          });
+        } else if (item.productId) {
+          const prodCheck = await this.productModel
+            .findOne({ _id: item.productId, status: 'published' })
+            .select('+costPrice +variants.costPriceOverride')
+            .exec();
+          if (!prodCheck) {
+            throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح', HttpStatus.BAD_REQUEST);
+          }
+
+          if (prodCheck.hasVariants && prodCheck.variants.length > 0) {
+            const targetVariant = prodCheck.variants.find(
+              (v) =>
+                v.isActive &&
+                (v._id?.toString() === item.variantId || v.sku === item.variantId),
+            );
+            if (!targetVariant || !targetVariant._id) {
+              throw new AppException(
+                'VALIDATION_ERROR',
+                `يرجى اختيار النوع للمنتج: ${prodCheck.name.ar}`,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+
+            const updated = await this.productModel
+              .findOneAndUpdate(
+                {
+                  _id: prodCheck._id,
+                  status: 'published',
+                  variants: {
+                    $elemMatch: {
+                      _id: targetVariant._id,
+                      isActive: true,
+                      stockQuantity: { $gte: item.quantity },
+                    },
+                  },
+                },
+                {
+                  $inc: {
+                    'variants.$.stockQuantity': -item.quantity,
+                    stockQuantity: -item.quantity,
+                  },
+                },
+                { new: true },
+              )
+              .exec();
+
+            if (!updated) {
+              throw new AppException(
+                'OUT_OF_STOCK',
+                `الكمية المطلوبة غير متوفرة للمنتج: ${prodCheck.name.ar}`,
+                HttpStatus.CONFLICT,
+              );
+            }
+
+            const updatedVar = updated.variants.find(
+              (v) => v._id?.toString() === targetVariant._id?.toString(),
+            );
+            const unitPrice = targetVariant.priceOverride ?? prodCheck.basePrice;
+            const unitCost = targetVariant.costPriceOverride ?? prodCheck.costPrice ?? 0;
+            const lineTotal = unitPrice * item.quantity;
+            const lineCostTotal = unitCost * item.quantity;
+            subtotal += lineTotal;
+            totalCogs += lineCostTotal;
+
+            decrementedOps.push({
+              productId: prodCheck._id,
+              variantId: targetVariant._id.toString(),
+              sku: targetVariant.sku,
+              productNameAr: prodCheck.name.ar,
+              qty: item.quantity,
+              stockAfter: updatedVar?.stockQuantity ?? 0,
+            });
+
+            lineItems.push({
+              itemType: 'product',
+              productId: prodCheck._id,
+              variantId: targetVariant._id.toString(),
+              sku: targetVariant.sku,
+              nameSnapshotAr: prodCheck.name.ar,
+              nameSnapshotEn: prodCheck.name.en,
+              variantLabelSnapshot: targetVariant.labelAr,
+              imageSnapshot: targetVariant.imageUrl || prodCheck.images?.[0]?.url,
+              unitPriceSnapshot: unitPrice,
+              unitCostSnapshot: unitCost,
+              quantity: item.quantity,
+              lineTotal,
+              lineCostTotal,
+            });
+          } else {
+            const updated = await this.productModel
+              .findOneAndUpdate(
+                {
+                  _id: prodCheck._id,
+                  status: 'published',
+                  stockQuantity: { $gte: item.quantity },
+                },
+                { $inc: { stockQuantity: -item.quantity } },
+                { new: true },
+              )
+              .exec();
+
+            if (!updated) {
+              throw new AppException(
+                'OUT_OF_STOCK',
+                `الكمية المطلوبة غير متوفرة للمنتج: ${prodCheck.name.ar}`,
+                HttpStatus.CONFLICT,
+              );
+            }
+
+            const unitPrice = prodCheck.basePrice;
+            const unitCost = prodCheck.costPrice ?? 0;
+            const lineTotal = unitPrice * item.quantity;
+            const lineCostTotal = unitCost * item.quantity;
+            subtotal += lineTotal;
+            totalCogs += lineCostTotal;
+
+            decrementedOps.push({
+              productId: prodCheck._id,
+              sku: prodCheck.sku,
+              productNameAr: prodCheck.name.ar,
+              qty: item.quantity,
+              stockAfter: updated.stockQuantity,
+            });
+
+            lineItems.push({
+              itemType: 'product',
+              productId: prodCheck._id,
+              sku: prodCheck.sku,
+              nameSnapshotAr: prodCheck.name.ar,
+              nameSnapshotEn: prodCheck.name.en,
+              imageSnapshot: prodCheck.images?.[0]?.url,
+              unitPriceSnapshot: unitPrice,
+              unitCostSnapshot: unitCost,
+              quantity: item.quantity,
+              lineTotal,
+              lineCostTotal,
+            });
+          }
+        }
+      }
+    } catch (err) {
+      // Compensating rollback for any stock decremented before failure
+      for (const op of decrementedOps) {
+        if (op.variantId) {
+          await this.productModel.updateOne(
+            { _id: op.productId, 'variants._id': new Types.ObjectId(op.variantId) },
+            { $inc: { 'variants.$.stockQuantity': op.qty, stockQuantity: op.qty } },
+          );
+        } else {
+          await this.productModel.updateOne(
+            { _id: op.productId },
+            { $inc: { stockQuantity: op.qty } },
+          );
+        }
+      }
+      throw err;
+    }
+
+    // 3. Upsert Customer Profile (unified CRM by phone)
+    const customerProfile = await this.customerModel
+      .findOneAndUpdate(
+        { phone: input.customer.phone },
+        {
+          $set: {
+            name: input.customer.name,
+            ...(input.customer.email ? { email: input.customer.email } : {}),
+            lastGovernorate: input.deliveryAddress.governorate,
+            lastArea: input.deliveryAddress.area,
+            'stats.lastOrderAt': new Date(),
+          },
+          $inc: { 'stats.totalOrders': 1 },
+        },
+        { upsert: true, new: true },
+      )
+      .exec();
+
+    // 4. Create Order
+    const env = getEnv();
+    const orderNumber = generateOrderNumber();
+    const trackingToken = createTrackingToken(orderNumber, env.ORDER_TRACKING_HMAC_SECRET);
+    const trackingTokenHash = hashTrackingToken(trackingToken);
+
+    const shippingFee = zone.customerShippingFee;
+    const actualCourierCost = zone.estimatedCourierCost;
+    const grandTotal = subtotal + shippingFee;
+
+    const order = await this.orderModel.create({
+      orderNumber,
+      trackingTokenHash,
+      customerProfileId: customerProfile._id,
+      customer: {
+        name: input.customer.name,
+        phone: input.customer.phone,
+        email: input.customer.email || undefined,
+      },
+      deliveryAddress: input.deliveryAddress,
+      items: lineItems,
+      subtotal,
+      discountTotal: 0,
+      shippingFee,
+      actualCourierCost,
+      packagingCost,
+      grandTotal,
+      totalCogs,
+      currency: 'EGP',
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
+      orderStatus: 'pending_confirmation',
+      statusHistory: [
+        {
+          status: 'pending_confirmation',
+          note: 'تم استلام الطلب بنجاح وبانتظار التأكيد',
+          changedAt: new Date(),
+        },
+      ],
+      customerNotes: input.customerNotes,
+      visitorSessionId: input.visitorSessionId,
+      attribution: input.attribution,
+      source: 'website',
+      idempotencyKey: idempotencyKey || undefined,
+    });
+
+    // 5. Record Inventory Movements
+    if (decrementedOps.length > 0) {
+      await this.movementModel.insertMany(
+        decrementedOps.map((op) => ({
+          productId: op.productId,
+          variantId: op.variantId,
+          sku: op.sku,
+          productNameAr: op.productNameAr,
+          quantityChange: -op.qty,
+          stockAfter: op.stockAfter,
+          reason: 'order_created' as InventoryMovementReason,
+          referenceType: 'order',
+          referenceId: order.orderNumber,
+          note: `طلب رقم ${order.orderNumber}`,
+        })),
+      );
+    }
+
+    return {
+      orderNumber: order.orderNumber,
+      trackingToken,
+      grandTotal: order.grandTotal,
+      shippingFee: order.shippingFee,
+      subtotal: order.subtotal,
+      currency: order.currency,
+      orderStatus: order.orderStatus,
+      estimatedDeliveryTextAr: zone.estimatedDeliveryTextAr,
+    };
+  }
+
+  // ==================== VERIFIED ORDER TRACKING ====================
+
+  async trackOrder(input: {
+    orderNumber: string;
+    phone?: string;
+    token?: string;
+  }): Promise<PublicOrderTrackDto> {
+    const order = await this.orderModel
+      .findOne({ orderNumber: input.orderNumber.toUpperCase() })
+      .select('+trackingTokenHash')
+      .exec();
+
+    if (!order) {
+      throw new AppException(
+        'NOT_FOUND',
+        'لم نتمكن من العثور على الطلب، تأكد من رقم الطلب ورقم الموبايل',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const phoneOk = Boolean(input.phone && input.phone === order.customer.phone);
+    const tokenOk = Boolean(
+      input.token && hashTrackingToken(input.token) === order.trackingTokenHash,
+    );
+
+    if (!phoneOk && !tokenOk) {
+      throw new AppException(
+        'FORBIDDEN',
+        'تعذر التحقق من ملكية الطلب، تأكد من رقم الموبايل المستخدم عند الشراء',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    const timestamps = order as unknown as { createdAt?: Date };
+    return {
+      orderNumber: order.orderNumber,
+      orderStatus: order.orderStatus,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      customerName: order.customer.name,
+      governorate: order.deliveryAddress.governorate,
+      area: order.deliveryAddress.area,
+      items: order.items.map((i) => ({
+        sku: i.sku,
+        nameAr: i.nameSnapshotAr,
+        nameEn: i.nameSnapshotEn,
+        variantLabel: i.variantLabelSnapshot,
+        quantity: i.quantity,
+        unitPrice: i.unitPriceSnapshot,
+        lineTotal: i.lineTotal,
+      })),
+      subtotal: order.subtotal,
+      discountTotal: order.discountTotal,
+      shippingFee: order.shippingFee,
+      grandTotal: order.grandTotal,
+      currency: order.currency,
+      statusHistory: order.statusHistory.map((h) => ({
+        status: h.status,
+        note: h.note,
+        changedAt: h.changedAt.toISOString(),
+      })),
+      createdAt: (timestamps.createdAt ?? new Date()).toISOString(),
+    };
+  }
+
+  // ==================== ADMIN ORDERS, INVENTORY & CRM ====================
+
+  async listAdminOrders(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+  }) {
+    const page = Math.max(1, params.page ?? 1);
+    const limit = Math.min(50, Math.max(1, params.limit ?? 25));
+    const filter: FilterQuery<OrderDocument> = {};
+
+    if (params.status && params.status !== 'all') {
+      filter.orderStatus = params.status;
+    }
+    if (params.search && params.search.trim().length > 0) {
+      const rx = new RegExp(params.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [
+        { orderNumber: rx },
+        { 'customer.phone': rx },
+        { 'customer.name': rx },
+      ];
+    }
+
+    const [docs, total] = await Promise.all([
+      this.orderModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.orderModel.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      items: docs.map((d) => this.toAdminOrderDto(d)),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async getAdminOrder(id: string): Promise<AdminOrderDto> {
+    const doc = await this.orderModel.findById(id).exec();
+    if (!doc) {
+      throw new AppException('NOT_FOUND', 'الطلب غير موجود', HttpStatus.NOT_FOUND);
+    }
+    return this.toAdminOrderDto(doc);
+  }
+
+  async updateOrderStatus(
+    id: string,
+    nextStatus: OrderStatus,
+    actor: { id: string; role: string },
+    note?: string,
+    reason?: string,
+  ): Promise<AdminOrderDto> {
+    const order = await this.orderModel.findById(id).exec();
+    if (!order) {
+      throw new AppException('NOT_FOUND', 'الطلب غير موجود', HttpStatus.NOT_FOUND);
+    }
+
+    const prevStatus = order.orderStatus;
+    if (!isValidOrderTransition(prevStatus, nextStatus)) {
+      throw new AppException(
+        'INVALID_STATUS_TRANSITION',
+        `لا يمكن تحويل حالة الطلب من ${prevStatus} إلى ${nextStatus}`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    order.orderStatus = nextStatus;
+    if (reason) order.cancellationOrReturnReason = reason;
+    if (nextStatus === 'delivered') {
+      order.deliveredAt = new Date();
+      order.paymentStatus = 'paid';
+    }
+
+    order.statusHistory.push({
+      status: nextStatus,
+      note,
+      reason,
+      changedBy: new Types.ObjectId(actor.id),
+      changedAt: new Date(),
+    });
+
+    await order.save();
+
+    // Restore inventory on cancel or return
+    if (nextStatus === 'cancelled' || nextStatus === 'returned') {
+      const moveReason: InventoryMovementReason =
+        nextStatus === 'cancelled' ? 'order_cancelled' : 'order_returned';
+      for (const item of order.items) {
+        if (item.itemType === 'product' && item.productId) {
+          let stockAfter = 0;
+          if (item.variantId) {
+            const updated = await this.productModel
+              .findOneAndUpdate(
+                { _id: item.productId, 'variants._id': new Types.ObjectId(item.variantId) },
+                { $inc: { 'variants.$.stockQuantity': item.quantity, stockQuantity: item.quantity } },
+                { new: true },
+              )
+              .exec();
+            stockAfter =
+              updated?.variants.find((v) => v._id?.toString() === item.variantId)
+                ?.stockQuantity ?? 0;
+          } else {
+            const updated = await this.productModel
+              .findOneAndUpdate(
+                { _id: item.productId },
+                { $inc: { stockQuantity: item.quantity } },
+                { new: true },
+              )
+              .exec();
+            stockAfter = updated?.stockQuantity ?? 0;
+          }
+
+          await this.movementModel.create({
+            productId: item.productId,
+            variantId: item.variantId,
+            sku: item.sku,
+            productNameAr: item.nameSnapshotAr,
+            quantityChange: item.quantity,
+            stockAfter,
+            reason: moveReason,
+            referenceType: 'order',
+            referenceId: order.orderNumber,
+            note: reason || `استرجاع مخزون للطلب ${order.orderNumber}`,
+            performedBy: new Types.ObjectId(actor.id),
+          });
+        }
+      }
+    }
+
+    // Recompute customer profile stats
+    await this.recomputeCustomerStats(order.customer.phone);
+
+    // Record AuditLog
+    await this.auditModel.create({
+      actorId: new Types.ObjectId(actor.id),
+      actorRole: actor.role,
+      action: 'order.status_changed',
+      entityType: 'order',
+      entityId: order._id.toString(),
+      before: { orderStatus: prevStatus },
+      after: { orderStatus: nextStatus, reason },
+    });
+
+    return this.toAdminOrderDto(order);
+  }
+
+  async updateOrderPayment(
+    id: string,
+    paymentStatus: PaymentStatus,
+    actor: { id: string; role: string },
+  ) {
+    const order = await this.orderModel.findById(id).exec();
+    if (!order) throw new AppException('NOT_FOUND', 'الطلب غير موجود', HttpStatus.NOT_FOUND);
+    const before = order.paymentStatus;
+    order.paymentStatus = paymentStatus;
+    await order.save();
+    await this.auditModel.create({
+      actorId: new Types.ObjectId(actor.id),
+      actorRole: actor.role,
+      action: 'order.payment_updated',
+      entityType: 'order',
+      entityId: order._id.toString(),
+      before: { paymentStatus: before },
+      after: { paymentStatus },
+    });
+    return this.toAdminOrderDto(order);
+  }
+
+  async updateOrderCosts(
+    id: string,
+    costs: { actualCourierCost?: number; packagingCost?: number },
+    actor: { id: string; role: string },
+  ) {
+    const order = await this.orderModel.findById(id).exec();
+    if (!order) throw new AppException('NOT_FOUND', 'الطلب غير موجود', HttpStatus.NOT_FOUND);
+    const before = {
+      actualCourierCost: order.actualCourierCost,
+      packagingCost: order.packagingCost,
+    };
+    if (costs.actualCourierCost !== undefined) order.actualCourierCost = costs.actualCourierCost;
+    if (costs.packagingCost !== undefined) order.packagingCost = costs.packagingCost;
+    await order.save();
+    await this.auditModel.create({
+      actorId: new Types.ObjectId(actor.id),
+      actorRole: actor.role,
+      action: 'order.costs_updated',
+      entityType: 'order',
+      entityId: order._id.toString(),
+      before,
+      after: {
+        actualCourierCost: order.actualCourierCost,
+        packagingCost: order.packagingCost,
+      },
+    });
+    return this.toAdminOrderDto(order);
+  }
+
+  async updateOrderNotes(id: string, internalNotes: string) {
+    const order = await this.orderModel
+      .findByIdAndUpdate(id, { $set: { internalNotes } }, { new: true })
+      .exec();
+    if (!order) throw new AppException('NOT_FOUND', 'الطلب غير موجود', HttpStatus.NOT_FOUND);
+    return this.toAdminOrderDto(order);
+  }
+
+  // ==================== INVENTORY LEDGER ====================
+
+  async adjustInventory(
+    input: {
+      productId: string;
+      variantId?: string;
+      quantityChange: number;
+      reason: 'manual_restock' | 'manual_adjustment' | 'damaged';
+      note?: string;
+    },
+    actor: { id: string; role: string },
+  ) {
+    const product = await this.productModel.findById(input.productId).exec();
+    if (!product) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+
+    const currentStock = product.stockQuantity;
+    const nextStock = currentStock + input.quantityChange;
+    if (nextStock < 0) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'لا يمكن أن يصبح المخزون أقل من صفر',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    product.stockQuantity = nextStock;
+    await product.save();
+
+    const movement = await this.movementModel.create({
+      productId: product._id,
+      variantId: input.variantId,
+      sku: product.sku,
+      productNameAr: product.name.ar,
+      quantityChange: input.quantityChange,
+      stockAfter: nextStock,
+      reason: input.reason,
+      referenceType: 'manual',
+      note: input.note,
+      performedBy: new Types.ObjectId(actor.id),
+    });
+
+    await this.auditModel.create({
+      actorId: new Types.ObjectId(actor.id),
+      actorRole: actor.role,
+      action: 'inventory.adjusted',
+      entityType: 'product',
+      entityId: product._id.toString(),
+      before: { stockQuantity: currentStock },
+      after: { stockQuantity: nextStock, reason: input.reason },
+    });
+
+    return movement;
+  }
+
+  async listInventoryMovements(limit = 50) {
+    return this.movementModel
+      .find()
+      .sort({ createdAt: -1 })
+      .limit(Math.min(100, limit))
+      .lean()
+      .exec();
+  }
+
+  // ==================== CUSTOMER CRM ====================
+
+  async listCustomers(search?: string, risk?: string): Promise<AdminCustomerProfileDto[]> {
+    const filter: FilterQuery<CustomerProfileDocument> = {};
+    if (risk && ['normal', 'watch', 'high_risk'].includes(risk)) {
+      filter.codRiskLevel = risk;
+    }
+    if (search && search.trim()) {
+      const rx = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ name: rx }, { phone: rx }];
+    }
+
+    const docs = await this.customerModel
+      .find(filter)
+      .sort({ 'stats.lastOrderAt': -1, createdAt: -1 })
+      .limit(100)
+      .exec();
+
+    return docs.map((c) => {
+      const { refusalRatePct } = computeCodRisk(
+        c.stats.totalOrders,
+        c.stats.returnedOrders,
+        c.stats.cancelledOrders,
+      );
+      return {
+        id: c._id.toString(),
+        phone: c.phone,
+        name: c.name,
+        email: c.email,
+        lastGovernorate: c.lastGovernorate,
+        lastArea: c.lastArea,
+        stats: {
+          ...c.stats,
+          lastOrderAt: c.stats.lastOrderAt?.toISOString(),
+        },
+        codRiskLevel: c.codRiskLevel,
+        refusalRatePct,
+        internalNotes: c.internalNotes,
+      };
+    });
+  }
+
+  async getCustomerDetail(id: string) {
+    const customer = await this.customerModel.findById(id).exec();
+    if (!customer) {
+      throw new AppException('NOT_FOUND', 'العميل غير موجود', HttpStatus.NOT_FOUND);
+    }
+    const orders = await this.orderModel
+      .find({ 'customer.phone': customer.phone })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .exec();
+
+    const { refusalRatePct } = computeCodRisk(
+      customer.stats.totalOrders,
+      customer.stats.returnedOrders,
+      customer.stats.cancelledOrders,
+    );
+
+    return {
+      customer: {
+        id: customer._id.toString(),
+        phone: customer.phone,
+        name: customer.name,
+        email: customer.email,
+        lastGovernorate: customer.lastGovernorate,
+        lastArea: customer.lastArea,
+        stats: {
+          ...customer.stats,
+          lastOrderAt: customer.stats.lastOrderAt?.toISOString(),
+        },
+        codRiskLevel: customer.codRiskLevel,
+        refusalRatePct,
+        internalNotes: customer.internalNotes,
+      },
+      orders: orders.map((o) => this.toAdminOrderDto(o)),
+    };
+  }
+
+  async updateCustomerNotes(id: string, internalNotes: string) {
+    const doc = await this.customerModel
+      .findByIdAndUpdate(id, { $set: { internalNotes } }, { new: true })
+      .exec();
+    if (!doc) throw new AppException('NOT_FOUND', 'العميل غير موجود', HttpStatus.NOT_FOUND);
+    return { id: doc._id.toString(), internalNotes: doc.internalNotes };
+  }
+
+  async listAuditLogs(limit = 50) {
+    return this.auditModel
+      .find()
+      .sort({ createdAt: -1 })
+      .limit(Math.min(100, limit))
+      .lean()
+      .exec();
+  }
+
+  // ==================== HELPERS ====================
+
+  private async getDeliveryZoneOrThrow(governorate: CanalGovernorate) {
+    const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
+    const zone = settings?.deliveryZones.find(
+      (z) => z.governorate === governorate && z.isActive,
+    );
+    if (!zone) {
+      throw new AppException(
+        'OUTSIDE_DELIVERY_AREA',
+        'نأسف، التوصيل متاح حاليًا لمدن القناة فقط (الإسماعيلية، السويس، بورسعيد)',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return zone;
+  }
+
+  private async recomputeCustomerStats(phone: string) {
+    const orders = await this.orderModel.find({ 'customer.phone': phone }).exec();
+    const totalOrders = orders.length;
+    let deliveredOrders = 0;
+    let cancelledOrders = 0;
+    let returnedOrders = 0;
+    let totalDeliveredSpend = 0;
+
+    for (const o of orders) {
+      if (o.orderStatus === 'delivered') {
+        deliveredOrders += 1;
+        totalDeliveredSpend += o.grandTotal;
+      } else if (o.orderStatus === 'cancelled') {
+        cancelledOrders += 1;
+      } else if (o.orderStatus === 'returned') {
+        returnedOrders += 1;
+      }
+    }
+
+    const { codRiskLevel } = computeCodRisk(
+      totalOrders,
+      returnedOrders,
+      cancelledOrders,
+    );
+
+    await this.customerModel.updateOne(
+      { phone },
+      {
+        $set: {
+          'stats.totalOrders': totalOrders,
+          'stats.deliveredOrders': deliveredOrders,
+          'stats.cancelledOrders': cancelledOrders,
+          'stats.returnedOrders': returnedOrders,
+          'stats.totalDeliveredSpend': totalDeliveredSpend,
+          codRiskLevel,
+        },
+      },
+    );
+  }
+
+  private toAdminOrderDto(doc: OrderDocument): AdminOrderDto {
+    const timestamps = doc as unknown as { createdAt?: Date };
+    return {
+      id: doc._id.toString(),
+      orderNumber: doc.orderNumber,
+      customer: doc.customer,
+      deliveryAddress: doc.deliveryAddress,
+      items: doc.items.map((i) => ({
+        itemType: i.itemType,
+        productId: i.productId?.toString(),
+        variantId: i.variantId,
+        bundleId: i.bundleId?.toString(),
+        sku: i.sku,
+        nameSnapshotAr: i.nameSnapshotAr,
+        nameSnapshotEn: i.nameSnapshotEn,
+        variantLabelSnapshot: i.variantLabelSnapshot,
+        unitPriceSnapshot: i.unitPriceSnapshot,
+        unitCostSnapshot: i.unitCostSnapshot,
+        quantity: i.quantity,
+        lineTotal: i.lineTotal,
+        lineCostTotal: i.lineCostTotal,
+      })),
+      subtotal: doc.subtotal,
+      discountTotal: doc.discountTotal,
+      shippingFee: doc.shippingFee,
+      actualCourierCost: doc.actualCourierCost,
+      packagingCost: doc.packagingCost,
+      grandTotal: doc.grandTotal,
+      totalCogs: doc.totalCogs,
+      paymentMethod: doc.paymentMethod,
+      paymentStatus: doc.paymentStatus,
+      orderStatus: doc.orderStatus,
+      statusHistory: doc.statusHistory.map((h) => ({
+        status: h.status,
+        note: h.note,
+        reason: h.reason,
+        changedAt: h.changedAt.toISOString(),
+      })),
+      cancellationOrReturnReason: doc.cancellationOrReturnReason,
+      customerNotes: doc.customerNotes,
+      internalNotes: doc.internalNotes,
+      source: doc.source,
+      deliveredAt: doc.deliveredAt?.toISOString(),
+      createdAt: (timestamps.createdAt ?? new Date()).toISOString(),
+    };
+  }
+}
