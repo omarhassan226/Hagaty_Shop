@@ -4,6 +4,28 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { io } from 'socket.io-client';
+import {
+  BarChart3,
+  Bell,
+  Boxes,
+  ClipboardList,
+  ExternalLink,
+  FileText,
+  FolderTree,
+  Gift,
+  Globe,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Package,
+  Settings,
+  ShoppingCart,
+  Sparkles,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
 import type { AdminNotificationDto, AuthAdminProfile } from '@hagaty/shared-types';
 import { adminFetch } from '../lib/api';
 import { useAdminLocale } from '../lib/i18n';
@@ -83,60 +105,67 @@ export function AdminShell({
   }
 
   const navItems = [
-    { href: '/', label: t.overview },
-    { href: '/analytics', label: t.analytics },
-    { href: '/finance', label: t.finance },
-    { href: '/inventory-intelligence', label: t.inventoryIntel },
-    { href: '/orders', label: t.orders },
-    { href: '/inbox', label: t.inbox },
-    { href: '/notifications', label: t.notifications, badge: unreadNotifs },
-    { href: '/customers', label: t.customers },
-    { href: '/inventory', label: t.inventory },
-    { href: '/products', label: t.products },
-    { href: '/categories', label: t.categories },
-    { href: '/bundles', label: t.bundles },
-    { href: '/content', label: t.content },
-    { href: '/settings', label: t.settings },
+    { href: '/', label: t.overview, Icon: LayoutDashboard },
+    { href: '/analytics', label: t.analytics, Icon: BarChart3 },
+    { href: '/finance', label: t.finance, Icon: Wallet },
+    { href: '/inventory-intelligence', label: t.inventoryIntel, Icon: Boxes },
+    { href: '/orders', label: t.orders, Icon: ShoppingCart },
+    { href: '/inbox', label: t.inbox, Icon: MessageSquare },
+    { href: '/notifications', label: t.notifications, Icon: Bell, badge: unreadNotifs },
+    { href: '/customers', label: t.customers, Icon: Users },
+    { href: '/inventory', label: t.inventory, Icon: ClipboardList },
+    { href: '/products', label: t.products, Icon: Package },
+    { href: '/categories', label: t.categories, Icon: FolderTree },
+    { href: '/bundles', label: t.bundles, Icon: Gift },
+    { href: '/content', label: t.content, Icon: FileText },
+    { href: '/settings', label: t.settings, Icon: Settings },
   ];
 
   const sidebarContent = (
     <>
       <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800 shrink-0">
-        <span className="font-bold text-base text-teal-400">{t.brand}</span>
+        <span className="inline-flex items-center gap-2 font-bold text-base text-teal-400">
+          <Sparkles className="w-4 h-4" />
+          <span>{t.brand}</span>
+        </span>
         <div className="flex items-center gap-2">
           <button
             onClick={toggleLocale}
-            className="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700"
+            className="inline-flex items-center gap-1 text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700"
           >
-            {t.switchLang}
+            <Globe className="w-3.5 h-3.5" />
+            <span>{t.switchLang}</span>
           </button>
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden text-slate-400 hover:text-white text-xl font-bold px-1"
+            className="md:hidden text-slate-400 hover:text-white p-1"
             aria-label="Close menu"
           >
-            ×
+            <X className="w-5 h-5" />
           </button>
         </div>
       </div>
 
       <nav className="p-3 flex-1 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
-          const active = pathname === item.href;
+        {navItems.map(({ href, label, Icon, badge }) => {
+          const active = pathname === href;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={href}
+              href={href}
               className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-teal-600 text-white'
+                  ? 'bg-teal-600 text-white shadow-sm'
                   : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <span>{item.label}</span>
-              {item.badge && item.badge > 0 ? (
+              <span className="inline-flex items-center gap-2.5">
+                <Icon className="w-4 h-4 opacity-90" />
+                <span>{label}</span>
+              </span>
+              {badge && badge > 0 ? (
                 <span className="bg-amber-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">
-                  {item.badge}
+                  {badge}
                 </span>
               ) : null}
             </Link>
@@ -152,15 +181,17 @@ export function AdminShell({
             href={`${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/${locale}`}
             target="_blank"
             rel="noreferrer"
-            className="text-teal-400 hover:underline"
+            className="inline-flex items-center gap-1 text-teal-400 hover:underline"
           >
-            {locale === 'ar' ? 'فتح المتجر ↗' : 'Open Store ↗'}
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{locale === 'ar' ? 'فتح المتجر' : 'Open Store'}</span>
           </a>
           <button
             onClick={handleLogout}
-            className="text-red-400 hover:text-red-300 font-semibold"
+            className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 font-semibold"
           >
-            {t.logout}
+            <LogOut className="w-3.5 h-3.5" />
+            <span>{t.logout}</span>
           </button>
         </div>
       </div>
@@ -170,21 +201,24 @@ export function AdminShell({
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-100">
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 h-14 bg-slate-900 text-white px-4 flex items-center justify-between border-b border-slate-800">
+      <header className="md:hidden sticky top-0 z-30 h-14 bg-slate-950 text-white px-4 flex items-center justify-between border-b border-slate-800">
         <button
           onClick={() => setMobileMenuOpen(true)}
-          className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-sm font-bold flex items-center gap-1.5"
+          className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold inline-flex items-center gap-1.5"
         >
-          <span>☰</span>
+          <Menu className="w-4 h-4" />
           <span>{locale === 'ar' ? 'القائمة' : 'Menu'}</span>
         </button>
-        <span className="font-bold text-sm text-teal-400 truncate">{t.brand}</span>
+        <span className="font-bold text-sm text-teal-400 truncate inline-flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{t.brand}</span>
+        </span>
         <div className="flex items-center gap-2">
           <Link
             href="/notifications"
-            className="relative px-2 py-1 rounded-lg bg-slate-800 text-xs"
+            className="relative p-1.5 rounded-lg bg-slate-800 inline-flex items-center"
           >
-            🔔
+            <Bell className="w-4 h-4" />
             {unreadNotifs > 0 && (
               <span className="ms-1 bg-amber-500 text-white text-[10px] px-1.5 rounded-full font-bold">
                 {unreadNotifs}
@@ -192,10 +226,11 @@ export function AdminShell({
             )}
           </Link>
           <button
-            onClick={toggleLocale}
-            className="text-[11px] bg-slate-800 px-2 py-1 rounded-lg"
+            onClick={handleLogout}
+            aria-label={t.logout}
+            className="p-1.5 rounded-lg bg-red-950/60 text-red-400"
           >
-            {t.switchLang}
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>
@@ -207,7 +242,7 @@ export function AdminShell({
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="w-72 max-w-[85vw] bg-slate-900 text-slate-100 flex flex-col h-full shadow-2xl"
+            className="w-72 max-w-[85vw] bg-slate-950 text-slate-100 flex flex-col h-full shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -216,14 +251,17 @@ export function AdminShell({
       )}
 
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden md:flex md:w-64 bg-slate-900 text-slate-100 flex-col shrink-0 md:sticky md:top-0 md:h-screen">
+      <aside className="hidden md:flex md:w-64 bg-slate-950 text-slate-100 flex-col shrink-0 md:sticky md:top-0 md:h-screen">
         {sidebarContent}
       </aside>
 
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-hidden relative">
         {liveToast && (
-          <div className="fixed top-16 md:top-4 end-3 sm:end-4 z-50 bg-slate-900 text-white border border-teal-500 rounded-2xl shadow-xl p-4 max-w-[calc(100vw-1.5rem)] sm:max-w-sm">
-            <div className="font-bold text-sm text-teal-300">{liveToast.title}</div>
+          <div className="fixed top-16 md:top-4 end-3 sm:end-4 z-50 bg-slate-950 text-white border border-teal-500 rounded-2xl shadow-xl p-4 max-w-[calc(100vw-1.5rem)] sm:max-w-sm">
+            <div className="inline-flex items-center gap-1.5 font-bold text-sm text-teal-300">
+              <Bell className="w-4 h-4" />
+              <span>{liveToast.title}</span>
+            </div>
             <div className="text-xs text-slate-200 mt-1">{liveToast.body}</div>
           </div>
         )}

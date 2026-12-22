@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { io, type Socket } from 'socket.io-client';
+import { Headphones, MessageCircle, Send, X } from 'lucide-react';
 import type { ChatMessageDto, ConversationDto } from '@hagaty/shared-types';
 import { trackEvent } from '../lib/tracker';
 import { useCustomerAuth } from './CustomerAuthProvider';
@@ -182,29 +183,34 @@ export function SupportChatWidget() {
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-4 py-3 rounded-full shadow-lg text-sm flex items-center gap-2 transition-transform hover:scale-105"
+          className="bg-slate-950 hover:bg-brand-primary text-white font-bold px-4 py-3 rounded-full shadow-xl border border-white/10 text-sm flex items-center gap-2 transition-all hover:scale-105"
         >
-          <span>💬</span>
+          <MessageCircle className="w-4 h-4 text-teal-400" />
           <span>{isEn ? 'Live Support' : 'تحدث معنا'}</span>
         </button>
       ) : (
         <div className="w-full sm:w-[370px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78dvh] sm:max-h-[520px]">
-          <div className="bg-brand-primary text-white px-4 py-3 flex items-center justify-between">
-            <div>
-              <div className="font-bold text-sm">
-                {isEn ? 'HAGATY Support' : 'دعم عملاء حاجاتي'}
-              </div>
-              <div className="text-[11px] text-teal-100">
-                {connected
-                  ? isEn ? 'Connected live' : 'متصل مباشرة'
-                  : isEn ? 'Leave a message anytime (10 AM – 10 PM)' : 'اترك رسالتك وسنرد عليك (10 ص – 10 م)'}
+          <div className="bg-slate-950 text-white px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-full bg-brand-primary/20 text-teal-400 inline-flex items-center justify-center">
+                <Headphones className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-bold text-sm">
+                  {isEn ? 'HAGATY Support' : 'دعم عملاء حاجاتي'}
+                </div>
+                <div className="text-[11px] text-slate-300">
+                  {connected
+                    ? isEn ? 'Connected live' : 'متصل مباشرة'
+                    : isEn ? 'Leave a message anytime (10 AM – 10 PM)' : 'اترك رسالتك وسنرد عليك (10 ص – 10 م)'}
+                </div>
               </div>
             </div>
             <button
               onClick={() => setOpen(false)}
-              className="text-white/80 hover:text-white font-bold text-lg px-2"
+              className="text-white/70 hover:text-white p-1 rounded-lg"
             >
-              ×
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -302,7 +308,7 @@ export function SupportChatWidget() {
                   disabled={sending || !text.trim()}
                   className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
                 >
-                  {sending && <Spinner size="sm" />}
+                  {sending ? <Spinner size="sm" /> : <Send className="w-3.5 h-3.5" />}
                   <span>{isEn ? 'Send' : 'إرسال'}</span>
                 </button>
               </form>

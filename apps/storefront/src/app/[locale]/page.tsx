@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import {
+  Banknote,
+  Gift,
+  LayoutGrid,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Truck,
+} from 'lucide-react';
 import { pickLocalized, type Locale } from '@hagaty/shared-types';
 import {
   buildAlternates,
@@ -79,16 +88,21 @@ export default async function StoreHomePage({
 
         {/* Trust Bar */}
         <section className="hagaty-container -mt-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-line rounded-2xl p-4 shadow-sm">
             {[
-              { title: t.codTitle, desc: t.codDesc },
-              { title: t.deliveryTitle, desc: t.deliveryDesc },
-              { title: t.curatedTitle, desc: t.curatedDesc },
-              { title: t.returnsTitle, desc: t.returnsDesc },
-            ].map((item) => (
-              <div key={item.title} className="p-2">
-                <div className="font-bold text-sm text-brand-dark">{item.title}</div>
-                <div className="text-xs text-slate-600 mt-0.5">{item.desc}</div>
+              { title: t.codTitle, desc: t.codDesc, Icon: Banknote },
+              { title: t.deliveryTitle, desc: t.deliveryDesc, Icon: Truck },
+              { title: t.curatedTitle, desc: t.curatedDesc, Icon: Sparkles },
+              { title: t.returnsTitle, desc: t.returnsDesc, Icon: RefreshCw },
+            ].map(({ title, desc, Icon }) => (
+              <div key={title} className="p-2 flex items-start gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-brand-soft text-brand-primary flex items-center justify-center shrink-0">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="font-bold text-sm text-brand-dark">{title}</div>
+                  <div className="text-xs text-ink-muted mt-0.5">{desc}</div>
+                </div>
               </div>
             ))}
           </div>
@@ -96,7 +110,10 @@ export default async function StoreHomePage({
 
         {/* Categories */}
         <section className="hagaty-container pt-10">
-          <h2 className="text-xl font-bold text-slate-900 mb-5">{t.categoriesTitle}</h2>
+          <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+            <LayoutGrid className="w-5 h-5 text-brand-primary" />
+            <span>{t.categoriesTitle}</span>
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {categories.map((cat) => (
               <Link
@@ -127,7 +144,10 @@ export default async function StoreHomePage({
 
         {/* Featured Products */}
         <section className="hagaty-container pt-12">
-          <h2 className="text-xl font-bold text-slate-900 mb-5">{t.featuredTitle}</h2>
+          <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+            <Star className="w-5 h-5 text-brand-accent" />
+            <span>{t.featuredTitle}</span>
+          </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} locale={locale} />
@@ -138,7 +158,10 @@ export default async function StoreHomePage({
         {/* Curated Bundles */}
         {bundles.length > 0 && (
           <section className="hagaty-container pt-12">
-            <h2 className="text-xl font-bold text-slate-900 mb-5">{t.bundlesTitle}</h2>
+            <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+              <Gift className="w-5 h-5 text-brand-primary" />
+              <span>{t.bundlesTitle}</span>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {bundles.map((b) => (
                 <Link

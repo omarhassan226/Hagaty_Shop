@@ -1,4 +1,12 @@
 import Link from 'next/link';
+import {
+  MapPin,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Truck,
+} from 'lucide-react';
 import type { Locale, PublicCategoryDto } from '@hagaty/shared-types';
 import { pickLocalized } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
@@ -17,18 +25,34 @@ export function StoreHeader({
   const otherLocale: Locale = locale === 'ar' ? 'en' : 'ar';
 
   return (
-    <header className="bg-surface border-b border-line sticky top-0 z-30">
-      <div className="bg-brand-dark text-white text-xs py-1.5 px-4 text-center font-semibold">
-        {t.canalBadge} • {t.tagline}
+    <header className="bg-surface/95 backdrop-blur-md border-b border-line sticky top-0 z-30 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="bg-slate-950 text-slate-100 text-[11px] sm:text-xs py-1.5 px-4">
+        <div className="hagaty-container flex items-center justify-center gap-3 flex-wrap font-medium">
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="w-3.5 h-3.5 text-teal-400" />
+            <span>{t.canalBadge}</span>
+          </span>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>{t.tagline}</span>
+          </span>
+        </div>
       </div>
+
       <div className="hagaty-container py-3 flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/${locale}`}
-          className="text-2xl font-bold text-brand-primary tracking-tight shrink-0"
+          className="inline-flex items-center gap-2 text-2xl font-bold text-brand-primary tracking-tight shrink-0"
         >
-          {t.brand}{' '}
-          <span className="text-xs font-semibold text-slate-500">
-            {locale === 'ar' ? 'HAGATY' : 'حاجاتي'}
+          <span className="w-8 h-8 rounded-xl bg-brand-primary text-white inline-flex items-center justify-center shadow-sm">
+            <Sparkles className="w-4 h-4" />
+          </span>
+          <span>
+            {t.brand}{' '}
+            <span className="text-xs font-semibold text-ink-muted">
+              {locale === 'ar' ? 'HAGATY' : 'حاجاتي'}
+            </span>
           </span>
         </Link>
 
@@ -37,29 +61,25 @@ export function StoreHeader({
           method="GET"
           className="order-3 w-full md:order-none md:flex-1 md:max-w-md flex items-center gap-2"
         >
-          <input
-            type="search"
-            name="q"
-            placeholder={t.searchPlaceholder}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
-          />
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+            <input
+              type="search"
+              name="q"
+              placeholder={t.searchPlaceholder}
+              className="w-full rounded-full border border-line bg-surface-muted ps-10 pe-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/40 focus:bg-surface transition-all"
+            />
+          </div>
           <button
             type="submit"
-            className="bg-brand-primary hover:bg-brand-dark text-white px-4 py-2 rounded-xl text-sm font-semibold shrink-0"
+            className="bg-brand-primary hover:bg-brand-dark text-white px-4 py-2 rounded-full text-sm font-semibold shrink-0 inline-flex items-center gap-1.5 shadow-sm transition-colors"
           >
-            {t.searchBtn}
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{t.searchBtn}</span>
           </button>
         </form>
 
-        <div className="flex items-center gap-2">
-          <CartBadgeLink locale={locale} />
-          <Link
-            href={`/${otherLocale}${currentPath}`}
-            className="text-xs font-bold border border-slate-300 hover:border-brand-primary px-3 py-1.5 rounded-xl text-slate-700"
-          >
-            {t.switchLang}
-          </Link>
-        </div>
+        <CartBadgeLink locale={locale} switchHref={`/${otherLocale}${currentPath}`} />
       </div>
 
       {categories.length > 0 && (
@@ -69,9 +89,10 @@ export function StoreHeader({
               <Link
                 key={cat.id}
                 href={`/${locale}/category/${cat.slug}`}
-                className="text-slate-700 hover:text-brand-primary font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
               >
-                {pickLocalized(cat.name, locale)}
+                <Tag className="w-3.5 h-3.5 text-brand-primary/70" />
+                <span>{pickLocalized(cat.name, locale)}</span>
               </Link>
             ))}
           </div>
@@ -94,17 +115,21 @@ export function StoreFooter({ locale }: { locale: Locale }) {
   ] as const;
 
   return (
-    <footer className="bg-slate-900 text-slate-300 py-10 mt-14">
+    <footer className="bg-slate-950 text-slate-300 py-10 mt-14">
       <div className="hagaty-container grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div className="space-y-2">
-          <div className="text-xl font-bold text-white">حاجاتي HAGATY</div>
-          <p className="text-slate-400">{t.heroSubtitle}</p>
+          <div className="inline-flex items-center gap-2 text-xl font-bold text-white">
+            <Sparkles className="w-5 h-5 text-teal-400" />
+            <span>حاجاتي HAGATY</span>
+          </div>
+          <p className="text-slate-400 text-xs leading-relaxed">{t.heroSubtitle}</p>
         </div>
         <div className="space-y-2">
-          <div className="font-bold text-white">
-            {locale === 'ar' ? 'روابط مهمة' : 'Information'}
+          <div className="inline-flex items-center gap-1.5 font-bold text-white">
+            <ShieldCheck className="w-4 h-4 text-teal-400" />
+            <span>{locale === 'ar' ? 'روابط مهمة' : 'Information'}</span>
           </div>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="grid grid-cols-2 gap-2 text-xs">
             {policySlugs.map((slug) => (
               <li key={slug}>
                 <Link
@@ -118,8 +143,11 @@ export function StoreFooter({ locale }: { locale: Locale }) {
           </ul>
         </div>
         <div className="space-y-2">
-          <div className="font-bold text-white">{t.deliveryTitle}</div>
-          <p className="text-slate-400">{t.deliveryInfo}</p>
+          <div className="inline-flex items-center gap-1.5 font-bold text-white">
+            <MapPin className="w-4 h-4 text-amber-400" />
+            <span>{t.deliveryTitle}</span>
+          </div>
+          <p className="text-slate-400 text-xs leading-relaxed">{t.deliveryInfo}</p>
         </div>
       </div>
       <div className="hagaty-container border-t border-slate-800 mt-8 pt-5 text-xs text-slate-500 text-center">
