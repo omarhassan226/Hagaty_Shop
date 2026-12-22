@@ -15,11 +15,20 @@ if [ ! -f ".env" ]; then
   exit 1
 fi
 
-# Export .env so Next.js picks up NEXT_PUBLIC_* during build
-set -a
-# shellcheck disable=SC1091
-source .env
-set +a
+# Safely export .env (handles spaces and CRLF without shell-executing values)
+while IFS= read -r raw_line || [ -n "$raw_line" ]; do
+  line="${raw_line%$'\r'}"
+  [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+  if [[ "$line" == *=* ]]; then
+    key="${line%%=*}"
+    val="${line#*=}"
+    val="${val%\"}"
+    val="${val#\"}"
+    val="${val%\'}"
+    val="${val#\'}"
+    export "$key=$val"
+  fi
+done < .env
 
 export NEXT_TELEMETRY_DISABLED=1
 mkdir -p logs apps/api/uploads
