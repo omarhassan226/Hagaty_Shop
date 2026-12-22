@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   Banknote,
+  Bot,
   Gift,
   LayoutGrid,
   RefreshCw,
@@ -112,7 +113,30 @@ export default async function StoreHomePage({
 
         {/* Interactive Experiences Showcase */}
         <section className="hagaty-container pt-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link
+              href={`/${locale}/ai-concierge`}
+              className="group rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md border border-teal-800/40 transition-all"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-teal-500/20 px-2.5 py-0.5 rounded-full text-amber-300">
+                  <Bot className="w-3 h-3" />
+                  <span>{locale === 'ar' ? 'ذكاء اصطناعي + بحث بالصورة' : 'AI + Photo Search'}</span>
+                </span>
+                <h2 className="text-lg font-bold">
+                  {locale === 'ar' ? 'مستشار حاجاتي AI' : 'HAGATY AI Concierge'}
+                </h2>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {locale === 'ar'
+                    ? 'احكيله بالعامية أو ارفع صورة ويرشحلك بدقة من مخزوننا الحقيقي.'
+                    : 'Chat naturally or upload a photo for 100% inventory-grounded matches.'}
+                </p>
+              </div>
+              <span className="w-12 h-12 rounded-2xl bg-teal-500/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <Bot className="w-6 h-6 text-amber-300" />
+              </span>
+            </Link>
+
             <Link
               href={`/${locale}/build-bundle`}
               className="group rounded-3xl bg-gradient-to-br from-brand-dark via-brand-primary to-teal-700 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all"
@@ -122,7 +146,7 @@ export default async function StoreHomePage({
                   <Sparkles className="w-3 h-3" />
                   <span>{locale === 'ar' ? 'خصم تلقائي حتى 15%' : 'Auto Discount up to 15%'}</span>
                 </span>
-                <h2 className="text-lg sm:text-xl font-bold">
+                <h2 className="text-lg font-bold">
                   {locale === 'ar' ? 'صمّم بوكس هديتك بنفسك' : 'Build Your Own Gift Box'}
                 </h2>
                 <p className="text-xs text-teal-50/90 leading-relaxed">
@@ -145,13 +169,13 @@ export default async function StoreHomePage({
                   <Wand2 className="w-3 h-3" />
                   <span>{locale === 'ar' ? 'في 3 خطوات سريعة' : '3 Quick Taps'}</span>
                 </span>
-                <h2 className="text-lg sm:text-xl font-bold">
-                  {locale === 'ar' ? 'مساعد حاجاتي الذكي' : 'HAGATY Smart Finder'}
+                <h2 className="text-lg font-bold">
+                  {locale === 'ar' ? 'مساعد الاختيار السريع' : 'Quick Gift Finder'}
                 </h2>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {locale === 'ar'
-                    ? 'محتار تختار إيه؟ حدد ميزانيتك ولمين الهدية ونرشحلك الأنسب فورًا.'
-                    : 'Not sure what to pick? Tell us your budget & vibe for instant matches.'}
+                    ? 'حدد ميزانيتك ولمين الهدية ونرشحلك الأنسب فورًا.'
+                    : 'Pick your budget & vibe for instant curated matches.'}
                 </p>
               </div>
               <span className="w-12 h-12 rounded-2xl bg-amber-400/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">

@@ -706,3 +706,43 @@ export interface StockAlertSummaryItemDto {
   waitingCount: number;
   latestRequestedAt: string;
 }
+
+// --- AI Shopping Concierge & Visual Stylist ---
+
+export interface AiStatusDto {
+  geminiEnabled: boolean;
+  visionSupported: boolean;
+  model: string;
+  engineLabelAr: string;
+  engineLabelEn: string;
+}
+
+export interface AiProductMatchDto {
+  product: PublicProductDto;
+  matchScore: number;
+  reason: string;
+}
+
+export interface AiCuratedBoxDto {
+  title: string;
+  subtitle: string;
+  items: PublicProductDto[];
+  rawSubtotal: number;
+  bundleDiscountTierPct: number;
+  bundleDiscount: number;
+  finalTotal: number;
+  freeShippingUnlocked: boolean;
+  suggestedGiftCardMessage?: string;
+  suggestedGiftTheme?: GiftCardTheme;
+}
+
+export interface AiConciergeResponseDto {
+  reply: string;
+  engine: 'gemini' | 'smart_catalog';
+  detectedBudgetEgp?: number;
+  detectedOccasion?: string;
+  visualAnalysis?: string;
+  recommendations: AiProductMatchDto[];
+  curatedBox?: AiCuratedBoxDto;
+  followUpSuggestions: string[];
+}

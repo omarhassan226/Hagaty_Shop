@@ -428,3 +428,27 @@ export const createStockAlertSchema = z.object({
   phone: egyptianPhoneSchema,
   customerName: z.string().trim().max(80).optional(),
 });
+
+export const aiConciergeChatSchema = z.object({
+  message: z.string().trim().max(800, 'الرسالة طويلة جدًا (الحد الأقصى 800 حرف)').default(''),
+  locale: z.enum(['ar', 'en']).default('ar'),
+  budgetEgp: z.coerce.number().min(50).max(50000).optional(),
+  imageBase64: z
+    .string()
+    .max(5_500_000, 'حجم الصورة كبير جدًا')
+    .optional(),
+  imageMimeType: z
+    .enum(['image/jpeg', 'image/png', 'image/webp'])
+    .optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        text: z.string().trim().min(1).max(600),
+      }),
+    )
+    .max(8)
+    .default([]),
+}).refine((val) => val.message.length > 0 || Boolean(val.imageBase64), {
+  message: 'يرجى كتابة سؤالك أو إرفاق صورة للتحليل',
+});

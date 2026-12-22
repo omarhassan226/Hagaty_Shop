@@ -12,6 +12,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { CustomerAuthModule } from './modules/customer-auth/customer-auth.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
+import { AiModule } from './modules/ai/ai.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
     RealtimeModule,
     CustomerAuthModule,
     UploadsModule,
+    AiModule,
   ],
   providers: [
     {

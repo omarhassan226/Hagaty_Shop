@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  Bot,
   Gift,
   MapPin,
   ShieldCheck,
@@ -69,6 +70,13 @@ export function StoreHeader({
 
       <nav className="border-t border-slate-100 bg-surface overflow-x-auto">
         <div className="hagaty-container flex items-center gap-5 h-11 text-sm whitespace-nowrap">
+          <Link
+            href={`/${locale}/ai-concierge`}
+            className="inline-flex items-center gap-1.5 text-white bg-gradient-to-r from-slate-900 to-teal-800 hover:from-teal-800 hover:to-slate-900 px-3 py-1 rounded-full text-xs font-bold shadow-sm transition-all"
+          >
+            <Bot className="w-3.5 h-3.5 text-amber-300" />
+            <span>{locale === 'ar' ? 'مستشار حاجاتي AI' : 'HAGATY AI Stylist'}</span>
+          </Link>
           <Link
             href={`/${locale}/build-bundle`}
             className="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold transition-colors"
