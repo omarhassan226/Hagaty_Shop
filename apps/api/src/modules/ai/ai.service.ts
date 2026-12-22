@@ -144,19 +144,22 @@ export class AiService {
             ...publicProducts.filter((p) => p.inStock && !finalRecs.some((r) => r.product.id === p.id)),
           ];
 
+          const sanitizeBrand = (s?: string) =>
+            s ? s.replace(/هاجتي|حجاتي/g, 'حاجاتي') : s;
+
           const curatedBox = buildVerifiedCuratedBox(
             boxCandidates,
             freeThreshold,
             detectedOccasion,
             input.locale,
             geminiResult.detectedBudgetEgp ?? detectedBudget,
-            geminiResult.suggestedGiftCardMessage,
+            sanitizeBrand(geminiResult.suggestedGiftCardMessage),
             geminiResult.suggestedGiftTheme,
           );
 
           return {
             reply:
-              geminiResult.reply?.trim() ||
+              sanitizeBrand(geminiResult.reply?.trim()) ||
               this.buildLocalReply(input.locale, finalRecs, detectedBudget, Boolean(input.imageBase64)),
             engine: 'gemini',
             detectedBudgetEgp: geminiResult.detectedBudgetEgp ?? detectedBudget,
@@ -252,14 +255,15 @@ export class AiService {
       tags: p.tags.slice(0, 5),
     }));
 
-    const systemInstruction = `You are HAGATY's Luxury Personal Shopping Concierge & Visual Stylist in Egypt (serving Ismailia, Suez, Port Said with Cash on Delivery).
-STRICT ACCURACY RULES:
-1. You MUST ONLY recommend products from the exact JSON catalog provided below, using their exact "id" field. NEVER invent products, prices, or reviews.
-2. Prefer inStock: true products. Respect the user's budget in EGP if mentioned.
-3. HAGATY offers automatic Mix & Match Box discounts: 3 items = 10% OFF, 4+ items = 15% OFF, and FREE shipping on orders >= ${args.freeThreshold} EGP.
-4. Reply in warm, concise, natural ${args.input.locale === 'ar' ? 'Egyptian Arabic (عامية مصرية راقية)' : 'English'}.
-5. If an image is attached, analyze its style/colors/vibe in "visualAnalysis" and match it to the closest real HAGATY products.
-6. Return ONLY valid JSON matching this exact shape:
+    const systemInstruction = `You are the Luxury Personal Shopping Concierge & Visual Stylist for "حاجاتي" (HAGATY) in Egypt (serving Ismailia, Suez, Port Said with Cash on Delivery).
+STRICT ACCURACY & BRANDING RULES:
+1. BRAND NAME IN ARABIC: ALWAYS write the store name strictly as "حاجاتي" (NEVER "هاجتي" or "حجاتي"). In English write "HAGATY".
+2. You MUST ONLY recommend products from the exact JSON catalog provided below, using their exact "id" field. NEVER invent products, prices, or reviews.
+3. Prefer inStock: true products. Respect the user's budget in EGP if mentioned.
+4. HAGATY offers automatic Mix & Match Box discounts: 3 items = 10% OFF, 4+ items = 15% OFF. Free shipping ONLY applies if the final order total AFTER discount is >= ${args.freeThreshold} EGP — DO NOT promise free shipping if the selected items total after discount is below ${args.freeThreshold} EGP!
+5. Reply in warm, concise, natural ${args.input.locale === 'ar' ? 'Egyptian Arabic (عامية مصرية راقية)' : 'English'}.
+6. If an image is attached, analyze its style/colors/vibe in "visualAnalysis" and match it to the closest real "حاجاتي" products.
+7. Return ONLY valid JSON matching this exact shape:
 {
   "reply": "string (2-4 concise sentences)",
   "visualAnalysis": "string (optional, only if image provided)",

@@ -365,7 +365,8 @@ export class AdminAiService {
 }`,
     };
 
-    const systemInstruction = `You are HAGATY's Senior E-Commerce Merchandiser & Copywriter in Egypt (Canal Cities: Ismailia, Suez, Port Said, Cash on Delivery, EGP currency).
+    const systemInstruction = `You are the Senior E-Commerce Merchandiser & Copywriter for "حاجاتي" (HAGATY) in Egypt (Canal Cities: Ismailia, Suez, Port Said, Cash on Delivery, EGP currency).
+BRAND NAME RULE: In Arabic ALWAYS write the store name strictly as "حاجاتي" (NEVER "هاجتي" or "حجاتي"). In English write "HAGATY".
 Generate accurate, realistic, honest, high-converting bilingual (Arabic + English) data for a "${args.entityType}" form in the Owner Admin Dashboard.
 NEVER fabricate fake reviews, medical claims, or fake warranties.
 If a product/category photo is attached, inspect it carefully and base the title, description, and benefits directly on what you see in the photo!
@@ -407,7 +408,8 @@ ${schemaByEntity[args.entityType]}`;
     restockActions: string[];
     growthIdeas: string[];
   } | null> {
-    const systemInstruction = `You are HAGATY's Chief E-Commerce Financial & Inventory Advisor in Egypt.
+    const systemInstruction = `You are the Chief E-Commerce Financial & Inventory Advisor for "حاجاتي" (HAGATY) in Egypt.
+BRAND NAME RULE: In Arabic ALWAYS write the store name strictly as "حاجاتي" (NEVER "هاجتي" or "حجاتي").
 Analyze the REAL store metrics below (never invent numbers!).
 Reply in clear, practical ${args.locale === 'ar' ? 'Arabic (عربي عملي ومباشر)' : 'English'}.
 Return ONLY valid JSON:
