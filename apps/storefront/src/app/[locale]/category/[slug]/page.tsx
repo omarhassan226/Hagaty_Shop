@@ -62,7 +62,7 @@ export default async function CategoryPage({
         categories={allCategories ?? []}
         currentPath={`/category/${slug}`}
       />
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="hagaty-container hagaty-page space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             {pickLocalized(catData.category.name, locale)}

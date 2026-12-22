@@ -15,6 +15,11 @@ const config: Config = {
           DEFAULT: 'var(--color-surface)',
           muted: 'var(--color-surface-muted)',
         },
+        ink: {
+          DEFAULT: 'var(--color-ink)',
+          muted: 'var(--color-ink-muted)',
+        },
+        line: 'var(--color-border)',
       },
       fontFamily: {
         sans: ['var(--font-cairo)', 'system-ui', 'sans-serif'],

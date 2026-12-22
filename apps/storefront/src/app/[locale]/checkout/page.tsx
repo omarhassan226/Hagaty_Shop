@@ -12,6 +12,7 @@ import {
 import { useCart } from '../../../components/CartProvider';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { StoreImageUploader } from '../../../components/ImageUploader';
+import { ClientPageShell } from '../../../components/ClientPageShell';
 import { Spinner } from '../../../components/Spinner';
 import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
 import { fieldBorderClass, validateCheckoutFields } from '../../../lib/live-validation';
@@ -312,18 +313,9 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <header className="bg-surface border-b border-slate-200 px-4 h-16 flex items-center justify-between">
-        <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
-          {locale === 'ar' ? 'حاجاتي HAGATY' : 'HAGATY'}
-        </Link>
-        <Link href={`/${locale}/cart`} className="text-sm font-semibold text-slate-600">
-          {locale === 'ar' ? 'العودة للسلة' : 'Back to Cart'}
-        </Link>
-      </header>
-
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-slate-900 mb-6">
+    <ClientPageShell locale={locale}>
+      <div>
+        <h1 className="text-2xl font-bold text-ink mb-6">
           {locale === 'ar' ? 'إتمام الطلب كزائر (الدفع عند الاستلام)' : 'Guest COD Checkout'}
         </h1>
 
@@ -574,7 +566,7 @@ export default function CheckoutPage() {
             </div>
           </form>
         )}
-      </main>
-    </div>
+      </div>
+    </ClientPageShell>
   );
 }

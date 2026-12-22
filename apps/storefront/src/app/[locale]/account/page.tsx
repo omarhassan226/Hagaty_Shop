@@ -10,6 +10,7 @@ import type {
 } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { StoreImageUploader } from '../../../components/ImageUploader';
+import { ClientPageShell } from '../../../components/ClientPageShell';
 import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -112,29 +113,9 @@ export default function CustomerAccountPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <header className="bg-surface border-b border-slate-200 px-4 h-16 flex items-center justify-between">
-        <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
-          {locale === 'ar' ? 'حاجاتي HAGATY' : 'HAGATY'}
-        </Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href={`/${locale}/notifications`} className="font-semibold text-slate-700 hover:text-brand-primary">
-            🔔 {locale === 'ar' ? 'الإشعارات' : 'Notifications'}
-          </Link>
-          <button
-            onClick={async () => {
-              await logout();
-              router.push(`/${locale}`);
-            }}
-            className="text-red-600 font-semibold hover:underline"
-          >
-            {locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
-          </button>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-8">
-        <div className="bg-surface border border-slate-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <ClientPageShell locale={locale}>
+      <div className="space-y-8">
+        <div className="bg-surface border border-line rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <StoreImageUploader
               folder="avatars"
@@ -156,12 +137,23 @@ export default function CustomerAccountPage() {
               <p className="text-sm text-slate-500 font-mono mt-0.5">{user.phone}</p>
             </div>
           </div>
-          <Link
-            href={`/${locale}`}
-            className="bg-brand-primary text-white font-semibold px-4 py-2 rounded-xl text-sm"
-          >
-            {locale === 'ar' ? 'تصفح المنتجات' : 'Shop Now'}
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/${locale}`}
+              className="bg-brand-primary text-white font-semibold px-4 py-2 rounded-xl text-sm"
+            >
+              {locale === 'ar' ? 'تصفح المنتجات' : 'Shop Now'}
+            </Link>
+            <button
+              onClick={async () => {
+                await logout();
+                router.push(`/${locale}`);
+              }}
+              className="border border-red-200 bg-red-50 text-red-700 font-semibold px-4 py-2 rounded-xl text-sm"
+            >
+              {locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
+            </button>
+          </div>
         </div>
 
         {/* Order History */}
@@ -285,7 +277,7 @@ export default function CustomerAccountPage() {
             ))}
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </ClientPageShell>
   );
 }

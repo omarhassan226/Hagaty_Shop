@@ -36,7 +36,7 @@ export default async function SearchPage({
         categories={categories ?? []}
         currentPath={`/search${q ? `?q=${encodeURIComponent(q)}` : ''}`}
       />
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="hagaty-container hagaty-page space-y-6">
         <h1 className="text-2xl font-bold text-slate-900">
           {locale === 'ar' ? `نتائج البحث عن: "${q}"` : `Search results for: "${q}"`}
         </h1>

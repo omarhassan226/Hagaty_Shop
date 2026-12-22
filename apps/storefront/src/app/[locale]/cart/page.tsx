@@ -9,6 +9,7 @@ import {
   type ValidatedCartLineDto,
 } from '@hagaty/shared-types';
 import { useCart } from '../../../components/CartProvider';
+import { ClientPageShell } from '../../../components/ClientPageShell';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -61,21 +62,9 @@ export default function CartPage() {
     items.reduce((s, i) => s + i.unitPriceHint * i.quantity, 0);
 
   return (
-    <div className="flex-1 flex flex-col">
-      <header className="bg-surface border-b border-slate-200 px-4 h-16 flex items-center justify-between">
-        <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
-          {locale === 'ar' ? 'حاجاتي HAGATY' : 'HAGATY'}
-        </Link>
-        <Link
-          href={`/${locale}`}
-          className="text-sm font-semibold text-slate-600 hover:text-brand-primary"
-        >
-          {locale === 'ar' ? 'متابعة التسوق' : 'Continue Shopping'}
-        </Link>
-      </header>
-
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        <h1 className="text-2xl font-bold text-slate-900">
+    <ClientPageShell locale={locale}>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-ink">
           {locale === 'ar' ? 'سلة التسوق' : 'Shopping Cart'}
         </h1>
 
@@ -194,7 +183,7 @@ export default function CartPage() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </ClientPageShell>
   );
 }

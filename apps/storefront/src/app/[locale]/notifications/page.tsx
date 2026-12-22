@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import type { CustomerNotificationDto, Locale } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { ClientPageShell } from '../../../components/ClientPageShell';
 import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -67,19 +68,10 @@ export default function CustomerNotificationsPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <header className="bg-surface border-b border-slate-200 px-4 h-16 flex items-center justify-between">
-        <Link href={`/${locale}`} className="text-xl font-bold text-brand-primary">
-          {locale === 'ar' ? 'حاجاتي HAGATY' : 'HAGATY'}
-        </Link>
-        <Link href={`/${locale}`} className="text-sm font-semibold text-slate-600">
-          {locale === 'ar' ? 'العودة للمتجر' : 'Back to Store'}
-        </Link>
-      </header>
-
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-5">
+    <ClientPageShell locale={locale}>
+      <div className="space-y-5">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-ink">
             🔔 {locale === 'ar' ? 'إشعاراتي' : 'My Notifications'}
           </h1>
           {user && notifications.length > 0 && (
@@ -154,7 +146,7 @@ export default function CustomerNotificationsPage() {
             ))}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </ClientPageShell>
   );
 }

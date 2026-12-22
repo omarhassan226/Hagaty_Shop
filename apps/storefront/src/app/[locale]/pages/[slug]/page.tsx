@@ -45,7 +45,7 @@ export default async function PolicyContentPage({
         categories={categories ?? []}
         currentPath={`/pages/${page.slug}`}
       />
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-10">
+      <main className="hagaty-container hagaty-page">
         <article className="bg-surface border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-4">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             {pickLocalized(page.title, locale)}

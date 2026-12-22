@@ -17,11 +17,11 @@ export function StoreHeader({
   const otherLocale: Locale = locale === 'ar' ? 'en' : 'ar';
 
   return (
-    <header className="bg-surface border-b border-slate-200 sticky top-0 z-30">
+    <header className="bg-surface border-b border-line sticky top-0 z-30">
       <div className="bg-brand-dark text-white text-xs py-1.5 px-4 text-center font-semibold">
         {t.canalBadge} • {t.tagline}
       </div>
-      <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="hagaty-container py-3 flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/${locale}`}
           className="text-2xl font-bold text-brand-primary tracking-tight shrink-0"
@@ -64,7 +64,7 @@ export function StoreHeader({
 
       {categories.length > 0 && (
         <nav className="border-t border-slate-100 bg-surface overflow-x-auto">
-          <div className="max-w-6xl mx-auto px-4 flex items-center gap-5 h-11 text-sm whitespace-nowrap">
+          <div className="hagaty-container flex items-center gap-5 h-11 text-sm whitespace-nowrap">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
@@ -94,8 +94,8 @@ export function StoreFooter({ locale }: { locale: Locale }) {
   ] as const;
 
   return (
-    <footer className="bg-slate-900 text-slate-300 py-10 px-4 mt-16">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+    <footer className="bg-slate-900 text-slate-300 py-10 mt-14">
+      <div className="hagaty-container grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div className="space-y-2">
           <div className="text-xl font-bold text-white">حاجاتي HAGATY</div>
           <p className="text-slate-400">{t.heroSubtitle}</p>
@@ -122,7 +122,7 @@ export function StoreFooter({ locale }: { locale: Locale }) {
           <p className="text-slate-400">{t.deliveryInfo}</p>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto border-t border-slate-800 mt-8 pt-5 text-xs text-slate-500 text-center">
+      <div className="hagaty-container border-t border-slate-800 mt-8 pt-5 text-xs text-slate-500 text-center">
         © {new Date().getFullYear()} HAGATY — {t.canalBadge}
       </div>
     </footer>

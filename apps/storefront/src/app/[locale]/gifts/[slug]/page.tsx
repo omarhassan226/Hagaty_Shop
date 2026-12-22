@@ -54,7 +54,7 @@ export default async function BundleDetailPage({
         categories={categories ?? []}
         currentPath={`/gifts/${bundle.slug}`}
       />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-10 space-y-6">
+      <main className="hagaty-container hagaty-page space-y-6">
         <div className="bg-surface border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             {pickLocalized(bundle.name, locale)}

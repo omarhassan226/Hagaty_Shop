@@ -78,7 +78,7 @@ export default async function StoreHomePage({
         </section>
 
         {/* Trust Bar */}
-        <section className="max-w-6xl mx-auto px-4 -mt-4">
+        <section className="hagaty-container -mt-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-slate-200 rounded-2xl p-4 shadow-sm">
             {[
               { title: t.codTitle, desc: t.codDesc },
@@ -95,7 +95,7 @@ export default async function StoreHomePage({
         </section>
 
         {/* Categories */}
-        <section className="max-w-6xl mx-auto px-4 pt-10">
+        <section className="hagaty-container pt-10">
           <h2 className="text-xl font-bold text-slate-900 mb-5">{t.categoriesTitle}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {categories.map((cat) => (
@@ -126,7 +126,7 @@ export default async function StoreHomePage({
         </section>
 
         {/* Featured Products */}
-        <section className="max-w-6xl mx-auto px-4 pt-12">
+        <section className="hagaty-container pt-12">
           <h2 className="text-xl font-bold text-slate-900 mb-5">{t.featuredTitle}</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {products.map((product) => (
@@ -137,7 +137,7 @@ export default async function StoreHomePage({
 
         {/* Curated Bundles */}
         {bundles.length > 0 && (
-          <section className="max-w-6xl mx-auto px-4 pt-12">
+          <section className="hagaty-container pt-12">
             <h2 className="text-xl font-bold text-slate-900 mb-5">{t.bundlesTitle}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {bundles.map((b) => (

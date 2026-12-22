@@ -95,7 +95,7 @@ export default async function ProductDetailPage({
         currentPath={`/products/${product.slug}`}
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-10">
+      <main className="hagaty-container hagaty-page space-y-10">
         <div className="text-xs text-slate-500 flex items-center gap-2">
           <Link href={`/${locale}`} className="hover:text-brand-primary">
             {t.home}

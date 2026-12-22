@@ -2,7 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Customizable HAGATY Design Tokens */
+/* ==========================================================================
+   HAGATY Storefront — Unified :root Design Tokens (Edit anytime in one place)
+   ========================================================================== */
 :root {
   --color-brand-primary: #0f766e;
   --color-brand-dark: #115e59;
@@ -10,11 +12,38 @@
   --color-brand-soft: #f0fdfa;
   --color-surface: #ffffff;
   --color-surface-muted: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --container-max: 72rem; /* 1152px (max-w-6xl) */
 }
 
 body {
   background-color: var(--color-surface-muted);
-  color: #0f172a;
+  color: var(--color-ink);
+}
+
+@layer components {
+  .hagaty-container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .hagaty-container {
+      padding-inline: 1.5rem;
+    }
+  }
+  .hagaty-page {
+    flex: 1 1 0%;
+    padding-block: 1.75rem;
+  }
+  @media (min-width: 640px) {
+    .hagaty-page {
+      padding-block: 2.25rem;
+    }
+  }
 }
 
 img:not([data-no-lightbox='true']) {

@@ -2,9 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   HAGATY Owner BI Dashboard — Unified :root Design Tokens
+   ========================================================================== */
+:root {
+  --color-brand-primary: #0f766e;
+  --color-brand-dark: #115e59;
+  --color-brand-accent: #d97706;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+}
+
 body {
-  background-color: #f1f5f9;
-  color: #0f172a;
+  background-color: var(--color-surface-muted);
+  color: var(--color-ink);
 }
 
 img:not([data-no-lightbox='true']) {
