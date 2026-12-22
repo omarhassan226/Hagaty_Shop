@@ -388,7 +388,7 @@ ${schemaByEntity[args.entityType]}`;
       systemInstruction,
       userParts: parts,
       temperature: 0.4,
-      timeoutMs: 14_000,
+      timeoutMs: 20_000,
     });
     return result?.data ?? null;
   }
@@ -439,7 +439,7 @@ ${JSON.stringify({ ...args.metricsSnapshot, lowStockNames: args.lowStockNames, o
         },
       ],
       temperature: 0.35,
-      timeoutMs: 14_000,
+      timeoutMs: 20_000,
     });
     return result?.data ?? null;
   }

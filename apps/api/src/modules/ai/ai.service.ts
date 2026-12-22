@@ -306,7 +306,7 @@ ${JSON.stringify(catalogCompact)}`;
       systemInstruction,
       userParts,
       temperature: 0.35,
-      timeoutMs: 12_000,
+      timeoutMs: 20_000,
     });
     return result?.data ?? null;
   }
