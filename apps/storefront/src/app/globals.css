@@ -16,3 +16,7 @@ body {
   background-color: var(--color-surface-muted);
   color: #0f172a;
 }
+
+img:not([data-no-lightbox='true']) {
+  cursor: zoom-in;
+}

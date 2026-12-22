@@ -6,6 +6,7 @@ import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
+import { inputBorderClass, validateCategoryFields } from '../../lib/live-validation';
 
 export default function AdminCategoriesPage() {
   const { locale, t } = useAdminLocale();
@@ -15,7 +16,12 @@ export default function AdminCategoriesPage() {
   const [slug, setSlug] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+
+  const catErrors = validateCategoryFields({ nameAr, slug, sortOrder });
+  const showCatErr = (k: keyof typeof catErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   async function load() {
     const res = await adminFetch<PublicCategoryDto[]>('/admin/categories');
@@ -73,9 +79,16 @@ export default function AdminCategoriesPage() {
               <input
                 required
                 value={nameAr}
-                onChange={(e) => setNameAr(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => setTouched((t) => ({ ...t, nameAr: true }))}
+                onChange={(e) => {
+                  setTouched((t) => ({ ...t, nameAr: true }));
+                  setNameAr(e.target.value);
+                }}
+                className={inputBorderClass(Boolean(catErrors.nameAr), showCatErr('nameAr', nameAr))}
               />
+              {showCatErr('nameAr', nameAr) && catErrors.nameAr && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">{catErrors.nameAr}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">English Name</label>
@@ -92,9 +105,16 @@ export default function AdminCategoriesPage() {
                 required
                 dir="ltr"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+                onChange={(e) => {
+                  setTouched((t) => ({ ...t, slug: true }));
+                  setSlug(e.target.value);
+                }}
+                className={inputBorderClass(Boolean(catErrors.slug), showCatErr('slug', slug))}
               />
+              {showCatErr('slug', slug) && catErrors.slug && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">{catErrors.slug}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">

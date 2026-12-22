@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
+import { QuickZoomButton } from './QuickZoomButton';
 
 export function ProductCard({
   product,
@@ -21,13 +22,16 @@ export function ProductCard({
     >
       <div className="relative aspect-square bg-slate-100 overflow-hidden">
         {img ? (
-          <Image
-            src={img.url}
-            alt={locale === 'en' ? img.altEn || title : img.altAr || title}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          <>
+            <Image
+              src={img.url}
+              alt={locale === 'en' ? img.altEn || title : img.altAr || title}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <QuickZoomButton src={img.url} alt={title} />
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
             HAGATY

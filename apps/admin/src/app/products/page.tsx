@@ -11,6 +11,7 @@ import { AdminImageUploader } from '../../components/ImageUploader';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
+import { inputBorderClass, validateProductFields } from '../../lib/live-validation';
 
 interface ProductFormState {
   id?: string;
@@ -53,8 +54,14 @@ export default function AdminProductsPage() {
   const [categories, setCategories] = useState<PublicCategoryDto[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const fieldErrors = validateProductFields(form);
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  const showErr = (k: keyof typeof fieldErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   async function loadAll() {
     const [pRes, cRes] = await Promise.all([
@@ -71,6 +78,7 @@ export default function AdminProductsPage() {
 
   function openCreate() {
     setForm({ ...EMPTY_FORM, categoryId: categories[0]?.id ?? '' });
+    setTouched({});
     setMessage(null);
     setShowForm(true);
   }
@@ -93,12 +101,26 @@ export default function AdminProductsPage() {
       status: p.status,
       isFeatured: p.isFeatured,
     });
+    setTouched({});
     setMessage(null);
     setShowForm(true);
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({
+      nameAr: true,
+      slug: true,
+      sku: true,
+      costPrice: true,
+      basePrice: true,
+      compareAtPrice: true,
+      stockQuantity: true,
+    });
+    if (hasFieldErrors) {
+      setMessage(locale === 'ar' ? 'يرجى تصحيح الحقول المحددة باللون الأحمر أولًا' : 'Please fix highlighted fields first');
+      return;
+    }
     setSaving(true);
     setMessage(null);
 
@@ -179,9 +201,16 @@ export default function AdminProductsPage() {
                   <input
                     required
                     value={form.nameAr}
-                    onChange={(e) => setForm({ ...form, nameAr: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, nameAr: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, nameAr: true }));
+                      setForm({ ...form, nameAr: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.nameAr), showErr('nameAr', form.nameAr))}
                   />
+                  {showErr('nameAr', form.nameAr) && fieldErrors.nameAr && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.nameAr}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -203,9 +232,16 @@ export default function AdminProductsPage() {
                     dir="ltr"
                     placeholder="satin-bonnet"
                     value={form.slug}
-                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, slug: true }));
+                      setForm({ ...form, slug: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.slug), showErr('slug', form.slug))}
                   />
+                  {showErr('slug', form.slug) && fieldErrors.slug && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.slug}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -216,9 +252,16 @@ export default function AdminProductsPage() {
                     dir="ltr"
                     placeholder="HGT-BH-003"
                     value={form.sku}
-                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, sku: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, sku: true }));
+                      setForm({ ...form, sku: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.sku), showErr('sku', form.sku))}
                   />
+                  {showErr('sku', form.sku) && fieldErrors.sku && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.sku}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -265,9 +308,16 @@ export default function AdminProductsPage() {
                     required
                     min="0"
                     value={form.costPrice}
-                    onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, costPrice: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, costPrice: true }));
+                      setForm({ ...form, costPrice: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.costPrice), showErr('costPrice', form.costPrice))}
                   />
+                  {showErr('costPrice', form.costPrice) && fieldErrors.costPrice && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.costPrice}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -278,9 +328,16 @@ export default function AdminProductsPage() {
                     required
                     min="1"
                     value={form.basePrice}
-                    onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, basePrice: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, basePrice: true }));
+                      setForm({ ...form, basePrice: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.basePrice), showErr('basePrice', form.basePrice))}
                   />
+                  {showErr('basePrice', form.basePrice) && fieldErrors.basePrice && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.basePrice}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -290,9 +347,16 @@ export default function AdminProductsPage() {
                     type="number"
                     min="0"
                     value={form.compareAtPrice}
-                    onChange={(e) => setForm({ ...form, compareAtPrice: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, compareAtPrice: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, compareAtPrice: true }));
+                      setForm({ ...form, compareAtPrice: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.compareAtPrice), showErr('compareAtPrice', form.compareAtPrice))}
                   />
+                  {showErr('compareAtPrice', form.compareAtPrice) && fieldErrors.compareAtPrice && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.compareAtPrice}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -303,9 +367,16 @@ export default function AdminProductsPage() {
                     required
                     min="0"
                     value={form.stockQuantity}
-                    onChange={(e) => setForm({ ...form, stockQuantity: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, stockQuantity: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, stockQuantity: true }));
+                      setForm({ ...form, stockQuantity: e.target.value });
+                    }}
+                    className={inputBorderClass(Boolean(fieldErrors.stockQuantity), showErr('stockQuantity', form.stockQuantity))}
                   />
+                  {showErr('stockQuantity', form.stockQuantity) && fieldErrors.stockQuantity && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{fieldErrors.stockQuantity}</p>
+                  )}
                 </div>
                 <div className="md:col-span-2">
                   <AdminImageUploader

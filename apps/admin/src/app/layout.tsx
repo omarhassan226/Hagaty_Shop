@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Cairo } from 'next/font/google';
 import { AdminLocaleProvider } from '../lib/i18n';
 import { GlobalLoadingBar } from '../components/Spinner';
+import { GlobalImageLightbox } from '../components/GlobalImageLightbox';
 import './globals.css';
 
 const cairo = Cairo({
@@ -26,6 +27,7 @@ export default function AdminRootLayout({
         <AdminLocaleProvider>
           <GlobalLoadingBar />
           {children}
+          <GlobalImageLightbox />
         </AdminLocaleProvider>
       </body>
     </html>

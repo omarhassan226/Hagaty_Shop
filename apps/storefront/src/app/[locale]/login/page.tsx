@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import type { Locale } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { Spinner } from '../../../components/Spinner';
+import { fieldBorderClass, validateLoginFields } from '../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -17,11 +18,21 @@ export default function CustomerLoginPage() {
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const loginErrors = validateLoginFields({ identifier, password });
+  const showLogin = (k: keyof typeof loginErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({ identifier: true, password: true });
+    if (Object.keys(loginErrors).length > 0) {
+      setError(locale === 'ar' ? 'يرجى تصحيح الحقول المحددة باللون الأحمر' : 'Please fix highlighted fields');
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -72,9 +83,16 @@ export default function CustomerLoginPage() {
               dir="ltr"
               placeholder="01012345678"
               value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, identifier: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, identifier: true }));
+                setIdentifier(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(loginErrors.identifier), showLogin('identifier', identifier))}
             />
+            {showLogin('identifier', identifier) && loginErrors.identifier && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{loginErrors.identifier}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -85,9 +103,16 @@ export default function CustomerLoginPage() {
               type="password"
               dir="ltr"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, password: true }));
+                setPassword(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(loginErrors.password), showLogin('password', password))}
             />
+            {showLogin('password', password) && loginErrors.password && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{loginErrors.password}</p>
+            )}
           </div>
 
           {error && (

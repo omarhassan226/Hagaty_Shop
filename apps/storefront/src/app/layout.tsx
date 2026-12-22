@@ -5,6 +5,7 @@ import { CustomerAuthProvider } from '../components/CustomerAuthProvider';
 import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import { SupportChatWidget } from '../components/SupportChatWidget';
 import { GlobalLoadingBar } from '../components/Spinner';
+import { GlobalImageLightbox } from '../components/GlobalImageLightbox';
 import './globals.css';
 
 const cairo = Cairo({
@@ -36,6 +37,7 @@ export default function RootLayout({
             <AnalyticsPageTracker />
             {children}
             <SupportChatWidget />
+            <GlobalImageLightbox />
           </CartProvider>
         </CustomerAuthProvider>
       </body>

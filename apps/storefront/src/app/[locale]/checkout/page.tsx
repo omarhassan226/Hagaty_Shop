@@ -14,6 +14,7 @@ import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
 import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
+import { fieldBorderClass, validateCheckoutFields } from '../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -51,6 +52,12 @@ export default function CheckoutPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const checkoutErrors = validateCheckoutFields({ name, phone, area, street });
+  const hasCheckoutErrors = Object.keys(checkoutErrors).length > 0;
+  const showField = (k: keyof typeof checkoutErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   const [quickPassword, setQuickPassword] = useState('');
   const [quickRegistering, setQuickRegistering] = useState(false);
@@ -128,6 +135,11 @@ export default function CheckoutPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({ name: true, phone: true, area: true, street: true });
+    if (hasCheckoutErrors) {
+      setError(locale === 'ar' ? 'يرجى تصحيح الحقول المحددة باللون الأحمر أولًا' : 'Please fix the highlighted fields');
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -332,9 +344,16 @@ export default function CheckoutPage() {
                   <input
                     required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, name: true }));
+                      setName(e.target.value);
+                    }}
+                    className={fieldBorderClass(Boolean(checkoutErrors.name), showField('name', name))}
                   />
+                  {showField('name', name) && checkoutErrors.name && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{checkoutErrors.name}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -345,9 +364,16 @@ export default function CheckoutPage() {
                     dir="ltr"
                     placeholder="01012345678"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, phone: true }));
+                      setPhone(e.target.value);
+                    }}
+                    className={fieldBorderClass(Boolean(checkoutErrors.phone), showField('phone', phone))}
                   />
+                  {showField('phone', phone) && checkoutErrors.phone && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{checkoutErrors.phone}</p>
+                  )}
                 </div>
               </div>
 
@@ -382,14 +408,21 @@ export default function CheckoutPage() {
                     required
                     list="canal-areas"
                     value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                    onBlur={() => setTouched((t) => ({ ...t, area: true }))}
+                    onChange={(e) => {
+                      setTouched((t) => ({ ...t, area: true }));
+                      setArea(e.target.value);
+                    }}
+                    className={fieldBorderClass(Boolean(checkoutErrors.area), showField('area', area))}
                   />
                   <datalist id="canal-areas">
                     {(currentZone?.areas ?? []).map((a) => (
                       <option key={a} value={a} />
                     ))}
                   </datalist>
+                  {showField('area', area) && checkoutErrors.area && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{checkoutErrors.area}</p>
+                  )}
                 </div>
               </div>
 
@@ -400,9 +433,16 @@ export default function CheckoutPage() {
                 <input
                   required
                   value={street}
-                  onChange={(e) => setStreet(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => setTouched((t) => ({ ...t, street: true }))}
+                  onChange={(e) => {
+                    setTouched((t) => ({ ...t, street: true }));
+                    setStreet(e.target.value);
+                  }}
+                  className={fieldBorderClass(Boolean(checkoutErrors.street), showField('street', street))}
                 />
+                {showField('street', street) && checkoutErrors.street && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{checkoutErrors.street}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-3 gap-3">

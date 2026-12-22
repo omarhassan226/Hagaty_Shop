@@ -7,6 +7,7 @@ import type { Locale } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
+import { fieldBorderClass, validateRegisterFields } from '../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -21,11 +22,21 @@ export default function CustomerRegisterPage() {
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [password, setPassword] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const regErrors = validateRegisterFields({ name, phone, email, password });
+  const showReg = (k: keyof typeof regErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({ name: true, phone: true, email: true, password: true });
+    if (Object.keys(regErrors).length > 0) {
+      setError(locale === 'ar' ? 'يرجى تصحيح الحقول المحددة باللون الأحمر' : 'Please fix highlighted fields');
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -88,9 +99,16 @@ export default function CustomerRegisterPage() {
             <input
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, name: true }));
+                setName(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(regErrors.name), showReg('name', name))}
             />
+            {showReg('name', name) && regErrors.name && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{regErrors.name}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -101,9 +119,16 @@ export default function CustomerRegisterPage() {
               dir="ltr"
               placeholder="01012345678"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, phone: true }));
+                setPhone(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(regErrors.phone), showReg('phone', phone))}
             />
+            {showReg('phone', phone) && regErrors.phone && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{regErrors.phone}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -113,9 +138,16 @@ export default function CustomerRegisterPage() {
               type="email"
               dir="ltr"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, email: true }));
+                setEmail(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(regErrors.email), showReg('email', email))}
             />
+            {showReg('email', email) && regErrors.email && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{regErrors.email}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -127,9 +159,16 @@ export default function CustomerRegisterPage() {
               minLength={6}
               dir="ltr"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+              onChange={(e) => {
+                setTouched((t) => ({ ...t, password: true }));
+                setPassword(e.target.value);
+              }}
+              className={fieldBorderClass(Boolean(regErrors.password), showReg('password', password))}
             />
+            {showReg('password', password) && regErrors.password && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{regErrors.password}</p>
+            )}
           </div>
 
           {error && (
