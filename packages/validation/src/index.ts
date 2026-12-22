@@ -452,3 +452,18 @@ export const aiConciergeChatSchema = z.object({
 }).refine((val) => val.message.length > 0 || Boolean(val.imageBase64), {
   message: 'يرجى كتابة سؤالك أو إرفاق صورة للتحليل',
 });
+
+export const adminAiAutofillSchema = z.object({
+  entityType: z.enum(['product', 'category', 'bundle', 'coupon', 'content']),
+  prompt: z.string().trim().max(600).default(''),
+  locale: z.enum(['ar', 'en']).default('ar'),
+  imageUrl: z.string().trim().max(500).optional(),
+  imageBase64: z.string().max(5_500_000).optional(),
+  imageMimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  context: z.record(z.unknown()).optional(),
+});
+
+export const adminAiAdvisorSchema = z.object({
+  question: z.string().trim().max(600).default(''),
+  locale: z.enum(['ar', 'en']).default('ar'),
+});

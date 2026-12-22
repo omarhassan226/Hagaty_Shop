@@ -7,6 +7,7 @@ import { io } from 'socket.io-client';
 import {
   BarChart3,
   Bell,
+  Bot,
   Boxes,
   ClipboardList,
   ExternalLink,
@@ -107,6 +108,11 @@ export function AdminShell({
 
   const navItems = [
     { href: '/', label: t.overview, Icon: LayoutDashboard },
+    {
+      href: '/ai-advisor',
+      label: locale === 'ar' ? 'مستشار AI للأرباح' : 'AI Business Advisor',
+      Icon: Bot,
+    },
     { href: '/analytics', label: t.analytics, Icon: BarChart3 },
     { href: '/finance', label: t.finance, Icon: Wallet },
     { href: '/inventory-intelligence', label: t.inventoryIntel, Icon: Boxes },

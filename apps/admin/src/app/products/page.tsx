@@ -8,6 +8,7 @@ import {
 } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
+import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -192,6 +193,43 @@ export default function AdminProductsPage() {
               <h2 className="font-bold text-lg text-slate-900">
                 {form.id ? t.edit : t.add}
               </h2>
+
+              <AdminAiAutofillBar
+                entityType="product"
+                imageUrl={form.imageUrl}
+                context={{
+                  nameAr: form.nameAr,
+                  nameEn: form.nameEn,
+                  costPrice: Number(form.costPrice) || 50,
+                }}
+                placeholderAr="اكتب فكرة المنتج أو ارفع صورته تحت واضغط تعبئة ذكية (مثال: منظم مكياج أكريليك شفاف)"
+                placeholderEn="Describe the product or upload its photo below and click Auto-Fill"
+                onGenerated={(f) => {
+                  setForm((prev) => ({
+                    ...prev,
+                    nameAr: typeof f.nameAr === 'string' && f.nameAr ? f.nameAr : prev.nameAr,
+                    nameEn: typeof f.nameEn === 'string' && f.nameEn ? f.nameEn : prev.nameEn,
+                    slug: typeof f.slug === 'string' && f.slug ? f.slug : prev.slug,
+                    sku: typeof f.sku === 'string' && f.sku ? f.sku : prev.sku,
+                    shortDescAr:
+                      typeof f.shortDescAr === 'string' && f.shortDescAr
+                        ? f.shortDescAr
+                        : prev.shortDescAr,
+                    shortDescEn:
+                      typeof f.shortDescEn === 'string' && f.shortDescEn
+                        ? f.shortDescEn
+                        : prev.shortDescEn,
+                    basePrice:
+                      typeof f.basePrice === 'number' && f.basePrice > 0
+                        ? String(f.basePrice)
+                        : prev.basePrice,
+                    compareAtPrice:
+                      typeof f.compareAtPrice === 'number' && f.compareAtPrice > 0
+                        ? String(f.compareAtPrice)
+                        : prev.compareAtPrice,
+                  }));
+                }}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

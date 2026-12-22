@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { pickLocalized, type PublicCategoryDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
+import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 import { inputBorderClass, validateCategoryFields } from '../../lib/live-validation';
@@ -69,6 +70,19 @@ export default function AdminCategoriesPage() {
       {() => (
         <div className="space-y-6 max-w-5xl">
           <h1 className="text-2xl font-bold text-slate-900">{t.categories}</h1>
+
+          <AdminAiAutofillBar
+            entityType="category"
+            imageUrl={imageUrl}
+            context={{ nameAr, nameEn }}
+            placeholderAr="اكتب فكرة القسم (مثال: مستلزمات العناية بالبشرة والشعر) ليولّد الاسم العربي والإنجليزي والـ Slug"
+            placeholderEn="Enter category idea (e.g. Hair & Beauty Care) to auto-fill bilingual fields"
+            onGenerated={(f) => {
+              if (typeof f.nameAr === 'string' && f.nameAr) setNameAr(f.nameAr);
+              if (typeof f.nameEn === 'string' && f.nameEn) setNameEn(f.nameEn);
+              if (typeof f.slug === 'string' && f.slug) setSlug(f.slug);
+            }}
+          />
 
           <form
             onSubmit={handleCreate}

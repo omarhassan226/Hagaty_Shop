@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { ContentPageDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
+import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 
@@ -66,6 +67,29 @@ export default function AdminContentPage() {
 
             {selected && (
               <div className="md:col-span-3 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <AdminAiAutofillBar
+                  entityType="content"
+                  context={{ slug: selected.slug, currentTitleAr: selected.title.ar }}
+                  placeholderAr={`اكتب تعليمات لتوليد أو تحسين صفحة "${selected.slug}" بالعربي والإنجليزي`}
+                  placeholderEn={`Instructions to draft or improve the "${selected.slug}" policy page`}
+                  onGenerated={(f) => {
+                    setSelected((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            title: {
+                              ar: typeof f.titleAr === 'string' && f.titleAr ? f.titleAr : prev.title.ar,
+                              en: typeof f.titleEn === 'string' && f.titleEn ? f.titleEn : prev.title.en,
+                            },
+                            body: {
+                              ar: typeof f.bodyAr === 'string' && f.bodyAr ? f.bodyAr : prev.body.ar,
+                              en: typeof f.bodyEn === 'string' && f.bodyEn ? f.bodyEn : prev.body.en,
+                            },
+                          }
+                        : prev,
+                    );
+                  }}
+                />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold mb-1">العنوان عربي</label>

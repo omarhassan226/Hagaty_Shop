@@ -746,3 +746,32 @@ export interface AiConciergeResponseDto {
   curatedBox?: AiCuratedBoxDto;
   followUpSuggestions: string[];
 }
+
+export type AdminAiEntityType = 'product' | 'category' | 'bundle' | 'coupon' | 'content';
+
+export interface AdminAiAutofillResponseDto {
+  entityType: AdminAiEntityType;
+  engine: 'gemini' | 'smart_catalog';
+  fields: Record<string, unknown>;
+  notes?: string;
+}
+
+export interface AdminAiAdvisorResponseDto {
+  engine: 'gemini' | 'smart_catalog';
+  answer: string;
+  profitAlerts: string[];
+  restockActions: string[];
+  growthIdeas: string[];
+  metricsSnapshot: {
+    orders30d: number;
+    deliveredOrders30d: number;
+    returnedOrders30d: number;
+    revenue30d: number;
+    estimatedNetProfit30d: number;
+    stockCapitalEgp: number;
+    inventoryBudgetCapEgp: number;
+    outOfStockCount: number;
+    lowStockCount: number;
+    waitlistCustomersCount: number;
+  };
+}

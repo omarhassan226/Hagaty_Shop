@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { TicketPercent, Trash2 } from 'lucide-react';
 import type { AdminCouponDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
+import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -73,6 +74,27 @@ export default function AdminCouponsPage() {
             <TicketPercent className="w-6 h-6 text-teal-700" />
             <span>{t.coupons}</span>
           </h1>
+
+          <AdminAiAutofillBar
+            entityType="coupon"
+            placeholderAr="اكتب فكرة العرض (مثال: خصم افتتاح الصيف لعملاء الإسماعيلية) لاقتراح كود وقيمة آمنة للربح"
+            placeholderEn="Describe your campaign (e.g. Summer Canal Cities launch promo) to generate a safe coupon"
+            onGenerated={(f) => {
+              if (typeof f.code === 'string' && f.code) setCode(f.code.toUpperCase());
+              if (f.discountType === 'fixed' || f.discountType === 'percentage') {
+                setDiscountType(f.discountType);
+              }
+              if (typeof f.discountValue === 'number' && f.discountValue > 0) {
+                setDiscountValue(String(f.discountValue));
+              }
+              if (typeof f.minimumOrderValue === 'number' && f.minimumOrderValue >= 0) {
+                setMinimumOrderValue(String(f.minimumOrderValue));
+              }
+              if (typeof f.usageLimit === 'number' && f.usageLimit >= 0) {
+                setUsageLimit(String(f.usageLimit));
+              }
+            }}
+          />
 
           <form
             onSubmit={handleCreate}

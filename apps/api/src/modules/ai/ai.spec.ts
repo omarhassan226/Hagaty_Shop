@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicProductDto } from '@hagaty/shared-types';
-import { aiConciergeChatSchema } from '@hagaty/validation';
+import {
+  adminAiAdvisorSchema,
+  adminAiAutofillSchema,
+  aiConciergeChatSchema,
+} from '@hagaty/validation';
 import {
   buildVerifiedCuratedBox,
   detectOccasionFromText,
@@ -120,6 +124,29 @@ describe('AI Concierge Grounding & Anti-Hallucination Utilities', () => {
         locale: 'ar',
         imageBase64: 'data:image/jpeg;base64,AAAA',
         imageMimeType: 'image/jpeg',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('validates admin AI autofill & advisor schemas across all entity types', () => {
+    expect(
+      adminAiAutofillSchema.safeParse({
+        entityType: 'product',
+        prompt: 'منظم مكياج أكريليك',
+        locale: 'ar',
+        context: { costPrice: 80 },
+      }).success,
+    ).toBe(true);
+    expect(
+      adminAiAutofillSchema.safeParse({
+        entityType: 'invalid_type',
+        prompt: 'test',
+      }).success,
+    ).toBe(false);
+    expect(
+      adminAiAdvisorSchema.safeParse({
+        question: 'إزاي أزود صافي الربح؟',
+        locale: 'ar',
       }).success,
     ).toBe(true);
   });
