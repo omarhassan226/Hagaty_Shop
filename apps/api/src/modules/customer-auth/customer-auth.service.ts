@@ -52,7 +52,13 @@ export class CustomerAuthService {
   ) {}
 
   async register(
-    input: { name: string; phone: string; email?: string; password: string },
+    input: {
+      name: string;
+      phone: string;
+      email?: string;
+      avatarUrl?: string;
+      password: string;
+    },
     userAgent: string,
   ) {
     const existingPhone = await this.userModel
@@ -87,6 +93,7 @@ export class CustomerAuthService {
       name: input.name,
       phone: input.phone,
       email: input.email || undefined,
+      avatarUrl: input.avatarUrl || undefined,
       passwordHash,
       role: 'customer',
       isActive: true,
@@ -216,10 +223,14 @@ export class CustomerAuthService {
     return this.toProfile(user);
   }
 
-  async updateMe(userId: string, data: { name?: string; email?: string }) {
+  async updateMe(
+    userId: string,
+    data: { name?: string; email?: string; avatarUrl?: string },
+  ) {
     const update: Record<string, unknown> = {};
     if (data.name) update.name = data.name;
     if (data.email !== undefined) update.email = data.email || undefined;
+    if (data.avatarUrl !== undefined) update.avatarUrl = data.avatarUrl || undefined;
     const user = await this.userModel
       .findByIdAndUpdate(userId, { $set: update }, { new: true })
       .exec();
@@ -246,6 +257,7 @@ export class CustomerAuthService {
         governorate: o.deliveryAddress.governorate,
         area: o.deliveryAddress.area,
         itemsCount: o.items.reduce((s, i) => s + i.quantity, 0),
+        thumbnailUrl: o.items[0]?.imageSnapshot,
         grandTotal: o.grandTotal,
         currency: o.currency,
         createdAt: (ts.createdAt ?? new Date()).toISOString(),
@@ -324,6 +336,7 @@ export class CustomerAuthService {
       name: user.name,
       phone: user.phone ?? '',
       email: user.email,
+      avatarUrl: user.avatarUrl,
     };
   }
 

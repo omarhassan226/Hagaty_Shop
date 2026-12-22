@@ -39,6 +39,7 @@ export interface PublicCategoryDto {
   name: LocalizedText;
   slug: string;
   description?: LocalizedText;
+  imageUrl?: string;
   sortOrder: number;
   isActive: boolean;
   seoTitle?: LocalizedText;
@@ -371,10 +372,12 @@ export interface PublicOrderTrackDto {
     nameAr: string;
     nameEn?: string;
     variantLabel?: string;
+    imageSnapshot?: string;
     quantity: number;
     unitPrice: number;
     lineTotal: number;
   }>;
+  customerAttachmentUrl?: string;
   subtotal: number;
   discountTotal: number;
   shippingFee: number;
@@ -411,6 +414,7 @@ export interface AdminOrderDto {
     nameSnapshotAr: string;
     nameSnapshotEn?: string;
     variantLabelSnapshot?: string;
+    imageSnapshot?: string;
     unitPriceSnapshot: number;
     unitCostSnapshot: number;
     quantity: number;
@@ -435,6 +439,7 @@ export interface AdminOrderDto {
   }>;
   cancellationOrReturnReason?: string;
   customerNotes?: string;
+  customerAttachmentUrl?: string;
   internalNotes: string;
   source: string;
   deliveredAt?: string;
@@ -637,6 +642,7 @@ export interface CustomerProfileAuthDto {
   name: string;
   phone: string;
   email?: string;
+  avatarUrl?: string;
 }
 
 export interface CustomerAddressDto {

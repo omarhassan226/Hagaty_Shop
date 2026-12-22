@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import type { Locale } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -18,6 +19,7 @@ export default function CustomerRegisterPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,7 +33,13 @@ export default function CustomerRegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, phone, email: email || undefined, password }),
+        body: JSON.stringify({
+          name,
+          phone,
+          email: email || undefined,
+          avatarUrl: avatarUrl || undefined,
+          password,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
@@ -65,6 +73,14 @@ export default function CustomerRegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <StoreImageUploader
+            folder="avatars"
+            rounded
+            value={avatarUrl}
+            onChange={setAvatarUrl}
+            label={locale === 'ar' ? 'صورة شخصية (اختياري)' : 'Profile Photo (Optional)'}
+            buttonText={locale === 'ar' ? 'اختر صورة' : 'Upload Photo'}
+          />
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               {locale === 'ar' ? 'الاسم بالكامل *' : 'Full Name *'}

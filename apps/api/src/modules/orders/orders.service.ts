@@ -211,6 +211,7 @@ export class OrdersService {
         deliveryNotes?: string;
       };
       customerNotes?: string;
+      customerAttachmentUrl?: string;
       visitorSessionId?: string;
       attribution?: Record<string, string | undefined>;
     },
@@ -514,6 +515,7 @@ export class OrdersService {
         },
       ],
       customerNotes: input.customerNotes,
+      customerAttachmentUrl: input.customerAttachmentUrl || undefined,
       visitorSessionId: input.visitorSessionId,
       attribution: input.attribution,
       source: 'website',
@@ -609,10 +611,12 @@ export class OrdersService {
         nameAr: i.nameSnapshotAr,
         nameEn: i.nameSnapshotEn,
         variantLabel: i.variantLabelSnapshot,
+        imageSnapshot: i.imageSnapshot,
         quantity: i.quantity,
         unitPrice: i.unitPriceSnapshot,
         lineTotal: i.lineTotal,
       })),
+      customerAttachmentUrl: order.customerAttachmentUrl,
       subtotal: order.subtotal,
       discountTotal: order.discountTotal,
       shippingFee: order.shippingFee,
@@ -1094,6 +1098,7 @@ export class OrdersService {
         nameSnapshotAr: i.nameSnapshotAr,
         nameSnapshotEn: i.nameSnapshotEn,
         variantLabelSnapshot: i.variantLabelSnapshot,
+        imageSnapshot: i.imageSnapshot,
         unitPriceSnapshot: i.unitPriceSnapshot,
         unitCostSnapshot: i.unitCostSnapshot,
         quantity: i.quantity,
@@ -1118,6 +1123,7 @@ export class OrdersService {
       })),
       cancellationOrReturnReason: doc.cancellationOrReturnReason,
       customerNotes: doc.customerNotes,
+      customerAttachmentUrl: doc.customerAttachmentUrl,
       internalNotes: doc.internalNotes,
       source: doc.source,
       deliveredAt: doc.deliveredAt?.toISOString(),

@@ -11,6 +11,7 @@ import {
 } from '@hagaty/shared-types';
 import { useCart } from '../../../components/CartProvider';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
 import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
 
@@ -46,6 +47,7 @@ export default function CheckoutPage() {
   const [floor, setFloor] = useState('');
   const [apartment, setApartment] = useState('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [customerAttachmentUrl, setCustomerAttachmentUrl] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
@@ -155,6 +157,7 @@ export default function CheckoutPage() {
             deliveryNotes: deliveryNotes || undefined,
           },
           acceptedPolicies,
+          customerAttachmentUrl: customerAttachmentUrl || undefined,
           visitorSessionId: getAnonymousSessionId() || undefined,
           attribution,
         }),
@@ -435,6 +438,18 @@ export default function CheckoutPage() {
                 />
               </div>
 
+              <StoreImageUploader
+                folder="orders"
+                value={customerAttachmentUrl}
+                onChange={setCustomerAttachmentUrl}
+                label={
+                  locale === 'ar'
+                    ? 'إرفاق صورة مع الطلب (اختياري — مثال: صورة العمارة أو تغليف هدية)'
+                    : 'Attach a Photo to Your Order (Optional — e.g. landmark or gift note)'
+                }
+                buttonText={locale === 'ar' ? 'إرفاق صورة' : 'Attach Photo'}
+              />
+
               <label className="flex items-start gap-2 text-xs text-slate-700">
                 <input
                   type="checkbox"
@@ -461,6 +476,28 @@ export default function CheckoutPage() {
               <h2 className="font-bold text-slate-900">
                 {locale === 'ar' ? 'مراجعة الفاتورة' : 'Order Review'}
               </h2>
+              <div className="space-y-2 border-b border-slate-100 pb-3">
+                {items.map((it) => (
+                  <div key={it.key} className="flex items-center gap-2.5 text-xs">
+                    {it.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={it.imageUrl}
+                        alt={it.nameAr}
+                        className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-slate-100 shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-slate-800 truncate">
+                        {locale === 'en' && it.nameEn ? it.nameEn : it.nameAr}
+                      </div>
+                      <div className="text-slate-500">× {it.quantity}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div className="space-y-2 text-sm border-b border-slate-100 pb-3">
                 <div className="flex justify-between">
                   <span className="text-slate-600">{locale === 'ar' ? 'المنتجات' : 'Subtotal'}</span>

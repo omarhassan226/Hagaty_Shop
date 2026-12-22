@@ -16,6 +16,7 @@ export function toPublicCategory(doc: CategoryDocument): PublicCategoryDto {
     name: doc.name,
     slug: doc.slug,
     description: doc.description,
+    imageUrl: doc.imageUrl,
     sortOrder: doc.sortOrder,
     isActive: doc.isActive,
     seoTitle: doc.seoTitle,

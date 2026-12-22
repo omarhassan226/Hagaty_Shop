@@ -88,6 +88,7 @@ export const upsertCategorySchema = z.object({
   name: localizedTextSchema,
   slug: slugSchema,
   description: optionalLocalizedTextSchema,
+  imageUrl: z.string().trim().url().optional().or(z.literal('')),
   sortOrder: z.coerce.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
   seoTitle: optionalLocalizedTextSchema,
@@ -246,6 +247,7 @@ export const createOrderSchema = z.object({
     deliveryNotes: z.string().trim().max(250).optional(),
   }),
   customerNotes: z.string().trim().max(300).optional(),
+  customerAttachmentUrl: z.string().trim().url().optional().or(z.literal('')),
   acceptedPolicies: z.literal(true, {
     errorMap: () => ({ message: 'يرجى الموافقة على تفاصيل الطلب وسياسة الاستبدال والشحن' }),
   }),
@@ -370,6 +372,7 @@ export const customerRegisterSchema = z.object({
   name: z.string().trim().min(2, 'يرجى إدخال الاسم بالكامل').max(80),
   phone: egyptianPhoneSchema,
   email: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
+  avatarUrl: z.string().trim().url().optional().or(z.literal('')),
   password: z.string().min(6, 'كلمة المرور يجب أن لا تقل عن 6 أحرف').max(100),
 });
 
@@ -381,6 +384,7 @@ export const customerLoginSchema = z.object({
 export const updateCustomerProfileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   email: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
+  avatarUrl: z.string().trim().url().optional().or(z.literal('')),
 });
 
 export const upsertCustomerAddressSchema = z.object({

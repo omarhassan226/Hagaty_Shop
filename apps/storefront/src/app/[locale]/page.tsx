@@ -102,8 +102,16 @@ export default async function StoreHomePage({
               <Link
                 key={cat.id}
                 href={`/${locale}/category/${cat.slug}`}
-                className="bg-surface border border-slate-200 rounded-2xl p-4 hover:border-brand-primary transition-colors"
+                className="bg-surface border border-slate-200 rounded-2xl p-4 hover:border-brand-primary transition-colors flex flex-col gap-2"
               >
+                {cat.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cat.imageUrl}
+                    alt={pickLocalized(cat.name, locale)}
+                    className="w-full h-24 rounded-xl object-cover"
+                  />
+                )}
                 <div className="font-bold text-slate-900 text-sm sm:text-base">
                   {pickLocalized(cat.name, locale)}
                 </div>

@@ -190,16 +190,50 @@ export default function AdminOrdersPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
+                <div className="space-y-2 text-xs">
                   {selected.items.map((it, idx) => (
-                    <div key={idx} className="flex justify-between">
-                      <span>
-                        {it.nameSnapshotAr} {it.variantLabelSnapshot ? `(${it.variantLabelSnapshot})` : ''} × {it.quantity}
-                      </span>
-                      <span className="font-bold">{it.lineTotal} {t.egp}</span>
+                    <div key={idx} className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {it.imageSnapshot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={it.imageSnapshot}
+                            alt={it.nameSnapshotAr}
+                            className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {it.nameSnapshotAr}{' '}
+                          {it.variantLabelSnapshot ? `(${it.variantLabelSnapshot})` : ''} × {it.quantity}
+                        </span>
+                      </div>
+                      <span className="font-bold shrink-0">{it.lineTotal} {t.egp}</span>
                     </div>
                   ))}
                 </div>
+
+                {selected.customerAttachmentUrl && (
+                  <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                    <div className="text-xs font-bold text-slate-700">
+                      {locale === 'ar' ? 'صورة مرفقة من العميل:' : 'Customer Attached Photo:'}
+                    </div>
+                    <a
+                      href={selected.customerAttachmentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block w-24 h-24 rounded-xl overflow-hidden border border-slate-200"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={selected.customerAttachmentUrl}
+                        alt="Customer attachment"
+                        className="w-full h-full object-cover"
+                      />
+                    </a>
+                  </div>
+                )}
 
                 {/* Unit Economics Box */}
                 <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 border border-slate-200">

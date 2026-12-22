@@ -221,6 +221,9 @@ export class Order {
   @Prop({ type: String })
   customerNotes?: string;
 
+  @Prop({ type: String })
+  customerAttachmentUrl?: string;
+
   @Prop({ type: String, default: '' })
   internalNotes: string;
 

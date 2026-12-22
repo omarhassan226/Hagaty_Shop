@@ -9,6 +9,7 @@ import type {
   Locale,
 } from '@hagaty/shared-types';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
+import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -20,6 +21,7 @@ interface MyOrderSummary {
   governorate: string;
   area: string;
   itemsCount: number;
+  thumbnailUrl?: string;
   grandTotal: number;
   createdAt: string;
 }
@@ -28,7 +30,7 @@ export default function CustomerAccountPage() {
   const params = useParams<{ locale: string }>();
   const router = useRouter();
   const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
-  const { user, loading: authLoading, logout } = useCustomerAuth();
+  const { user, loading: authLoading, logout, refreshAuth } = useCustomerAuth();
 
   const [orders, setOrders] = useState<MyOrderSummary[]>([]);
   const [addresses, setAddresses] = useState<CustomerAddressDto[]>([]);
@@ -133,9 +135,26 @@ export default function CustomerAccountPage() {
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-8">
         <div className="bg-surface border border-slate-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">{user.name}</h1>
-            <p className="text-sm text-slate-500 font-mono mt-0.5">{user.phone}</p>
+          <div className="flex items-center gap-4">
+            <StoreImageUploader
+              folder="avatars"
+              rounded
+              value={user.avatarUrl ?? ''}
+              buttonText={locale === 'ar' ? 'تغيير الصورة' : 'Change Photo'}
+              onChange={async (url) => {
+                await fetch(`${API_URL}/me`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  body: JSON.stringify({ avatarUrl: url }),
+                });
+                await refreshAuth();
+              }}
+            />
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">{user.name}</h1>
+              <p className="text-sm text-slate-500 font-mono mt-0.5">{user.phone}</p>
+            </div>
           </div>
           <Link
             href={`/${locale}`}
@@ -163,13 +182,25 @@ export default function CustomerAccountPage() {
                   key={o.id}
                   className="bg-surface border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3"
                 >
-                  <div>
-                    <div className="font-mono font-bold text-sm text-brand-primary">
-                      {o.orderNumber}
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      {o.governorate} - {o.area} • {o.itemsCount}{' '}
-                      {locale === 'ar' ? 'قطعة' : 'items'}
+                  <div className="flex items-center gap-3">
+                    {o.thumbnailUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={o.thumbnailUrl}
+                        alt={o.orderNumber}
+                        className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0" />
+                    )}
+                    <div>
+                      <div className="font-mono font-bold text-sm text-brand-primary">
+                        {o.orderNumber}
+                      </div>
+                      <div className="text-xs text-slate-600 mt-0.5">
+                        {o.governorate} - {o.area} • {o.itemsCount}{' '}
+                        {locale === 'ar' ? 'قطعة' : 'items'}
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

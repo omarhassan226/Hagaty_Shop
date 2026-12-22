@@ -159,15 +159,40 @@ export default function TrackOrderPage() {
               </ul>
             </div>
 
-            <div className="border-t border-slate-100 pt-4 text-sm space-y-1">
+            <div className="border-t border-slate-100 pt-4 text-sm space-y-2">
               {order.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between">
-                  <span>
-                    {locale === 'en' && item.nameEn ? item.nameEn : item.nameAr} × {item.quantity}
-                  </span>
-                  <span className="font-semibold">{item.lineTotal} EGP</span>
+                <div key={idx} className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.imageSnapshot ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.imageSnapshot}
+                        alt={item.nameAr}
+                        className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-lg bg-slate-100 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {locale === 'en' && item.nameEn ? item.nameEn : item.nameAr} × {item.quantity}
+                    </span>
+                  </div>
+                  <span className="font-semibold shrink-0">{item.lineTotal} EGP</span>
                 </div>
               ))}
+              {order.customerAttachmentUrl && (
+                <div className="pt-2">
+                  <div className="text-xs font-bold text-slate-600 mb-1">
+                    {locale === 'ar' ? 'الصورة المرفقة بالطلب:' : 'Attached Order Photo:'}
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={order.customerAttachmentUrl}
+                    alt="Order attachment"
+                    className="w-20 h-20 rounded-xl object-cover border border-slate-200"
+                  />
+                </div>
+              )}
               <div className="flex justify-between font-bold text-brand-primary pt-2 border-t border-slate-100">
                 <span>{locale === 'ar' ? 'الإجمالي (الدفع عند الاستلام)' : 'Grand Total (COD)'}</span>
                 <span>{order.grandTotal} EGP</span>

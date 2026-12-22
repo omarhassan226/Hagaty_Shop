@@ -107,23 +107,37 @@ export default function CartPage() {
                     key={item.key}
                     className="bg-surface border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-4"
                   >
-                    <div className="space-y-1">
-                      <div className="font-bold text-slate-900 text-sm sm:text-base">
-                        {title}
-                      </div>
-                      {item.variantLabel && (
-                        <div className="text-xs text-slate-500">{item.variantLabel}</div>
-                      )}
-                      <div className="text-sm font-bold text-brand-primary">
-                        {price} {locale === 'ar' ? 'ج.م' : 'EGP'}
-                      </div>
-                      {serverLine && !serverLine.isAvailable && (
-                        <div className="text-xs text-red-600 font-semibold">
-                          {locale === 'ar'
-                            ? `المتاح حاليًا: ${serverLine.availableStock} فقط`
-                            : `Only ${serverLine.availableStock} left in stock`}
+                    <div className="flex items-center gap-3.5">
+                      {(serverLine?.imageUrl || item.imageUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={serverLine?.imageUrl || item.imageUrl}
+                          alt={title}
+                          className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 shrink-0">
+                          HAGATY
                         </div>
                       )}
+                      <div className="space-y-1">
+                        <div className="font-bold text-slate-900 text-sm sm:text-base">
+                          {title}
+                        </div>
+                        {item.variantLabel && (
+                          <div className="text-xs text-slate-500">{item.variantLabel}</div>
+                        )}
+                        <div className="text-sm font-bold text-brand-primary">
+                          {price} {locale === 'ar' ? 'ج.م' : 'EGP'}
+                        </div>
+                        {serverLine && !serverLine.isAvailable && (
+                          <div className="text-xs text-red-600 font-semibold">
+                            {locale === 'ar'
+                              ? `المتاح حاليًا: ${serverLine.availableStock} فقط`
+                              : `Only ${serverLine.availableStock} left in stock`}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-3">

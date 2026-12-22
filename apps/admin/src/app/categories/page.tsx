@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { pickLocalized, type PublicCategoryDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
+import { AdminImageUploader } from '../../components/ImageUploader';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 
@@ -12,6 +13,7 @@ export default function AdminCategoriesPage() {
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [slug, setSlug] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +34,7 @@ export default function AdminCategoriesPage() {
       body: JSON.stringify({
         name: { ar: nameAr, en: nameEn || undefined },
         slug,
+        imageUrl: imageUrl || undefined,
         sortOrder: Number(sortOrder),
         isActive: true,
       }),
@@ -43,6 +46,7 @@ export default function AdminCategoriesPage() {
     setNameAr('');
     setNameEn('');
     setSlug('');
+    setImageUrl('');
     await load();
   }
 
@@ -109,6 +113,14 @@ export default function AdminCategoriesPage() {
             >
               + {t.add}
             </button>
+            <div className="md:col-span-5">
+              <AdminImageUploader
+                folder="categories"
+                value={imageUrl}
+                onChange={setImageUrl}
+                label={locale === 'ar' ? 'صورة القسم (اختياري)' : 'Category Image (Optional)'}
+              />
+            </div>
             {error && <p className="md:col-span-5 text-xs text-red-600">{error}</p>}
           </form>
 
@@ -127,7 +139,21 @@ export default function AdminCategoriesPage() {
                 {categories.map((c) => (
                   <tr key={c.id}>
                     <td className="p-3 font-mono">{c.sortOrder}</td>
-                    <td className="p-3 font-semibold">{pickLocalized(c.name, locale)}</td>
+                    <td className="p-3 font-semibold">
+                      <div className="flex items-center gap-2.5">
+                        {c.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={c.imageUrl}
+                            alt={c.name.ar}
+                            className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 shrink-0" />
+                        )}
+                        <span>{pickLocalized(c.name, locale)}</span>
+                      </div>
+                    </td>
                     <td className="p-3 font-mono text-xs text-slate-600">{c.slug}</td>
                     <td className="p-3">
                       <span

@@ -15,6 +15,9 @@ export class User {
   @Prop({ trim: true, unique: true, sparse: true })
   phone?: string;
 
+  @Prop({ type: String, trim: true })
+  avatarUrl?: string;
+
   @Prop({ select: false })
   passwordHash?: string;
 

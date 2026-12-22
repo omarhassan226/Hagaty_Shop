@@ -23,6 +23,9 @@ export class Category {
   @Prop({ type: LocalizedField })
   description?: LocalizedField;
 
+  @Prop({ type: String, trim: true })
+  imageUrl?: string;
+
   @Prop({ type: Types.ObjectId, ref: 'Category', default: null })
   parentId: Types.ObjectId | null;
 

@@ -33,11 +33,21 @@ export function CartBadgeLink({ locale }: { locale: Locale }) {
 
       <Link
         href={user ? `/${locale}/account` : `/${locale}/login`}
-        className="text-xs font-semibold text-slate-700 hover:text-brand-primary px-2.5 py-1.5 rounded-xl border border-slate-200"
+        className="text-xs font-semibold text-slate-700 hover:text-brand-primary px-2.5 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1.5"
       >
-        {user
-          ? locale === 'ar' ? `حسابي (${user.name.split(' ')[0]})` : user.name.split(' ')[0]
-          : locale === 'ar' ? 'دخول' : 'Sign In'}
+        {user?.avatarUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.avatarUrl}
+            alt={user.name}
+            className="w-5 h-5 rounded-full object-cover"
+          />
+        )}
+        <span>
+          {user
+            ? locale === 'ar' ? `حسابي (${user.name.split(' ')[0]})` : user.name.split(' ')[0]
+            : locale === 'ar' ? 'دخول' : 'Sign In'}
+        </span>
       </Link>
 
       <Link
