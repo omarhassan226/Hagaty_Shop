@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# HAGATY Platform — 1-Command Production Deploy & Update Script (Contabo VPS)
+# Usage:
+#   bash deploy/deploy.sh
+# ==============================================================================
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+if [ ! -f ".env" ]; then
+  echo "ERROR: .env file not found in $ROOT_DIR"
+  echo "Please create .env from .env.example before deploying."
+  exit 1
+fi
+
+# Export .env so Next.js picks up NEXT_PUBLIC_* during build
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+
+export NEXT_TELEMETRY_DISABLED=1
+mkdir -p logs apps/api/uploads
+
+echo "==> 1. Pulling latest code..."
+git pull --ff-only
+
+echo "==> 2. Installing dependencies..."
+npm ci
+
+echo "==> 3. Building shared packages & API..."
+npm --workspace=@hagaty/shared-types run build
+npm --workspace=@hagaty/validation run build
+npm --workspace=@hagaty/api run build
+
+echo "==> 4. Building Next.js Storefront & Admin Dashboard..."
+npm --workspace=@hagaty/storefront run build
+npm --workspace=@hagaty/admin run build
+
+echo "==> 5. Starting / Reloading all 3 apps in PM2..."
+pm2 startOrReload ecosystem.config.cjs --update-env
+pm2 save
+
+echo "==> 6. Verifying API health..."
+sleep 3
+curl -fsS "http://127.0.0.1:${API_PORT:-4000}/api/v1/health" && echo ""
+
+echo ""
+echo "=================================================================="
+echo "HAGATY Production Deployment Succeeded!"
+echo "Check live status: pm2 status"
+echo "Check logs:        pm2 logs"
+echo "=================================================================="

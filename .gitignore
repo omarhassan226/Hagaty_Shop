@@ -22,6 +22,7 @@ apps/*/.env.local
 
 # Logs & Coverage
 *.log
+logs/
 npm-debug.log*
 coverage/
 uploads/
