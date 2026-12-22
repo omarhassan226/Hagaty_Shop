@@ -36,8 +36,8 @@ mkdir -p logs apps/api/uploads
 echo "==> 1. Pulling latest code..."
 git pull --ff-only
 
-echo "==> 2. Installing dependencies..."
-npm ci
+echo "==> 2. Installing dependencies (including devDependencies for TypeScript/Next.js builds)..."
+npm ci --include=dev
 
 echo "==> 3. Building shared packages & API..."
 npm --workspace=@hagaty/shared-types run build
