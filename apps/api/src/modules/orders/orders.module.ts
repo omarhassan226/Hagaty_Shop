@@ -14,6 +14,7 @@ import {
 } from '../../schemas/inventory-movement.schema';
 import { AuditLog, AuditLogSchema } from '../../schemas/audit-log.schema';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 import { AdminOrdersController } from './admin-orders.controller';
 import { OrdersService } from './orders.service';
 import { PublicOrdersController } from './public-orders.controller';
@@ -21,6 +22,7 @@ import { PublicOrdersController } from './public-orders.controller';
 @Module({
   imports: [
     AdminAuthModule,
+    RealtimeModule,
     MongooseModule.forFeature([
       { name: Product.name, schema: ProductSchema },
       { name: Bundle.name, schema: BundleSchema },

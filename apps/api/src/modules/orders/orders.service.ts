@@ -29,6 +29,7 @@ import {
 } from '../../schemas/inventory-movement.schema';
 import { AuditLog, AuditLogDocument } from '../../schemas/audit-log.schema';
 import { computeProductTotalStock } from '../catalog/catalog.mapper';
+import { RealtimeService } from '../realtime/realtime.service';
 import {
   computeCodRisk,
   createTrackingToken,
@@ -56,6 +57,7 @@ export class OrdersService {
     @InjectModel(CustomerProfile.name) private readonly customerModel: Model<CustomerProfileDocument>,
     @InjectModel(InventoryMovement.name) private readonly movementModel: Model<InventoryMovementDocument>,
     @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
+    private readonly realtimeService: RealtimeService,
   ) {}
 
   // ==================== CART & QUOTE ====================
@@ -534,6 +536,18 @@ export class OrdersService {
           note: `طلب رقم ${order.orderNumber}`,
         })),
       );
+    }
+
+    // 6. Persist & broadcast real-time new-order notification (non-blocking if socket is down)
+    try {
+      await this.realtimeService.createAdminNotification({
+        type: 'new_order',
+        title: `طلب جديد #${order.orderNumber}`,
+        body: `${order.customer.name} (${order.deliveryAddress.governorate}) — ${order.grandTotal} ج.م`,
+        data: { orderId: order._id.toString(), orderNumber: order.orderNumber },
+      });
+    } catch {
+      // Never fail order creation if notification broadcast fails
     }
 
     return {

@@ -344,3 +344,22 @@ export const createExpenseSchema = z.object({
   utmCampaign: z.string().trim().max(150).optional(),
   note: z.string().trim().max(300).default(''),
 });
+
+// --- Phase 4: Live Chat Validation ---
+
+export const startConversationSchema = z.object({
+  customerName: z.string().trim().min(2, 'يرجى إدخال اسمك').max(80),
+  customerPhone: egyptianPhoneSchema,
+  initialMessage: z.string().trim().min(1, 'يرجى كتابة رسالتك').max(1200),
+  relatedOrderNumber: z.string().trim().max(40).optional(),
+  relatedProductSlug: z.string().trim().max(120).optional(),
+});
+
+export const sendChatMessageSchema = z.object({
+  text: z.string().trim().min(1, 'الرسالة فارغة').max(1200, 'الرسالة طويلة جدًا (الحد الأقصى 1200 حرف)'),
+});
+
+export const updateConversationStatusSchema = z.object({
+  status: z.enum(['open', 'pending', 'closed']).optional(),
+  isBlocked: z.boolean().optional(),
+});

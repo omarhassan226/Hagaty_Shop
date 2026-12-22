@@ -1,0 +1,281 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { usePathname } from 'next/navigation';
+import { io, type Socket } from 'socket.io-client';
+import type { ChatMessageDto, ConversationDto } from '@hagaty/shared-types';
+import { trackEvent } from '../lib/tracker';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+
+export function SupportChatWidget() {
+  const pathname = usePathname();
+  const isEn = pathname?.startsWith('/en');
+
+  const [open, setOpen] = useState(false);
+  const [conversation, setConversation] = useState<ConversationDto | null>(null);
+  const [messages, setMessages] = useState<ChatMessageDto[]>([]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [connected, setConnected] = useState(false);
+
+  const socketRef = useRef<Socket | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  async function fetchCurrent() {
+    try {
+      const res = await fetch(`${API_URL}/conversations/me`, {
+        credentials: 'include',
+      });
+      const json = await res.json();
+      if (json?.success && json.data?.conversation) {
+        setConversation(json.data.conversation);
+        setMessages(json.data.messages ?? []);
+      }
+    } catch {
+      // ignore offline
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
+      fetchCurrent();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !conversation) return;
+    const socket = io(SOCKET_URL, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      setConnected(true);
+      socket.emit('chat:join', { conversationId: conversation.id });
+      // Recover any missed messages after reconnect
+      fetchCurrent();
+    });
+
+    socket.on('disconnect', () => setConnected(false));
+
+    socket.on('chat:message:new', (payload: { message?: ChatMessageDto }) => {
+      if (!payload?.message || payload.message.conversationId !== conversation.id) return;
+      setMessages((prev) =>
+        prev.some((m) => m.id === payload.message!.id)
+          ? prev
+          : [...prev, payload.message!],
+      );
+    });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+      setConnected(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, conversation?.id]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, open]);
+
+  async function handleStart(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSending(true);
+    try {
+      const productSlugMatch = pathname?.match(/\/products\/([^/?]+)/);
+      const res = await fetch(`${API_URL}/conversations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          customerName: name,
+          customerPhone: phone,
+          initialMessage: text,
+          relatedProductSlug: productSlugMatch?.[1],
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error?.message || 'تعذر بدء المحادثة');
+        return;
+      }
+      setConversation(json.data.conversation);
+      setMessages([json.data.message]);
+      setText('');
+      trackEvent('chat_started');
+    } catch {
+      setError('تعذر الاتصال بالخادم، حاول مجددًا');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleSend(e: FormEvent) {
+    e.preventDefault();
+    if (!conversation || !text.trim()) return;
+    setError(null);
+    setSending(true);
+    try {
+      const res = await fetch(`${API_URL}/conversations/${conversation.id}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ text: text.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error?.message || 'تعذر إرسال الرسالة');
+        return;
+      }
+      setMessages((prev) =>
+        prev.some((m) => m.id === json.data.id) ? prev : [...prev, json.data],
+      );
+      setText('');
+    } catch {
+      setError('تعذر إرسال الرسالة');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="fixed bottom-5 end-5 z-50" dir={isEn ? 'ltr' : 'rtl'}>
+      {!open ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="bg-brand-primary hover:bg-brand-dark text-white font-bold px-4 py-3 rounded-full shadow-lg text-sm flex items-center gap-2 transition-transform hover:scale-105"
+        >
+          <span>💬</span>
+          <span>{isEn ? 'Live Support' : 'تحدث معنا'}</span>
+        </button>
+      ) : (
+        <div className="w-[340px] sm:w-[370px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[520px]">
+          <div className="bg-brand-primary text-white px-4 py-3 flex items-center justify-between">
+            <div>
+              <div className="font-bold text-sm">
+                {isEn ? 'HAGATY Support' : 'دعم عملاء حاجاتي'}
+              </div>
+              <div className="text-[11px] text-teal-100">
+                {connected
+                  ? isEn ? 'Connected live' : 'متصل مباشرة'
+                  : isEn ? 'Leave a message anytime (10 AM – 10 PM)' : 'اترك رسالتك وسنرد عليك (10 ص – 10 م)'}
+              </div>
+            </div>
+            <button
+              onClick={() => setOpen(false)}
+              className="text-white/80 hover:text-white font-bold text-lg px-2"
+            >
+              ×
+            </button>
+          </div>
+
+          {!conversation ? (
+            <form onSubmit={handleStart} className="p-4 space-y-3">
+              <p className="text-xs text-slate-600">
+                {isEn
+                  ? 'Start a quick chat with our team — no account needed.'
+                  : 'ابدأ محادثة سريعة مع فريق حاجاتي بخصوص أي منتج أو طلب.'}
+              </p>
+              <input
+                required
+                placeholder={isEn ? 'Your name *' : 'الاسم *'}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+              <input
+                required
+                dir="ltr"
+                placeholder={isEn ? 'Mobile (010...)' : 'رقم الموبايل (010...)'}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+              <textarea
+                required
+                rows={3}
+                placeholder={isEn ? 'How can we help?' : 'كيف يمكننا مساعدتك؟'}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+              {error && <p className="text-xs text-red-600">{error}</p>}
+              <button
+                type="submit"
+                disabled={sending}
+                className="w-full bg-brand-primary hover:bg-brand-dark text-white font-bold py-2.5 rounded-xl text-sm"
+              >
+                {sending
+                  ? isEn ? 'Sending...' : 'جاري الإرسال...'
+                  : isEn ? 'Start Chat' : 'بدء المحادثة'}
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50 min-h-[240px]">
+                {messages.map((m) => {
+                  const isCust = m.senderType === 'customer';
+                  return (
+                    <div
+                      key={m.id}
+                      className={`flex ${isCust ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                          isCust
+                            ? 'bg-brand-primary text-white'
+                            : 'bg-white border border-slate-200 text-slate-800'
+                        }`}
+                      >
+                        <div>{m.text}</div>
+                        <div
+                          className={`text-[10px] mt-1 ${
+                            isCust ? 'text-teal-100' : 'text-slate-400'
+                          }`}
+                        >
+                          {new Date(m.createdAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={bottomRef} />
+              </div>
+
+              <form
+                onSubmit={handleSend}
+                className="p-3 border-t border-slate-200 bg-white flex gap-2"
+              >
+                <input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={isEn ? 'Type a message...' : 'اكتب رسالتك...'}
+                  className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !text.trim()}
+                  className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs"
+                >
+                  {isEn ? 'Send' : 'إرسال'}
+                </button>
+              </form>
+              {error && <p className="px-3 pb-2 text-xs text-red-600">{error}</p>}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

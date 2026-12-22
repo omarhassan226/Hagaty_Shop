@@ -592,3 +592,40 @@ export interface ExpenseDto {
   utmCampaign?: string;
   note: string;
 }
+
+// --- Phase 4: Real-Time Support Chat & Notifications ---
+
+export type ConversationStatus = 'open' | 'pending' | 'closed';
+
+export interface ConversationDto {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  relatedOrderNumber?: string;
+  relatedProductSlug?: string;
+  status: ConversationStatus;
+  isBlocked: boolean;
+  lastMessageAt: string;
+  lastMessagePreview: string;
+  unreadCountCustomer: number;
+  unreadCountAdmin: number;
+}
+
+export interface ChatMessageDto {
+  id: string;
+  conversationId: string;
+  senderType: 'customer' | 'admin' | 'support';
+  text: string;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface AdminNotificationDto {
+  id: string;
+  type: 'new_order' | 'order_status' | 'new_message' | 'low_stock' | 'system';
+  title: string;
+  body: string;
+  data: Record<string, string>;
+  isRead: boolean;
+  createdAt: string;
+}

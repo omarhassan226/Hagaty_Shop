@@ -3,9 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { AuthAdminProfile } from '@hagaty/shared-types';
+import { io } from 'socket.io-client';
+import type { AdminNotificationDto, AuthAdminProfile } from '@hagaty/shared-types';
 import { adminFetch } from '../lib/api';
 import { useAdminLocale } from '../lib/i18n';
+
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
 
 export function AdminShell({
   children,
@@ -17,6 +20,8 @@ export function AdminShell({
   const { locale, toggleLocale, t } = useAdminLocale();
   const [user, setUser] = useState<AuthAdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [liveToast, setLiveToast] = useState<AdminNotificationDto | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -33,6 +38,31 @@ export function AdminShell({
       active = false;
     };
   }, [router]);
+
+  useEffect(() => {
+    if (!user) return;
+    adminFetch<{ items: AdminNotificationDto[]; unreadCount: number }>(
+      '/admin/notifications?limit=20',
+    ).then((res) => {
+      if (res.ok && res.data) setUnreadNotifs(res.data.unreadCount);
+    });
+
+    const socket = io(SOCKET_URL, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
+
+    socket.on('notification:new', (payload: { notification?: AdminNotificationDto }) => {
+      if (!payload?.notification) return;
+      setUnreadNotifs((c) => c + 1);
+      setLiveToast(payload.notification);
+      window.setTimeout(() => setLiveToast(null), 6000);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user]);
 
   async function handleLogout() {
     await adminFetch('/admin/auth/logout', { method: 'POST' });
@@ -53,6 +83,8 @@ export function AdminShell({
     { href: '/finance', label: t.finance },
     { href: '/inventory-intelligence', label: t.inventoryIntel },
     { href: '/orders', label: t.orders },
+    { href: '/inbox', label: t.inbox },
+    { href: '/notifications', label: t.notifications, badge: unreadNotifs },
     { href: '/customers', label: t.customers },
     { href: '/inventory', label: t.inventory },
     { href: '/products', label: t.products },
@@ -82,13 +114,18 @@ export function AdminShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                   active
                     ? 'bg-teal-600 text-white'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.badge && item.badge > 0 ? (
+                  <span className="bg-amber-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">
+                    {item.badge}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -116,7 +153,15 @@ export function AdminShell({
         </div>
       </aside>
 
-      <main className="flex-1 p-5 sm:p-8 overflow-x-auto">{children(user)}</main>
+      <main className="flex-1 p-5 sm:p-8 overflow-x-auto relative">
+        {liveToast && (
+          <div className="fixed top-4 end-4 z-50 bg-slate-900 text-white border border-teal-500 rounded-2xl shadow-xl p-4 max-w-sm">
+            <div className="font-bold text-sm text-teal-300">{liveToast.title}</div>
+            <div className="text-xs text-slate-200 mt-1">{liveToast.body}</div>
+          </div>
+        )}
+        {children(user)}
+      </main>
     </div>
   );
 }

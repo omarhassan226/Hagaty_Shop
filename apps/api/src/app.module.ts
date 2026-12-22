@@ -9,6 +9,7 @@ import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { RealtimeModule } from './modules/realtime/realtime.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     CatalogModule,
     OrdersModule,
     AnalyticsModule,
+    RealtimeModule,
   ],
   providers: [
     {

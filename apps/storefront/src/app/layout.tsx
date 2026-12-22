@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Cairo } from 'next/font/google';
 import { CartProvider } from '../components/CartProvider';
 import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
+import { SupportChatWidget } from '../components/SupportChatWidget';
 import './globals.css';
 
 const cairo = Cairo({
@@ -30,6 +31,7 @@ export default function RootLayout({
         <CartProvider>
           <AnalyticsPageTracker />
           {children}
+          <SupportChatWidget />
         </CartProvider>
       </body>
     </html>
