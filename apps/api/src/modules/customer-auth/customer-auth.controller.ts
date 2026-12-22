@@ -22,6 +22,7 @@ import {
 } from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
 import { getEnv } from '../../config/env';
+import { CHAT_TOKEN_COOKIE } from '../realtime/chat-token.util';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
   CUSTOMER_ACCESS_COOKIE,
@@ -224,6 +225,8 @@ export class CustomerAuthController {
       maxAge: 30 * 24 * 60 * 60 * 1000,
       path: `/${env.API_PREFIX}/auth`,
     });
+    // Clear any stale guest chat cookie on shared device so new account never inherits another person's guest chat
+    res.clearCookie(CHAT_TOKEN_COOKIE, { ...base, path: '/' });
   }
 
   private clearCookies(res: Response) {
@@ -235,5 +238,6 @@ export class CustomerAuthController {
     };
     res.clearCookie(CUSTOMER_ACCESS_COOKIE, { ...base, path: '/' });
     res.clearCookie(CUSTOMER_REFRESH_COOKIE, { ...base, path: `/${env.API_PREFIX}/auth` });
+    res.clearCookie(CHAT_TOKEN_COOKIE, { ...base, path: '/' });
   }
 }

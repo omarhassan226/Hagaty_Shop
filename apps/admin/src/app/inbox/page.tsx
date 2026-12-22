@@ -144,7 +144,11 @@ export default function AdminInboxPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-[540px]">
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-y-auto divide-y divide-slate-100">
+            <div
+              className={`bg-white rounded-2xl border border-slate-200 overflow-y-auto divide-y divide-slate-100 ${
+                selected ? 'hidden lg:block' : 'block'
+              }`}
+            >
               {conversations.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-400">
                   {locale === 'ar' ? 'لا توجد محادثات حاليًا' : 'No conversations yet'}
@@ -175,7 +179,11 @@ export default function AdminInboxPage() {
               )}
             </div>
 
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 flex flex-col">
+            <div
+              className={`lg:col-span-2 bg-white rounded-2xl border border-slate-200 flex flex-col ${
+                selected ? 'flex' : 'hidden lg:flex'
+              }`}
+            >
               {!selected ? (
                 <div className="flex-1 flex items-center justify-center text-sm text-slate-400">
                   {locale === 'ar' ? 'اختر محادثة لعرض الرسائل والرد' : 'Select a conversation'}
@@ -183,11 +191,20 @@ export default function AdminInboxPage() {
               ) : (
                 <>
                   <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="font-bold text-slate-900">{selected.customerName}</div>
-                      <div className="text-xs text-slate-500 font-mono">
-                        {selected.customerPhone}
-                        {selected.relatedProductSlug ? ` • Product: ${selected.relatedProductSlug}` : ''}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(null)}
+                        className="lg:hidden text-xs bg-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-slate-700"
+                      >
+                        {locale === 'ar' ? '→ المحادثات' : '← Chats'}
+                      </button>
+                      <div>
+                        <div className="font-bold text-slate-900">{selected.customerName}</div>
+                        <div className="text-xs text-slate-500 font-mono">
+                          {selected.customerPhone}
+                          {selected.relatedProductSlug ? ` • Product: ${selected.relatedProductSlug}` : ''}
+                        </div>
                       </div>
                     </div>
                     <div className="flex gap-2 text-xs">

@@ -190,8 +190,28 @@ export function GlobalImageLightbox() {
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onTouchStart={(e) => {
+          if (scale <= 1 || e.touches.length !== 1) return;
+          const touch = e.touches[0]!;
+          setDragging(true);
+          dragStartRef.current = {
+            x: touch.clientX,
+            y: touch.clientY,
+            origX: offset.x,
+            origY: offset.y,
+          };
+        }}
+        onTouchMove={(e) => {
+          if (!dragging || scale <= 1 || e.touches.length !== 1) return;
+          const touch = e.touches[0]!;
+          setOffset({
+            x: dragStartRef.current.origX + (touch.clientX - dragStartRef.current.x),
+            y: dragStartRef.current.origY + (touch.clientY - dragStartRef.current.y),
+          });
+        }}
+        onTouchEnd={() => setDragging(false)}
         onDoubleClick={handleDoubleClick}
-        className={`relative max-w-[92vw] max-h-[82vh] overflow-hidden rounded-2xl flex items-center justify-center ${
+        className={`relative max-w-[94vw] max-h-[80vh] overflow-hidden rounded-2xl flex items-center justify-center touch-none ${
           scale > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
         }`}
       >

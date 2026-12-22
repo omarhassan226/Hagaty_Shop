@@ -35,7 +35,7 @@ export function StoreHeader({
         <form
           action={`/${locale}/search`}
           method="GET"
-          className="flex-1 max-w-md flex items-center gap-2"
+          className="order-3 w-full md:order-none md:flex-1 md:max-w-md flex items-center gap-2"
         >
           <input
             type="search"

@@ -109,7 +109,8 @@ export class RealtimeGateway implements OnGatewayConnection {
 
     const chatToken = cookies[CHAT_TOKEN_COOKIE];
     const verifiedChat = verifyChatToken(chatToken, env.CHAT_TOKEN_SECRET);
-    if (verifiedChat) {
+    // Only attach guest chat cookie when NOT logged in as a customer (prevents cross-account leak on shared devices)
+    if (verifiedChat && authData.kind !== 'customer') {
       authData.conversationId = verifiedChat.conversationId;
       authData.guestSessionId = verifiedChat.guestSessionId;
       await client.join(`conversation:${verifiedChat.conversationId}`);

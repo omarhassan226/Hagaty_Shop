@@ -180,6 +180,7 @@ export class RealtimeService {
   // ==================== CUSTOMER CHAT ====================
 
   async startConversation(input: {
+    customerId?: string;
     customerName: string;
     customerPhone: string;
     initialMessage: string;
@@ -190,6 +191,7 @@ export class RealtimeService {
     const now = new Date();
 
     const conv = await this.convModel.create({
+      customerId: input.customerId ? new Types.ObjectId(input.customerId) : undefined,
       guestSessionId,
       customerName: input.customerName,
       customerPhone: input.customerPhone,
@@ -231,9 +233,46 @@ export class RealtimeService {
     return { conversation: convDto, message: msgDto, chatToken };
   }
 
-  async getCustomerConversation(conversationId: string, guestSessionId: string) {
+  async getAuthenticatedCustomerConversation(customerId: string, customerPhone: string) {
     const conv = await this.convModel
-      .findOne({ _id: conversationId, guestSessionId })
+      .findOne({
+        $or: [
+          { customerId: new Types.ObjectId(customerId) },
+          { customerPhone },
+        ],
+      })
+      .sort({ lastMessageAt: -1 })
+      .exec();
+    if (!conv) {
+      return { conversation: null, messages: [] };
+    }
+    const messages = await this.msgModel
+      .find({ conversationId: conv._id })
+      .sort({ createdAt: 1 })
+      .limit(100)
+      .exec();
+    return {
+      conversation: this.toConversationDto(conv),
+      messages: messages.map((m) => this.toMessageDto(m)),
+    };
+  }
+
+  async getCustomerConversation(
+    conversationId: string,
+    auth: { guestSessionId?: string; customerId?: string; customerPhone?: string },
+  ) {
+    const ownerOr: Record<string, unknown>[] = [];
+    if (auth.customerId) ownerOr.push({ customerId: new Types.ObjectId(auth.customerId) });
+    if (auth.customerPhone) ownerOr.push({ customerPhone: auth.customerPhone });
+    if (!auth.customerId && auth.guestSessionId) {
+      ownerOr.push({ guestSessionId: auth.guestSessionId });
+    }
+    if (ownerOr.length === 0) {
+      throw new AppException('FORBIDDEN', 'غير مصرح بالوصول لهذه المحادثة', HttpStatus.FORBIDDEN);
+    }
+
+    const conv = await this.convModel
+      .findOne({ _id: conversationId, $or: ownerOr })
       .exec();
     if (!conv) {
       throw new AppException('NOT_FOUND', 'المحادثة غير موجودة', HttpStatus.NOT_FOUND);
@@ -251,12 +290,19 @@ export class RealtimeService {
 
   async sendCustomerMessage(
     conversationId: string,
-    guestSessionId: string,
+    auth: { guestSessionId?: string; customerId?: string; customerPhone?: string },
     text: string,
   ) {
-    const conv = await this.convModel
-      .findOne({ _id: conversationId, guestSessionId })
-      .exec();
+    const ownerOr: Record<string, unknown>[] = [];
+    if (auth.customerId) ownerOr.push({ customerId: new Types.ObjectId(auth.customerId) });
+    if (auth.customerPhone) ownerOr.push({ customerPhone: auth.customerPhone });
+    if (!auth.customerId && auth.guestSessionId) {
+      ownerOr.push({ guestSessionId: auth.guestSessionId });
+    }
+    const conv =
+      ownerOr.length > 0
+        ? await this.convModel.findOne({ _id: conversationId, $or: ownerOr }).exec()
+        : null;
     if (!conv) {
       throw new AppException('FORBIDDEN', 'غير مصرح بالوصول لهذه المحادثة', HttpStatus.FORBIDDEN);
     }
@@ -285,11 +331,22 @@ export class RealtimeService {
     return msgDto;
   }
 
-  async markCustomerRead(conversationId: string, guestSessionId: string) {
-    await this.convModel.updateOne(
-      { _id: conversationId, guestSessionId },
-      { $set: { unreadCountCustomer: 0 } },
-    );
+  async markCustomerRead(
+    conversationId: string,
+    auth: { guestSessionId?: string; customerId?: string; customerPhone?: string },
+  ) {
+    const ownerOr: Record<string, unknown>[] = [];
+    if (auth.customerId) ownerOr.push({ customerId: new Types.ObjectId(auth.customerId) });
+    if (auth.customerPhone) ownerOr.push({ customerPhone: auth.customerPhone });
+    if (!auth.customerId && auth.guestSessionId) {
+      ownerOr.push({ guestSessionId: auth.guestSessionId });
+    }
+    if (ownerOr.length > 0) {
+      await this.convModel.updateOne(
+        { _id: conversationId, $or: ownerOr },
+        { $set: { unreadCountCustomer: 0 } },
+      );
+    }
     return { ok: true };
   }
 

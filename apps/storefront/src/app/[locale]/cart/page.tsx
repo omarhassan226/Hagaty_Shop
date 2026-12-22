@@ -105,7 +105,7 @@ export default function CartPage() {
                 return (
                   <div
                     key={item.key}
-                    className="bg-surface border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-4"
+                    className="bg-surface border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3.5">
                       {(serverLine?.imageUrl || item.imageUrl) ? (

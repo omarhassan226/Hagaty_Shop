@@ -27,12 +27,21 @@ export function SupportChatWidget() {
   }, [openChatTick]);
 
   useEffect(() => {
+    // Reset in-memory chat whenever customer logs in, registers, or logs out
+    setConversation(null);
+    setMessages([]);
     if (user) {
-      if (!name) setName(user.name);
-      if (!phone) setPhone(user.phone);
+      setName(user.name);
+      setPhone(user.phone);
+    } else {
+      setName('');
+      setPhone('');
+    }
+    if (open) {
+      fetchCurrent();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user?.id]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -162,7 +171,14 @@ export function SupportChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 end-5 z-50" dir={isEn ? 'ltr' : 'rtl'}>
+    <div
+      className={`fixed z-50 ${
+        open
+          ? 'bottom-3 inset-x-3 sm:inset-x-auto sm:end-5 sm:bottom-5'
+          : 'bottom-4 end-4 sm:bottom-5 sm:end-5'
+      }`}
+      dir={isEn ? 'ltr' : 'rtl'}
+    >
       {!open ? (
         <button
           onClick={() => setOpen(true)}
@@ -172,7 +188,7 @@ export function SupportChatWidget() {
           <span>{isEn ? 'Live Support' : 'تحدث معنا'}</span>
         </button>
       ) : (
-        <div className="w-[340px] sm:w-[370px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[520px]">
+        <div className="w-full sm:w-[370px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78dvh] sm:max-h-[520px]">
           <div className="bg-brand-primary text-white px-4 py-3 flex items-center justify-between">
             <div>
               <div className="font-bold text-sm">
