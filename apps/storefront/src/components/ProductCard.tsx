@@ -4,6 +4,7 @@ import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/share
 import { getStoreText } from '../lib/i18n';
 import { QuickZoomButton } from './QuickZoomButton';
 import { WishlistCardButton } from './CompetitiveFeatures';
+import { ProductCardDiscoveryButtons } from './ProductDiscoveryProvider';
 
 export function ProductCard({
   product,
@@ -44,6 +45,7 @@ export function ProductCard({
                 inStock: product.inStock,
               }}
             />
+            <ProductCardDiscoveryButtons product={product} locale={locale} />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">

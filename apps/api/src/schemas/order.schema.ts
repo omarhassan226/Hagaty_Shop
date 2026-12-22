@@ -163,10 +163,25 @@ export class Order {
   subtotal: number;
 
   @Prop({ type: Number, required: true, min: 0, default: 0 })
+  bundleDiscount: number;
+
+  @Prop({ type: Number, required: true, min: 0, default: 0 })
   discountTotal: number;
 
   @Prop({ type: String })
   couponCode?: string;
+
+  @Prop({ type: Boolean, default: false })
+  giftWrap: boolean;
+
+  @Prop({ type: String, trim: true })
+  giftRecipientName?: string;
+
+  @Prop({ type: String, trim: true })
+  giftCardMessage?: string;
+
+  @Prop({ type: String, enum: ['rose_gold', 'emerald', 'midnight'] })
+  giftCardTheme?: 'rose_gold' | 'emerald' | 'midnight';
 
   @Prop({ type: Number, required: true, min: 0 })
   shippingFee: number;

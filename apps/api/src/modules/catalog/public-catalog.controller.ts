@@ -1,4 +1,7 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { createStockAlertSchema } from '@hagaty/validation';
+import { AppException } from '../../common/filters/http-exception.filter';
 import { CatalogService } from './catalog.service';
 
 @Controller()
@@ -79,5 +82,21 @@ export class PublicCatalogController {
   @Get('sitemap-data')
   getSitemapData() {
     return this.catalogService.getSitemapData();
+  }
+
+  @Post('stock-alerts')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  createStockAlert(@Body() body: unknown) {
+    const parsed = createStockAlertSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'يرجى إدخال رقم موبايل مصري صحيح',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.catalogService.createStockAlert(parsed.data);
   }
 }

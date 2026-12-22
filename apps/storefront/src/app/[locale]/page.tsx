@@ -9,6 +9,7 @@ import {
   Sparkles,
   Star,
   Truck,
+  Wand2,
 } from 'lucide-react';
 import { pickLocalized, type Locale } from '@hagaty/shared-types';
 import {
@@ -106,6 +107,57 @@ export default async function StoreHomePage({
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Interactive Experiences Showcase */}
+        <section className="hagaty-container pt-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Link
+              href={`/${locale}/build-bundle`}
+              className="group rounded-3xl bg-gradient-to-br from-brand-dark via-brand-primary to-teal-700 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200">
+                  <Sparkles className="w-3 h-3" />
+                  <span>{locale === 'ar' ? 'خصم تلقائي حتى 15%' : 'Auto Discount up to 15%'}</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-bold">
+                  {locale === 'ar' ? 'صمّم بوكس هديتك بنفسك' : 'Build Your Own Gift Box'}
+                </h2>
+                <p className="text-xs text-teal-50/90 leading-relaxed">
+                  {locale === 'ar'
+                    ? 'اختر 3 منتجات فأكثر + كارت إهداء فاخر برسالتك الخاصة.'
+                    : 'Mix 3+ items + a luxury printed gift card with your message.'}
+                </p>
+              </div>
+              <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <Gift className="w-6 h-6 text-amber-300" />
+              </span>
+            </Link>
+
+            <Link
+              href={`/${locale}/finder`}
+              className="group rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-400/20 px-2.5 py-0.5 rounded-full text-amber-300">
+                  <Wand2 className="w-3 h-3" />
+                  <span>{locale === 'ar' ? 'في 3 خطوات سريعة' : '3 Quick Taps'}</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-bold">
+                  {locale === 'ar' ? 'مساعد حاجاتي الذكي' : 'HAGATY Smart Finder'}
+                </h2>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {locale === 'ar'
+                    ? 'محتار تختار إيه؟ حدد ميزانيتك ولمين الهدية ونرشحلك الأنسب فورًا.'
+                    : 'Not sure what to pick? Tell us your budget & vibe for instant matches.'}
+                </p>
+              </div>
+              <span className="w-12 h-12 rounded-2xl bg-amber-400/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <Wand2 className="w-6 h-6 text-amber-300" />
+              </span>
+            </Link>
           </div>
         </section>
 

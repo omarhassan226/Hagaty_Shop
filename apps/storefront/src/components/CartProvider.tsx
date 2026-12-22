@@ -1,7 +1,14 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { CartItemInput } from '@hagaty/shared-types';
+import type { CartItemInput, GiftCardTheme } from '@hagaty/shared-types';
+
+export interface GiftCardDraft {
+  giftWrap: boolean;
+  giftRecipientName: string;
+  giftCardMessage: string;
+  giftCardTheme: GiftCardTheme;
+}
 
 export interface StoredCartItem extends CartItemInput {
   key: string;
@@ -30,7 +37,16 @@ interface CartContextValue {
   removeItem: (key: string) => void;
   clearCart: () => void;
   attribution: UtmAttribution;
+  giftCard: GiftCardDraft;
+  setGiftCard: (next: GiftCardDraft) => void;
 }
+
+const DEFAULT_GIFT_CARD: GiftCardDraft = {
+  giftWrap: false,
+  giftRecipientName: '',
+  giftCardMessage: '',
+  giftCardTheme: 'rose_gold',
+};
 
 const CartContext = createContext<CartContextValue>({
   items: [],
@@ -40,10 +56,13 @@ const CartContext = createContext<CartContextValue>({
   removeItem: () => {},
   clearCart: () => {},
   attribution: {},
+  giftCard: DEFAULT_GIFT_CARD,
+  setGiftCard: () => {},
 });
 
 const CART_KEY = 'hagaty_cart_v1';
 const UTM_KEY = 'hagaty_utm_v1';
+const GIFT_KEY = 'hagaty_gift_card_v1';
 
 export function buildCartKey(item: {
   itemType: 'product' | 'bundle';
@@ -58,6 +77,7 @@ export function buildCartKey(item: {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<StoredCartItem[]>([]);
   const [attribution, setAttribution] = useState<UtmAttribution>({});
+  const [giftCard, setGiftCardState] = useState<GiftCardDraft>(DEFAULT_GIFT_CARD);
 
   useEffect(() => {
     try {
@@ -65,6 +85,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) setItems(parsed);
+      }
+      const rawGift = window.localStorage.getItem(GIFT_KEY);
+      if (rawGift) {
+        const parsedGift = JSON.parse(rawGift);
+        if (parsedGift && typeof parsedGift === 'object') {
+          setGiftCardState({ ...DEFAULT_GIFT_CARD, ...parsedGift });
+        }
       }
     } catch {
       // ignore corrupted storage
@@ -136,15 +163,35 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     persist(items.filter((i) => i.key !== key));
   }
 
+  function setGiftCard(next: GiftCardDraft) {
+    setGiftCardState(next);
+    try {
+      window.localStorage.setItem(GIFT_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+
   function clearCart() {
     persist([]);
+    setGiftCard(DEFAULT_GIFT_CARD);
   }
 
   const totalCount = items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <CartContext.Provider
-      value={{ items, totalCount, addItem, updateQuantity, removeItem, clearCart, attribution }}
+      value={{
+        items,
+        totalCount,
+        addItem,
+        updateQuantity,
+        removeItem,
+        clearCart,
+        attribution,
+        giftCard,
+        setGiftCard,
+      }}
     >
       {children}
     </CartContext.Provider>

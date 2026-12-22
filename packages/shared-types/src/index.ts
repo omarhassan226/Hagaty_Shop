@@ -349,9 +349,13 @@ export interface ValidatedCartLineDto {
   isAvailable: boolean;
 }
 
+export type GiftCardTheme = 'rose_gold' | 'emerald' | 'midnight';
+
 export interface CheckoutQuoteDto {
   items: ValidatedCartLineDto[];
   subtotal: number;
+  bundleDiscount: number;
+  bundleDiscountTierPct: number;
   discountTotal: number;
   appliedCouponCode?: string;
   couponError?: string;
@@ -438,12 +442,17 @@ export interface AdminOrderDto {
     lineCostTotal: number;
   }>;
   subtotal: number;
+  bundleDiscount?: number;
   discountTotal: number;
   shippingFee: number;
   actualCourierCost: number;
   packagingCost: number;
   grandTotal: number;
   totalCogs: number;
+  giftWrap?: boolean;
+  giftRecipientName?: string;
+  giftCardMessage?: string;
+  giftCardTheme?: GiftCardTheme;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
@@ -684,4 +693,16 @@ export interface CustomerNotificationDto {
   data: Record<string, string>;
   isRead: boolean;
   createdAt: string;
+}
+
+export interface StockAlertSummaryItemDto {
+  productId: string;
+  sku: string;
+  nameAr: string;
+  nameEn?: string;
+  slug: string;
+  imageUrl?: string;
+  currentStock: number;
+  waitingCount: number;
+  latestRequestedAt: string;
 }

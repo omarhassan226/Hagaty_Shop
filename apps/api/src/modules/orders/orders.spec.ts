@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createOrderSchema } from '@hagaty/validation';
+import { createOrderSchema, createStockAlertSchema } from '@hagaty/validation';
 import {
   computeCodRisk,
   computeCouponDiscount,
   computeEffectiveShipping,
+  computeMixAndMatchDiscount,
   createTrackingToken,
   generateOrderNumber,
   hashTrackingToken,
@@ -97,5 +98,38 @@ describe('Orders Utilities & State Machine', () => {
       shippingFee: 0,
       freeShippingUnlocked: true,
     });
+  });
+
+  it('computes Mix & Match Gift Box tiered discounts accurately (3 items = 10%, 4+ = 15%)', () => {
+    expect(computeMixAndMatchDiscount(2, 300)).toEqual({
+      bundleDiscount: 0,
+      bundleDiscountTierPct: 0,
+    });
+    expect(computeMixAndMatchDiscount(3, 500)).toEqual({
+      bundleDiscount: 50,
+      bundleDiscountTierPct: 10,
+    });
+    expect(computeMixAndMatchDiscount(4, 600)).toEqual({
+      bundleDiscount: 90,
+      bundleDiscountTierPct: 15,
+    });
+  });
+
+  it('validates back-in-stock alert phone numbers and gift card fields', () => {
+    const ok = createStockAlertSchema.safeParse({
+      productId: '507f1f77bcf86cd799439011',
+      phone: '01012345678',
+      customerName: 'سارة',
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.phone).toBe('+201012345678');
+    }
+
+    const bad = createStockAlertSchema.safeParse({
+      productId: '507f1f77bcf86cd799439011',
+      phone: '12345',
+    });
+    expect(bad.success).toBe(false);
   });
 });

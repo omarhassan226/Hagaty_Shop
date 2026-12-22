@@ -1,16 +1,18 @@
 import Link from 'next/link';
 import {
+  Gift,
   MapPin,
-  Search,
   ShieldCheck,
   Sparkles,
   Tag,
   Truck,
+  Wand2,
 } from 'lucide-react';
 import type { Locale, PublicCategoryDto } from '@hagaty/shared-types';
 import { pickLocalized } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
 import { CartBadgeLink } from './CartBadgeLink';
+import { LiveSearchBar } from './LiveSearchBar';
 
 export function StoreHeader({
   locale,
@@ -56,48 +58,43 @@ export function StoreHeader({
           </span>
         </Link>
 
-        <form
-          action={`/${locale}/search`}
-          method="GET"
-          className="order-3 w-full md:order-none md:flex-1 md:max-w-md flex items-center gap-2"
-        >
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-            <input
-              type="search"
-              name="q"
-              placeholder={t.searchPlaceholder}
-              className="w-full rounded-full border border-line bg-surface-muted ps-10 pe-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/40 focus:bg-surface transition-all"
-            />
-          </div>
-          <button
-            type="submit"
-            className="bg-brand-primary hover:bg-brand-dark text-white px-4 py-2 rounded-full text-sm font-semibold shrink-0 inline-flex items-center gap-1.5 shadow-sm transition-colors"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t.searchBtn}</span>
-          </button>
-        </form>
+        <LiveSearchBar
+          locale={locale}
+          placeholder={t.searchPlaceholder}
+          searchLabel={t.searchBtn}
+        />
 
         <CartBadgeLink locale={locale} switchHref={`/${otherLocale}${currentPath}`} />
       </div>
 
-      {categories.length > 0 && (
-        <nav className="border-t border-slate-100 bg-surface overflow-x-auto">
-          <div className="hagaty-container flex items-center gap-5 h-11 text-sm whitespace-nowrap">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/${locale}/category/${cat.slug}`}
-                className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
-              >
-                <Tag className="w-3.5 h-3.5 text-brand-primary/70" />
-                <span>{pickLocalized(cat.name, locale)}</span>
-              </Link>
-            ))}
-          </div>
-        </nav>
-      )}
+      <nav className="border-t border-slate-100 bg-surface overflow-x-auto">
+        <div className="hagaty-container flex items-center gap-5 h-11 text-sm whitespace-nowrap">
+          <Link
+            href={`/${locale}/build-bundle`}
+            className="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold transition-colors"
+          >
+            <Gift className="w-3.5 h-3.5" />
+            <span>{locale === 'ar' ? 'صمّم بوكس هديتك (خصم 15%)' : 'Build Gift Box (15% OFF)'}</span>
+          </Link>
+          <Link
+            href={`/${locale}/finder`}
+            className="inline-flex items-center gap-1.5 text-brand-dark bg-brand-soft hover:bg-teal-100 border border-teal-200 px-3 py-1 rounded-full text-xs font-bold transition-colors"
+          >
+            <Wand2 className="w-3.5 h-3.5" />
+            <span>{locale === 'ar' ? 'مساعد الاختيار الذكي' : 'Smart Finder'}</span>
+          </Link>
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/${locale}/category/${cat.slug}`}
+              className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
+            >
+              <Tag className="w-3.5 h-3.5 text-brand-primary/70" />
+              <span>{pickLocalized(cat.name, locale)}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </header>
   );
 }

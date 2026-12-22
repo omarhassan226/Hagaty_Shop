@@ -35,6 +35,7 @@ import {
   computeCodRisk,
   computeCouponDiscount,
   computeEffectiveShipping,
+  computeMixAndMatchDiscount,
   createTrackingToken,
   generateOrderNumber,
   hashTrackingToken,
@@ -188,7 +189,13 @@ export class OrdersService {
     const zone = await this.getDeliveryZoneOrThrow(governorate);
     const freeThreshold = settings?.freeShippingThresholdEgp ?? 450;
 
-    let discountTotal = 0;
+    const totalUnits = validated.items.reduce((sum, i) => sum + i.quantity, 0);
+    const { bundleDiscount, bundleDiscountTierPct } = computeMixAndMatchDiscount(
+      totalUnits,
+      validated.subtotal,
+    );
+
+    let couponDiscount = 0;
     let appliedCouponCode: string | undefined;
     let couponError: string | undefined;
 
@@ -196,12 +203,16 @@ export class OrdersService {
       const coupon = await this.couponModel
         .findOne({ code: couponCode.trim().toUpperCase() })
         .exec();
-      const evaluated = computeCouponDiscount(validated.subtotal, coupon);
-      discountTotal = evaluated.discountTotal;
+      const evaluated = computeCouponDiscount(
+        Math.max(0, validated.subtotal - bundleDiscount),
+        coupon,
+      );
+      couponDiscount = evaluated.discountTotal;
       appliedCouponCode = evaluated.appliedCode;
       couponError = evaluated.error;
     }
 
+    const discountTotal = Math.min(validated.subtotal, bundleDiscount + couponDiscount);
     const subtotalAfterDiscount = Math.max(0, validated.subtotal - discountTotal);
     const { shippingFee, freeShippingUnlocked } = computeEffectiveShipping(
       subtotalAfterDiscount,
@@ -213,6 +224,8 @@ export class OrdersService {
     return {
       items: validated.items,
       subtotal: validated.subtotal,
+      bundleDiscount,
+      bundleDiscountTierPct,
       discountTotal,
       appliedCouponCode,
       couponError,
@@ -244,6 +257,11 @@ export class OrdersService {
       customerNotes?: string;
       customerAttachmentUrl?: string;
       couponCode?: string;
+      isGiftBox?: boolean;
+      giftWrap?: boolean;
+      giftRecipientName?: string;
+      giftCardMessage?: string;
+      giftCardTheme?: 'rose_gold' | 'emerald' | 'midnight';
       visitorSessionId?: string;
       attribution?: Record<string, string | undefined>;
     },
@@ -513,15 +531,21 @@ export class OrdersService {
     const trackingToken = createTrackingToken(orderNumber, env.ORDER_TRACKING_HMAC_SECRET);
     const trackingTokenHash = hashTrackingToken(trackingToken);
 
-    let discountTotal = 0;
+    const totalUnits = lineItems.reduce((sum, i) => sum + i.quantity, 0);
+    const { bundleDiscount } = computeMixAndMatchDiscount(totalUnits, subtotal);
+
+    let couponDiscount = 0;
     let appliedCouponCode: string | undefined;
     if (input.couponCode && input.couponCode.trim().length > 0) {
       const coupon = await this.couponModel
         .findOne({ code: input.couponCode.trim().toUpperCase() })
         .exec();
-      const evaluated = computeCouponDiscount(subtotal, coupon);
+      const evaluated = computeCouponDiscount(
+        Math.max(0, subtotal - bundleDiscount),
+        coupon,
+      );
       if (evaluated.appliedCode) {
-        discountTotal = evaluated.discountTotal;
+        couponDiscount = evaluated.discountTotal;
         appliedCouponCode = evaluated.appliedCode;
         await this.couponModel.updateOne(
           { code: appliedCouponCode },
@@ -530,6 +554,7 @@ export class OrdersService {
       }
     }
 
+    const discountTotal = Math.min(subtotal, bundleDiscount + couponDiscount);
     const freeThreshold = settings?.freeShippingThresholdEgp ?? 450;
     const subtotalAfterDiscount = Math.max(0, subtotal - discountTotal);
     const { shippingFee } = computeEffectiveShipping(
@@ -552,8 +577,13 @@ export class OrdersService {
       deliveryAddress: input.deliveryAddress,
       items: lineItems,
       subtotal,
+      bundleDiscount,
       discountTotal,
       couponCode: appliedCouponCode,
+      giftWrap: Boolean(input.giftWrap || input.giftCardMessage),
+      giftRecipientName: input.giftRecipientName?.trim() || undefined,
+      giftCardMessage: input.giftCardMessage?.trim() || undefined,
+      giftCardTheme: input.giftCardTheme || (input.giftCardMessage ? 'rose_gold' : undefined),
       shippingFee,
       actualCourierCost,
       packagingCost,
@@ -1226,12 +1256,17 @@ export class OrdersService {
         lineCostTotal: i.lineCostTotal,
       })),
       subtotal: doc.subtotal,
+      bundleDiscount: doc.bundleDiscount ?? 0,
       discountTotal: doc.discountTotal,
       shippingFee: doc.shippingFee,
       actualCourierCost: doc.actualCourierCost,
       packagingCost: doc.packagingCost,
       grandTotal: doc.grandTotal,
       totalCogs: doc.totalCogs,
+      giftWrap: doc.giftWrap ?? false,
+      giftRecipientName: doc.giftRecipientName,
+      giftCardMessage: doc.giftCardMessage,
+      giftCardTheme: doc.giftCardTheme,
       paymentMethod: doc.paymentMethod,
       paymentStatus: doc.paymentStatus,
       orderStatus: doc.orderStatus,

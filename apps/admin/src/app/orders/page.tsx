@@ -178,17 +178,61 @@ export default function AdminOrdersPage() {
 
             {selected && (
               <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit">
-                <div className="border-b border-slate-100 pb-3">
-                  <div className="font-mono text-sm font-bold text-teal-800">
-                    {selected.orderNumber}
+                <div className="border-b border-slate-100 pb-3 flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-sm font-bold text-teal-800">
+                      {selected.orderNumber}
+                    </div>
+                    <div className="font-bold text-slate-900 mt-1">{selected.customer.name}</div>
+                    <div className="text-xs font-mono text-slate-600">{selected.customer.phone}</div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      {selected.deliveryAddress.governorate}، {selected.deliveryAddress.area} —{' '}
+                      {selected.deliveryAddress.street}
+                    </div>
                   </div>
-                  <div className="font-bold text-slate-900 mt-1">{selected.customer.name}</div>
-                  <div className="text-xs font-mono text-slate-600">{selected.customer.phone}</div>
-                  <div className="text-xs text-slate-600 mt-1">
-                    {selected.deliveryAddress.governorate}، {selected.deliveryAddress.area} —{' '}
-                    {selected.deliveryAddress.street}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const win = window.open('', '_blank', 'width=760,height=900');
+                      if (!win) return;
+                      const itemsRows = selected.items
+                        .map(
+                          (it) =>
+                            `<tr><td style="padding:8px;border-bottom:1px solid #e2e8f0">${it.nameSnapshotAr}${it.variantLabelSnapshot ? ` (${it.variantLabelSnapshot})` : ''}</td><td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center">${it.quantity}</td><td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:left">${it.lineTotal} EGP</td></tr>`,
+                        )
+                        .join('');
+                      const giftBlock =
+                        selected.giftWrap || selected.giftCardMessage
+                          ? `<div style="margin-top:24px;border:2px dashed #d97706;border-radius:16px;padding:20px;background:#fffbeb;text-align:center"><div style="font-size:11px;letter-spacing:2px;color:#b45309;font-weight:700">HAGATY GIFT CARD ✨</div><div style="font-size:16px;font-weight:700;margin-top:8px">${selected.giftRecipientName ? `إلى: ${selected.giftRecipientName}` : 'إلى أغلى الناس'}</div><p style="font-size:14px;margin-top:8px;color:#334155">${selected.giftCardMessage || 'هدية مختارة بعناية من حاجاتي'}</p></div>`
+                          : '';
+                      win.document.write(
+                        `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><title>${selected.orderNumber}</title><style>body{font-family:system-ui,sans-serif;padding:28px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}</style></head><body><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f766e;padding-bottom:12px"><div><h1 style="margin:0;color:#0f766e;font-size:22px">حاجاتي HAGATY</h1><div style="font-size:12px;color:#64748b">فاتورة طلب — الدفع عند الاستلام (COD)</div></div><div style="font-family:monospace;font-weight:700;font-size:15px">${selected.orderNumber}</div></div><div style="margin-top:16px;font-size:13px;line-height:1.8"><b>العميل:</b> ${selected.customer.name} (${selected.customer.phone})<br/><b>العنوان:</b> ${selected.deliveryAddress.governorate} - ${selected.deliveryAddress.area} - ${selected.deliveryAddress.street}</div><table><thead><tr style="background:#f8fafc"><th style="padding:8px;text-align:right">المنتج</th><th style="padding:8px">الكمية</th><th style="padding:8px;text-align:left">الإجمالي</th></tr></thead><tbody>${itemsRows}</tbody></table><div style="margin-top:16px;font-size:14px;text-align:left"><div>المنتجات: ${selected.subtotal} EGP</div>${selected.discountTotal > 0 ? `<div style="color:#047857">الخصم: -${selected.discountTotal} EGP</div>` : ''}<div>الشحن: ${selected.shippingFee} EGP</div><div style="font-size:18px;font-weight:700;color:#0f766e;margin-top:6px">المطلوب عند الاستلام: ${selected.grandTotal} EGP</div></div>${giftBlock}<script>window.onload=function(){window.print();}</script></body></html>`,
+                      );
+                      win.document.close();
+                    }}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0"
+                  >
+                    {locale === 'ar' ? '🖨️ طباعة الفاتورة / الكارت' : '🖨️ Print Slip / Card'}
+                  </button>
                 </div>
+
+                {(selected.giftWrap || selected.giftCardMessage) && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+                    <div className="font-bold text-amber-900">
+                      🎁 {locale === 'ar' ? 'طلب تغليف هدية + كارت إهداء' : 'Gift Wrap & Card Requested'}
+                    </div>
+                    {selected.giftRecipientName && (
+                      <div className="text-amber-800">
+                        {locale === 'ar' ? 'المُهدى إليه:' : 'To:'} <b>{selected.giftRecipientName}</b>
+                      </div>
+                    )}
+                    {selected.giftCardMessage && (
+                      <div className="text-slate-700 bg-white/80 rounded-lg p-2 border border-amber-100">
+                        “{selected.giftCardMessage}”
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-2 text-xs">
                   {selected.items.map((it, idx) => (

@@ -8,6 +8,8 @@ import { Bundle, BundleDocument } from '../../schemas/bundle.schema';
 import { ContentPage, ContentPageDocument } from '../../schemas/content-page.schema';
 import { SlugRedirect, SlugRedirectDocument } from '../../schemas/slug-redirect.schema';
 import { StoreSettings, StoreSettingsDocument } from '../../schemas/store-settings.schema';
+import { StockAlert, StockAlertDocument } from '../../schemas/stock-alert.schema';
+import type { StockAlertSummaryItemDto } from '@hagaty/shared-types';
 import {
   toAdminProduct,
   toContentPage,
@@ -41,6 +43,7 @@ export class CatalogService {
     @InjectModel(ContentPage.name) private readonly contentPageModel: Model<ContentPageDocument>,
     @InjectModel(SlugRedirect.name) private readonly redirectModel: Model<SlugRedirectDocument>,
     @InjectModel(StoreSettings.name) private readonly settingsModel: Model<StoreSettingsDocument>,
+    @InjectModel(StockAlert.name) private readonly stockAlertModel: Model<StockAlertDocument>,
   ) {}
 
   // ==================== PUBLIC STOREFRONT ====================
@@ -509,5 +512,95 @@ export class CatalogService {
       )
       .exec();
     return doc;
+  }
+
+  // ==================== BACK-IN-STOCK ALERTS ====================
+
+  async createStockAlert(input: {
+    productId: string;
+    phone: string;
+    customerName?: string;
+  }) {
+    if (!Types.ObjectId.isValid(input.productId)) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+    const product = await this.productModel
+      .findOne({ _id: input.productId, status: 'published' })
+      .exec();
+    if (!product) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+
+    await this.stockAlertModel
+      .findOneAndUpdate(
+        { productId: product._id, phone: input.phone },
+        {
+          $set: {
+            customerName: input.customerName?.trim() || undefined,
+            notified: false,
+          },
+        },
+        { upsert: true, new: true },
+      )
+      .exec();
+
+    const waitingCount = await this.stockAlertModel
+      .countDocuments({ productId: product._id, notified: false })
+      .exec();
+
+    return {
+      subscribed: true,
+      productId: product._id.toString(),
+      waitingCount,
+    };
+  }
+
+  async getStockAlertsSummary(): Promise<StockAlertSummaryItemDto[]> {
+    const agg = await this.stockAlertModel
+      .aggregate<{
+        _id: Types.ObjectId;
+        waitingCount: number;
+        latestRequestedAt: Date;
+      }>([
+        { $match: { notified: false } },
+        {
+          $group: {
+            _id: '$productId',
+            waitingCount: { $sum: 1 },
+            latestRequestedAt: { $max: '$updatedAt' },
+          },
+        },
+        { $sort: { waitingCount: -1, latestRequestedAt: -1 } },
+        { $limit: 50 },
+      ])
+      .exec();
+
+    if (agg.length === 0) return [];
+
+    const products = await this.productModel
+      .find({ _id: { $in: agg.map((a) => a._id) } })
+      .exec();
+    const prodMap = new Map(products.map((p) => [p._id.toString(), p]));
+
+    const results: StockAlertSummaryItemDto[] = [];
+    for (const row of agg) {
+      const p = prodMap.get(row._id.toString());
+      if (!p) continue;
+      const totalStock = p.hasVariants
+        ? p.variants.reduce((sum, v) => sum + (v.isActive ? v.stockQuantity : 0), 0)
+        : p.stockQuantity;
+      results.push({
+        productId: p._id.toString(),
+        sku: p.sku,
+        nameAr: p.name.ar,
+        nameEn: p.name.en,
+        slug: p.slug,
+        imageUrl: p.images?.[0]?.url,
+        currentStock: totalStock,
+        waitingCount: row.waitingCount,
+        latestRequestedAt: (row.latestRequestedAt ?? new Date()).toISOString(),
+      });
+    }
+    return results;
   }
 }

@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { TicketPercent, Truck } from 'lucide-react';
+import { Gift, TicketPercent, Truck } from 'lucide-react';
 import {
   CANAL_GOVERNORATE_LABELS_AR,
   type CanalGovernorate,
   type CheckoutQuoteDto,
+  type GiftCardTheme,
   type Locale,
 } from '@hagaty/shared-types';
 import { useCart } from '../../../components/CartProvider';
@@ -39,7 +40,7 @@ interface OrderConfirmation {
 export default function CheckoutPage() {
   const params = useParams<{ locale: string }>();
   const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
-  const { items, clearCart, attribution } = useCart();
+  const { items, clearCart, attribution, giftCard, setGiftCard } = useCart();
   const { user, refreshAuth } = useCustomerAuth();
 
   const [zones, setZones] = useState<DeliveryZonePublic[]>([]);
@@ -176,6 +177,10 @@ export default function CheckoutPage() {
           acceptedPolicies,
           couponCode: quote?.appliedCouponCode || undefined,
           customerAttachmentUrl: customerAttachmentUrl || undefined,
+          giftWrap: giftCard.giftWrap || undefined,
+          giftRecipientName: giftCard.giftWrap ? giftCard.giftRecipientName || undefined : undefined,
+          giftCardMessage: giftCard.giftWrap ? giftCard.giftCardMessage || undefined : undefined,
+          giftCardTheme: giftCard.giftWrap ? giftCard.giftCardTheme : undefined,
           visitorSessionId: getAnonymousSessionId() || undefined,
           attribution,
         }),
@@ -487,6 +492,74 @@ export default function CheckoutPage() {
                 buttonText={locale === 'ar' ? 'إرفاق صورة' : 'Attach Photo'}
               />
 
+              {/* Luxury Gift Wrap & Card Option */}
+              <div className="bg-amber-50/50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-950 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={giftCard.giftWrap}
+                    onChange={(e) => setGiftCard({ ...giftCard, giftWrap: e.target.checked })}
+                  />
+                  <Gift className="w-4 h-4 text-amber-600" />
+                  <span>
+                    {locale === 'ar'
+                      ? 'تغليف هدية فاخر + كارت إهداء مطبوع برسالتك (مجانًا)'
+                      : 'Luxury Gift Wrapping + Printed Gift Card (Free)'}
+                  </span>
+                </label>
+                {giftCard.giftWrap && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        value={giftCard.giftRecipientName}
+                        onChange={(e) =>
+                          setGiftCard({ ...giftCard, giftRecipientName: e.target.value })
+                        }
+                        maxLength={80}
+                        placeholder={
+                          locale === 'ar' ? 'اسم المُهدى إليه (اختياري)' : 'Recipient Name (optional)'
+                        }
+                        className="w-full border border-amber-200 bg-surface rounded-xl px-3 py-2 text-xs"
+                      />
+                      <select
+                        value={giftCard.giftCardTheme}
+                        onChange={(e) =>
+                          setGiftCard({
+                            ...giftCard,
+                            giftCardTheme: e.target.value as GiftCardTheme,
+                          })
+                        }
+                        className="w-full border border-amber-200 bg-surface rounded-xl px-3 py-2 text-xs"
+                      >
+                        <option value="rose_gold">
+                          {locale === 'ar' ? 'ثيم كارت: روز جولد فاخر' : 'Theme: Rose Gold'}
+                        </option>
+                        <option value="emerald">
+                          {locale === 'ar' ? 'ثيم كارت: زمردي حاجاتي' : 'Theme: HAGATY Emerald'}
+                        </option>
+                        <option value="midnight">
+                          {locale === 'ar' ? 'ثيم كارت: ليلي ذهبي' : 'Theme: Midnight Gold'}
+                        </option>
+                      </select>
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={280}
+                      value={giftCard.giftCardMessage}
+                      onChange={(e) =>
+                        setGiftCard({ ...giftCard, giftCardMessage: e.target.value })
+                      }
+                      placeholder={
+                        locale === 'ar'
+                          ? 'اكتب رسالتك الخاصة للطباعة على كارت الهدية...'
+                          : 'Write your personal gift message...'
+                      }
+                      className="w-full border border-amber-200 bg-surface rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+
               <label className="flex items-start gap-2 text-xs text-slate-700">
                 <input
                   type="checkbox"
@@ -574,10 +647,20 @@ export default function CheckoutPage() {
                   <span className="text-slate-600">{locale === 'ar' ? 'المنتجات' : 'Subtotal'}</span>
                   <span className="font-semibold">{quote ? `${quote.subtotal} EGP` : '...'}</span>
                 </div>
-                {quote && quote.discountTotal > 0 && (
+                {quote && quote.bundleDiscount > 0 && (
+                  <div className="flex justify-between text-teal-700 font-semibold">
+                    <span>
+                      {locale === 'ar'
+                        ? `خصم البوكس التلقائي (${quote.bundleDiscountTierPct}%)`
+                        : `Auto Box Discount (${quote.bundleDiscountTierPct}%)`}
+                    </span>
+                    <span>-{quote.bundleDiscount} EGP</span>
+                  </div>
+                )}
+                {quote && quote.discountTotal - (quote.bundleDiscount ?? 0) > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>{locale === 'ar' ? 'الخصم' : 'Discount'}</span>
-                    <span>-{quote.discountTotal} EGP</span>
+                    <span>{locale === 'ar' ? 'خصم الكوبون' : 'Coupon Discount'}</span>
+                    <span>-{quote.discountTotal - (quote.bundleDiscount ?? 0)} EGP</span>
                   </div>
                 )}
                 <div className="flex justify-between">

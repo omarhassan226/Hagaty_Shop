@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { InventoryIntelligenceDto } from '@hagaty/shared-types';
+import { BellRing } from 'lucide-react';
+import type { InventoryIntelligenceDto, StockAlertSummaryItemDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -9,6 +10,7 @@ import { useAdminLocale } from '../../lib/i18n';
 export default function AdminInventoryIntelligencePage() {
   const { locale, t } = useAdminLocale();
   const [data, setData] = useState<InventoryIntelligenceDto | null>(null);
+  const [alerts, setAlerts] = useState<StockAlertSummaryItemDto[]>([]);
 
   useEffect(() => {
     adminFetch<InventoryIntelligenceDto>('/admin/analytics/inventory-intelligence').then(
@@ -16,6 +18,9 @@ export default function AdminInventoryIntelligencePage() {
         if (res.ok && res.data) setData(res.data);
       },
     );
+    adminFetch<StockAlertSummaryItemDto[]>('/admin/stock-alerts/summary').then((res) => {
+      if (res.ok && Array.isArray(res.data)) setAlerts(res.data);
+    });
   }, []);
 
   return (
@@ -113,6 +118,61 @@ export default function AdminInventoryIntelligencePage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Back-in-Stock Customer Demand Alerts */}
+              <div className="bg-white rounded-2xl border border-amber-200 p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-bold text-slate-900 text-base inline-flex items-center gap-2">
+                    <BellRing className="w-5 h-5 text-amber-600" />
+                    <span>
+                      {locale === 'ar'
+                        ? 'طلبات الانتظار على المنتجات النافذة (Back-in-Stock Demand)'
+                        : 'Back-in-Stock Waitlist Demand'}
+                    </span>
+                  </h2>
+                  <span className="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                    {alerts.reduce((sum, a) => sum + a.waitingCount, 0)}{' '}
+                    {locale === 'ar' ? 'عميل منتظر' : 'waiting'}
+                  </span>
+                </div>
+                {alerts.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    {locale === 'ar'
+                      ? 'لا توجد طلبات انتظار مسجلة حاليًا على منتجات نافذة.'
+                      : 'No active back-in-stock waitlist requests yet.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {alerts.map((a) => (
+                      <div
+                        key={a.productId}
+                        className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 bg-slate-50/70"
+                      >
+                        {a.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={a.imageUrl}
+                            alt={a.nameAr}
+                            className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-slate-200 shrink-0" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-xs text-slate-900 truncate">
+                            {locale === 'en' && a.nameEn ? a.nameEn : a.nameAr}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500">{a.sku}</div>
+                          <div className="text-xs font-bold text-amber-700 mt-0.5">
+                            {a.waitingCount}{' '}
+                            {locale === 'ar' ? 'عميل طلب التنبيه' : 'customers waiting'}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -6,6 +6,7 @@ import { Bundle, BundleSchema } from '../../schemas/bundle.schema';
 import { ContentPage, ContentPageSchema } from '../../schemas/content-page.schema';
 import { SlugRedirect, SlugRedirectSchema } from '../../schemas/slug-redirect.schema';
 import { StoreSettings, StoreSettingsSchema } from '../../schemas/store-settings.schema';
+import { StockAlert, StockAlertSchema } from '../../schemas/stock-alert.schema';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { AdminCatalogController } from './admin-catalog.controller';
 import { CatalogService } from './catalog.service';
@@ -21,6 +22,7 @@ import { PublicCatalogController } from './public-catalog.controller';
       { name: ContentPage.name, schema: ContentPageSchema },
       { name: SlugRedirect.name, schema: SlugRedirectSchema },
       { name: StoreSettings.name, schema: StoreSettingsSchema },
+      { name: StockAlert.name, schema: StockAlertSchema },
     ]),
   ],
   controllers: [PublicCatalogController, AdminCatalogController],

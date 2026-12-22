@@ -18,6 +18,7 @@ import {
   ProductCompetitiveActions,
   RecentlyViewedShelf,
 } from '../../../../components/CompetitiveFeatures';
+import { BackInStockAlert } from '../../../../components/BackInStockAlert';
 
 export async function generateMetadata({
   params,
@@ -161,6 +162,10 @@ export default async function ProductDetailPage({
             )}
 
             <ProductAddToCart product={product} locale={locale} />
+
+            {!product.inStock && (
+              <BackInStockAlert productId={product.id} locale={locale} />
+            )}
 
             <ProductCompetitiveActions product={product} locale={locale} />
 

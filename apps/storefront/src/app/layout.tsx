@@ -7,6 +7,7 @@ import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import { SupportChatWidget } from '../components/SupportChatWidget';
 import { GlobalLoadingBar } from '../components/Spinner';
 import { GlobalImageLightbox } from '../components/GlobalImageLightbox';
+import { ProductDiscoveryProvider } from '../components/ProductDiscoveryProvider';
 import './globals.css';
 
 const cairo = Cairo({
@@ -35,11 +36,13 @@ export default function RootLayout({
         <CustomerAuthProvider>
           <WishlistProvider>
             <CartProvider>
-              <GlobalLoadingBar />
-              <AnalyticsPageTracker />
-              {children}
-              <SupportChatWidget />
-              <GlobalImageLightbox />
+              <ProductDiscoveryProvider>
+                <GlobalLoadingBar />
+                <AnalyticsPageTracker />
+                {children}
+                <SupportChatWidget />
+                <GlobalImageLightbox />
+              </ProductDiscoveryProvider>
             </CartProvider>
           </WishlistProvider>
         </CustomerAuthProvider>

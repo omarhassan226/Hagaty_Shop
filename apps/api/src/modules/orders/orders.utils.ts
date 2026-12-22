@@ -100,6 +100,18 @@ export function computeCouponDiscount(
   return { discountTotal: Math.max(0, discount), appliedCode: coupon.code };
 }
 
+export function computeMixAndMatchDiscount(
+  totalUnits: number,
+  subtotal: number,
+): { bundleDiscount: number; bundleDiscountTierPct: number } {
+  if (subtotal <= 0 || totalUnits < 3) {
+    return { bundleDiscount: 0, bundleDiscountTierPct: 0 };
+  }
+  const tierPct = totalUnits >= 4 ? 15 : 10;
+  const bundleDiscount = Math.round((subtotal * tierPct) / 100);
+  return { bundleDiscount, bundleDiscountTierPct: tierPct };
+}
+
 export function computeEffectiveShipping(
   subtotalAfterDiscount: number,
   zoneFee: number,

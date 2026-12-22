@@ -176,4 +176,12 @@ export class AdminCatalogController {
     const data = parseOrThrow(updateStoreSettingsSchema, body);
     return this.catalogService.updateStoreSettings(data);
   }
+
+  // --- Back-in-Stock Demand Alerts ---
+
+  @Get('stock-alerts/summary')
+  @RequirePermissions('inventory:read')
+  getStockAlertsSummary() {
+    return this.catalogService.getStockAlertsSummary();
+  }
 }
