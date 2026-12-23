@@ -81,6 +81,8 @@ export interface PublicProductDto {
   tags: string[];
   status: CatalogStatus;
   isFeatured: boolean;
+  averageRating?: number;
+  reviewCount?: number;
   badge?: LocalizedText;
   seoTitle?: LocalizedText;
   seoDescription?: LocalizedText;
@@ -774,4 +776,45 @@ export interface AdminAiAdvisorResponseDto {
     lowStockCount: number;
     waitlistCustomersCount: number;
   };
+}
+
+// --- Storefront Sort/Filter, Real Reviews, Contact & Gmail Updates ---
+
+export type ProductSortOption =
+  | 'newest'
+  | 'most_popular'
+  | 'best_selling'
+  | 'price_desc'
+  | 'price_asc'
+  | 'offers'
+  | 'featured';
+
+export type StockFilterOption = 'all' | 'in_stock' | 'sold_out';
+
+export interface ProductReviewDto {
+  id: string;
+  productId: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export interface ProductReviewsSummaryDto {
+  averageRating: number;
+  reviewCount: number;
+  breakdown: Record<1 | 2 | 3 | 4 | 5, number>;
+  items: ProductReviewDto[];
+}
+
+export interface ContactMessageDto {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  subject: string;
+  message: string;
+  emailUpdatesOptIn: boolean;
+  createdAt: string;
 }

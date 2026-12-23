@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Types } from 'mongoose';
 import { pickLocalized } from '@hagaty/shared-types';
+import {
+  createContactMessageSchema,
+  createProductReviewSchema,
+  newsletterSubscribeSchema,
+} from '@hagaty/validation';
 import { toPublicBundle, toPublicProduct } from './catalog.mapper';
 import type { ProductDocument } from '../../schemas/product.schema';
 import type { BundleDocument } from '../../schemas/bundle.schema';
@@ -99,5 +104,37 @@ describe('Catalog Mapper & Localization', () => {
     expect(pickLocalized({ ar: 'حاجاتي', en: 'HAGATY' }, 'ar')).toBe('حاجاتي');
     expect(pickLocalized({ ar: 'حاجاتي', en: 'HAGATY' }, 'en')).toBe('HAGATY');
     expect(pickLocalized({ ar: 'حاجاتي' }, 'en')).toBe('حاجاتي');
+  });
+
+  it('validates product reviews, contact messages, and Gmail newsletter subscriptions', () => {
+    expect(
+      createProductReviewSchema.safeParse({
+        customerName: 'سارة أحمد',
+        rating: 5,
+        comment: 'الخامة تحفة والتوصيل سريع جدًا',
+      }).success,
+    ).toBe(true);
+    expect(
+      createProductReviewSchema.safeParse({
+        customerName: 'سارة',
+        rating: 7,
+        comment: 'test review',
+      }).success,
+    ).toBe(false);
+    expect(
+      createContactMessageSchema.safeParse({
+        name: 'عمر حسن',
+        email: 'omar@gmail.com',
+        subject: 'استفسار عن التوصيل',
+        message: 'هل التوصيل متاح للإسماعيلية خلال 24 ساعة؟',
+        emailUpdatesOptIn: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      newsletterSubscribeSchema.safeParse({ email: 'customer@gmail.com' }).success,
+    ).toBe(true);
+    expect(
+      newsletterSubscribeSchema.safeParse({ email: 'not-an-email' }).success,
+    ).toBe(false);
   });
 });

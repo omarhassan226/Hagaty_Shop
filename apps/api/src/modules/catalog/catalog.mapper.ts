@@ -84,6 +84,8 @@ export function toPublicProduct(doc: ProductDocument): PublicProductDto {
     tags: doc.tags ?? [],
     status: doc.status,
     isFeatured: doc.isFeatured,
+    averageRating: doc.averageRating ?? 0,
+    reviewCount: doc.reviewCount ?? 0,
     badge: doc.badge,
     seoTitle: doc.seoTitle,
     seoDescription: doc.seoDescription,

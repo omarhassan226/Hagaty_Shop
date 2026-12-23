@@ -54,6 +54,8 @@ export default function CheckoutPage() {
   const [customerAttachmentUrl, setCustomerAttachmentUrl] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [emailUpdatesOptIn, setEmailUpdatesOptIn] = useState(true);
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
@@ -72,6 +74,7 @@ export default function CheckoutPage() {
     if (user) {
       if (!name) setName(user.name);
       if (!phone) setPhone(user.phone);
+      if (!email && user.email) setEmail(user.email);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -164,7 +167,7 @@ export default function CheckoutPage() {
             bundleId: i.bundleId,
             quantity: i.quantity,
           })),
-          customer: { name, phone },
+          customer: { name, phone, email: email.trim() || undefined },
           deliveryAddress: {
             governorate,
             area,
@@ -181,6 +184,7 @@ export default function CheckoutPage() {
           giftRecipientName: giftCard.giftWrap ? giftCard.giftRecipientName || undefined : undefined,
           giftCardMessage: giftCard.giftWrap ? giftCard.giftCardMessage || undefined : undefined,
           giftCardTheme: giftCard.giftWrap ? giftCard.giftCardTheme : undefined,
+          emailUpdatesOptIn: Boolean(emailUpdatesOptIn && email.trim()),
           visitorSessionId: getAnonymousSessionId() || undefined,
           attribution,
         }),
@@ -558,6 +562,36 @@ export default function CheckoutPage() {
                     />
                   </div>
                 )}
+              </div>
+
+              <div className="bg-surface-muted/60 border border-line rounded-2xl p-4 space-y-2.5">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {locale === 'ar'
+                      ? 'البريد الإلكتروني / Gmail (اختياري لاستلام التحديثات)'
+                      : 'Gmail / Email (Optional for updates)'}
+                  </label>
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="yourname@gmail.com"
+                    className="w-full border border-slate-300 bg-surface rounded-xl px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={emailUpdatesOptIn}
+                    onChange={(e) => setEmailUpdatesOptIn(e.target.checked)}
+                  />
+                  <span>
+                    {locale === 'ar'
+                      ? 'أرسل لي تحديثات الطلب والعروض الجديدة على Gmail'
+                      : 'Send order updates and new offers to my Gmail'}
+                  </span>
+                </label>
               </div>
 
               <label className="flex items-start gap-2 text-xs text-slate-700">

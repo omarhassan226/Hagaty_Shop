@@ -183,6 +183,9 @@ export class Order {
   @Prop({ type: String, enum: ['rose_gold', 'emerald', 'midnight'] })
   giftCardTheme?: 'rose_gold' | 'emerald' | 'midnight';
 
+  @Prop({ type: Boolean, default: false })
+  emailUpdatesOptIn: boolean;
+
   @Prop({ type: Number, required: true, min: 0 })
   shippingFee: number;
 

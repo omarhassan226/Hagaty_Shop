@@ -19,6 +19,7 @@ import {
   RecentlyViewedShelf,
 } from '../../../../components/CompetitiveFeatures';
 import { BackInStockAlert } from '../../../../components/BackInStockAlert';
+import { ProductReviewsSection } from '../../../../components/ProductReviewsSection';
 
 export async function generateMetadata({
   params,
@@ -191,6 +192,8 @@ export default async function ProductDetailPage({
             )}
           </div>
         </div>
+
+        <ProductReviewsSection productId={product.id} locale={locale} />
 
         {related.length > 0 && (
           <section className="space-y-5">

@@ -255,6 +255,7 @@ export const createOrderSchema = z.object({
   giftRecipientName: z.string().trim().max(80).optional(),
   giftCardMessage: z.string().trim().max(280).optional(),
   giftCardTheme: z.enum(['rose_gold', 'emerald', 'midnight']).optional(),
+  emailUpdatesOptIn: z.boolean().optional(),
   acceptedPolicies: z.literal(true, {
     errorMap: () => ({ message: 'يرجى الموافقة على تفاصيل الطلب وسياسة الاستبدال والشحن' }),
   }),
@@ -380,6 +381,7 @@ export const customerRegisterSchema = z.object({
   phone: egyptianPhoneSchema,
   email: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
   avatarUrl: z.string().trim().url().optional().or(z.literal('')),
+  emailUpdatesOptIn: z.boolean().optional(),
   password: z.string().min(6, 'كلمة المرور يجب أن لا تقل عن 6 أحرف').max(100),
 });
 
@@ -466,4 +468,26 @@ export const adminAiAutofillSchema = z.object({
 export const adminAiAdvisorSchema = z.object({
   question: z.string().trim().max(600).default(''),
   locale: z.enum(['ar', 'en']).default('ar'),
+});
+
+export const createProductReviewSchema = z.object({
+  customerName: z.string().trim().min(2, 'يرجى إدخال اسمك').max(80),
+  customerEmail: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
+  customerPhone: z.string().trim().max(20).optional(),
+  rating: z.coerce.number().int().min(1, 'التقييم من 1 إلى 5 نجوم').max(5),
+  comment: z.string().trim().min(4, 'يرجى كتابة رأيك في المنتج (4 أحرف على الأقل)').max(1000),
+});
+
+export const createContactMessageSchema = z.object({
+  name: z.string().trim().min(2, 'يرجى إدخال اسمك').max(80),
+  phone: z.string().trim().max(20).optional(),
+  email: z.string().trim().toLowerCase().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
+  subject: z.string().trim().min(2, 'يرجى كتابة عنوان الرسالة').max(120),
+  message: z.string().trim().min(5, 'يرجى كتابة رسالتك بالتفصيل').max(2000),
+  emailUpdatesOptIn: z.boolean().default(false),
+});
+
+export const newsletterSubscribeSchema = z.object({
+  email: z.string().trim().toLowerCase().email('يرجى إدخال بريد إلكتروني صحيح (مثل Gmail)'),
+  source: z.string().trim().max(40).default('footer'),
 });

@@ -45,6 +45,7 @@ export const getPublicCategoryBySlug = (slug: string) =>
 export const getPublicProducts = (params = '') =>
   apiGet<{
     items: PublicProductDto[];
+    counts?: { all: number; inStock: number; soldOut: number };
     pagination: { page: number; limit: number; total: number; totalPages: number };
   }>(`/products${params ? `?${params}` : ''}`, 30);
 
@@ -55,11 +56,12 @@ export const getPublicProductBySlug = (slug: string) =>
     redirectToSlug?: string;
   }>(`/products/${encodeURIComponent(slug)}`, 30);
 
-export const searchPublicProducts = (q: string) =>
+export const searchPublicProducts = (q: string, extraParams = '') =>
   apiGet<{
     items: PublicProductDto[];
+    counts?: { all: number; inStock: number; soldOut: number };
     pagination: { page: number; limit: number; total: number; totalPages: number };
-  }>(`/search?q=${encodeURIComponent(q)}`, 0);
+  }>(`/search?q=${encodeURIComponent(q)}${extraParams ? `&${extraParams}` : ''}`, 0);
 
 export const getPublicBundles = () => apiGet<PublicBundleDto[]>('/bundles', 60);
 

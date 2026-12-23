@@ -9,7 +9,21 @@ import { ContentPage, ContentPageDocument } from '../../schemas/content-page.sch
 import { SlugRedirect, SlugRedirectDocument } from '../../schemas/slug-redirect.schema';
 import { StoreSettings, StoreSettingsDocument } from '../../schemas/store-settings.schema';
 import { StockAlert, StockAlertDocument } from '../../schemas/stock-alert.schema';
-import type { StockAlertSummaryItemDto } from '@hagaty/shared-types';
+import { ProductReview, ProductReviewDocument } from '../../schemas/product-review.schema';
+import { ContactMessage, ContactMessageDocument } from '../../schemas/contact-message.schema';
+import {
+  NewsletterSubscriber,
+  NewsletterSubscriberDocument,
+} from '../../schemas/newsletter-subscriber.schema';
+import { Order, OrderDocument } from '../../schemas/order.schema';
+import type {
+  ContactMessageDto,
+  ProductReviewDto,
+  ProductReviewsSummaryDto,
+  ProductSortOption,
+  StockAlertSummaryItemDto,
+  StockFilterOption,
+} from '@hagaty/shared-types';
 import {
   toAdminProduct,
   toContentPage,
@@ -29,8 +43,9 @@ export interface ProductListQuery {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  availability?: StockFilterOption;
   featured?: boolean;
-  sort?: 'newest' | 'price_asc' | 'price_desc' | 'featured';
+  sort?: ProductSortOption;
   search?: string;
 }
 
@@ -44,6 +59,11 @@ export class CatalogService {
     @InjectModel(SlugRedirect.name) private readonly redirectModel: Model<SlugRedirectDocument>,
     @InjectModel(StoreSettings.name) private readonly settingsModel: Model<StoreSettingsDocument>,
     @InjectModel(StockAlert.name) private readonly stockAlertModel: Model<StockAlertDocument>,
+    @InjectModel(ProductReview.name) private readonly reviewModel: Model<ProductReviewDocument>,
+    @InjectModel(ContactMessage.name) private readonly contactModel: Model<ContactMessageDocument>,
+    @InjectModel(NewsletterSubscriber.name)
+    private readonly newsletterModel: Model<NewsletterSubscriberDocument>,
+    @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
   ) {}
 
   // ==================== PUBLIC STOREFRONT ====================
@@ -85,7 +105,11 @@ export class CatalogService {
         .findOne({ slug: query.categorySlug.toLowerCase(), isActive: true })
         .exec();
       if (!cat) {
-        return { items: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+        return {
+          items: [],
+          counts: { all: 0, inStock: 0, soldOut: 0 },
+          pagination: { page, limit, total: 0, totalPages: 0 },
+        };
       }
       filter.categoryIds = cat._id;
     }
@@ -98,13 +122,6 @@ export class CatalogService {
 
     if (query.featured) {
       filter.isFeatured = true;
-    }
-
-    if (query.inStock) {
-      filter.$or = [
-        { hasVariants: false, stockQuantity: { $gt: 0 } },
-        { hasVariants: true, variants: { $elemMatch: { isActive: true, stockQuantity: { $gt: 0 } } } },
-      ];
     }
 
     if (query.search && query.search.trim().length > 0) {
@@ -125,23 +142,77 @@ export class CatalogService {
       ];
     }
 
+    if (query.sort === 'offers') {
+      filter.$and = [
+        ...(Array.isArray(filter.$and) ? filter.$and : []),
+        { compareAtPrice: { $gt: 0 } },
+        { $expr: { $gt: ['$compareAtPrice', '$basePrice'] } },
+      ];
+    }
+
+    const inStockClause: FilterQuery<ProductDocument> = {
+      $or: [
+        { hasVariants: false, stockQuantity: { $gt: 0 } },
+        { hasVariants: true, variants: { $elemMatch: { isActive: true, stockQuantity: { $gt: 0 } } } },
+      ],
+    };
+
+    const soldOutClause: FilterQuery<ProductDocument> = {
+      $or: [
+        { hasVariants: false, stockQuantity: { $lte: 0 } },
+        {
+          hasVariants: true,
+          variants: { $not: { $elemMatch: { isActive: true, stockQuantity: { $gt: 0 } } } },
+        },
+      ],
+    };
+
+    // Compute live availability counts on the base filter (category/search/price/offers)
+    const [allCount, inStockCount] = await Promise.all([
+      this.productModel.countDocuments(filter).exec(),
+      this.productModel.countDocuments({ $and: [filter, inStockClause] }).exec(),
+    ]);
+    const soldOutCount = Math.max(0, allCount - inStockCount);
+
+    const availability: StockFilterOption =
+      query.availability || (query.inStock ? 'in_stock' : 'all');
+    const finalFilter: FilterQuery<ProductDocument> =
+      availability === 'in_stock'
+        ? { $and: [filter, inStockClause] }
+        : availability === 'sold_out'
+          ? { $and: [filter, soldOutClause] }
+          : filter;
+
     let sortObj: Record<string, 1 | -1> = { createdAt: -1 };
     if (query.sort === 'price_asc') sortObj = { basePrice: 1 };
     else if (query.sort === 'price_desc') sortObj = { basePrice: -1 };
-    else if (query.sort === 'featured') sortObj = { isFeatured: -1, createdAt: -1 };
+    else if (query.sort === 'most_popular') {
+      sortObj = { viewCount: -1, reviewCount: -1, isFeatured: -1, createdAt: -1 };
+    } else if (query.sort === 'best_selling') {
+      sortObj = { salesCount: -1, isFeatured: -1, createdAt: -1 };
+    } else if (query.sort === 'offers') {
+      sortObj = { compareAtPrice: -1, basePrice: 1 };
+    } else if (query.sort === 'featured') {
+      sortObj = { isFeatured: -1, createdAt: -1 };
+    }
 
     const [docs, total] = await Promise.all([
       this.productModel
-        .find(filter)
+        .find(finalFilter)
         .sort(sortObj)
         .skip((page - 1) * limit)
         .limit(limit)
         .exec(),
-      this.productModel.countDocuments(filter).exec(),
+      this.productModel.countDocuments(finalFilter).exec(),
     ]);
 
     return {
       items: docs.map(toPublicProduct),
+      counts: {
+        all: allCount,
+        inStock: inStockCount,
+        soldOut: soldOutCount,
+      },
       pagination: {
         page,
         limit,
@@ -166,6 +237,9 @@ export class CatalogService {
       }
       throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
     }
+
+    // Increment real popularity view counter without blocking response
+    void this.productModel.updateOne({ _id: doc._id }, { $inc: { viewCount: 1 } }).exec();
 
     const relatedDocs = await this.productModel
       .find({
@@ -602,5 +676,211 @@ export class CatalogService {
       });
     }
     return results;
+  }
+
+  // ==================== REAL CUSTOMER REVIEWS & RATINGS ====================
+
+  async listProductReviews(productId: string): Promise<ProductReviewsSummaryDto> {
+    if (!Types.ObjectId.isValid(productId)) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+    const docs = await this.reviewModel
+      .find({ productId: new Types.ObjectId(productId), status: 'approved' })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .exec();
+
+    const breakdown: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let sum = 0;
+    const items: ProductReviewDto[] = docs.map((d) => {
+      const r = Math.min(5, Math.max(1, Math.round(d.rating))) as 1 | 2 | 3 | 4 | 5;
+      breakdown[r] += 1;
+      sum += r;
+      const ts = d as unknown as { createdAt?: Date };
+      return {
+        id: d._id.toString(),
+        productId: d.productId.toString(),
+        customerName: d.customerName,
+        rating: r,
+        comment: d.comment,
+        verifiedPurchase: Boolean(d.verifiedPurchase),
+        createdAt: (ts.createdAt ?? new Date()).toISOString(),
+      };
+    });
+
+    const reviewCount = items.length;
+    const averageRating =
+      reviewCount > 0 ? Math.round((sum / reviewCount) * 10) / 10 : 0;
+
+    return { averageRating, reviewCount, breakdown, items };
+  }
+
+  async createProductReview(
+    productId: string,
+    input: {
+      customerName: string;
+      customerEmail?: string;
+      customerPhone?: string;
+      rating: number;
+      comment: string;
+    },
+  ) {
+    if (!Types.ObjectId.isValid(productId)) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+    const prod = await this.productModel
+      .findOne({ _id: productId, status: 'published' })
+      .exec();
+    if (!prod) {
+      throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
+    }
+
+    // Check if customer has a real delivered order containing this product
+    let verifiedPurchase = false;
+    if (input.customerPhone || input.customerEmail) {
+      const orClauses: Array<Record<string, unknown>> = [];
+      if (input.customerEmail) orClauses.push({ 'customer.email': input.customerEmail });
+      if (input.customerPhone) {
+        const digits = input.customerPhone.replace(/\D/g, '');
+        if (digits.length >= 10) {
+          orClauses.push({ 'customer.phone': new RegExp(`${digits.slice(-10)}$`) });
+        }
+      }
+      if (orClauses.length > 0) {
+        const delivered = await this.orderModel
+          .findOne({
+            orderStatus: 'delivered',
+            'items.productId': prod._id,
+            $or: orClauses,
+          })
+          .exec();
+        verifiedPurchase = Boolean(delivered);
+      }
+    }
+
+    const created = await this.reviewModel.create({
+      productId: prod._id,
+      customerName: input.customerName.trim(),
+      customerEmail: input.customerEmail || undefined,
+      rating: input.rating,
+      comment: input.comment.trim(),
+      verifiedPurchase,
+      status: 'approved',
+    });
+
+    await this.recalculateProductRating(prod._id);
+    const summary = await this.listProductReviews(productId);
+    return {
+      reviewId: created._id.toString(),
+      summary,
+    };
+  }
+
+  private async recalculateProductRating(productId: Types.ObjectId) {
+    const agg = await this.reviewModel
+      .aggregate<{ _id: Types.ObjectId; avg: number; count: number }>([
+        { $match: { productId, status: 'approved' } },
+        { $group: { _id: '$productId', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+      ])
+      .exec();
+    const row = agg[0];
+    await this.productModel.updateOne(
+      { _id: productId },
+      {
+        $set: {
+          averageRating: row ? Math.round(row.avg * 10) / 10 : 0,
+          reviewCount: row ? row.count : 0,
+        },
+      },
+    );
+  }
+
+  async listAdminReviews() {
+    const docs = await this.reviewModel.find().sort({ createdAt: -1 }).limit(100).exec();
+    return docs.map((d) => {
+      const ts = d as unknown as { createdAt?: Date };
+      return {
+        id: d._id.toString(),
+        productId: d.productId.toString(),
+        customerName: d.customerName,
+        rating: d.rating,
+        comment: d.comment,
+        verifiedPurchase: Boolean(d.verifiedPurchase),
+        createdAt: (ts.createdAt ?? new Date()).toISOString(),
+      };
+    });
+  }
+
+  async deleteAdminReview(id: string) {
+    const doc = await this.reviewModel.findByIdAndDelete(id).exec();
+    if (!doc) {
+      throw new AppException('NOT_FOUND', 'التقييم غير موجود', HttpStatus.NOT_FOUND);
+    }
+    await this.recalculateProductRating(doc.productId);
+    return { deleted: true, id };
+  }
+
+  // ==================== CONTACT US & GMAIL UPDATES ====================
+
+  async subscribeNewsletter(email: string, source = 'footer') {
+    await this.newsletterModel
+      .findOneAndUpdate(
+        { email: email.toLowerCase().trim() },
+        { $set: { source, isActive: true } },
+        { upsert: true, new: true },
+      )
+      .exec();
+    return { subscribed: true, email: email.toLowerCase().trim() };
+  }
+
+  async createContactMessage(input: {
+    name: string;
+    phone?: string;
+    email?: string;
+    subject: string;
+    message: string;
+    emailUpdatesOptIn: boolean;
+  }): Promise<ContactMessageDto> {
+    const doc = await this.contactModel.create({
+      name: input.name.trim(),
+      phone: input.phone?.trim() || undefined,
+      email: input.email?.trim().toLowerCase() || undefined,
+      subject: input.subject.trim(),
+      message: input.message.trim(),
+      emailUpdatesOptIn: Boolean(input.emailUpdatesOptIn),
+    });
+
+    if (input.emailUpdatesOptIn && input.email) {
+      await this.subscribeNewsletter(input.email, 'contact_form');
+    }
+
+    const ts = doc as unknown as { createdAt?: Date };
+    return {
+      id: doc._id.toString(),
+      name: doc.name,
+      phone: doc.phone,
+      email: doc.email,
+      subject: doc.subject,
+      message: doc.message,
+      emailUpdatesOptIn: doc.emailUpdatesOptIn,
+      createdAt: (ts.createdAt ?? new Date()).toISOString(),
+    };
+  }
+
+  async listAdminContactMessages(): Promise<ContactMessageDto[]> {
+    const docs = await this.contactModel.find().sort({ createdAt: -1 }).limit(100).exec();
+    return docs.map((doc) => {
+      const ts = doc as unknown as { createdAt?: Date };
+      return {
+        id: doc._id.toString(),
+        name: doc.name,
+        phone: doc.phone,
+        email: doc.email,
+        subject: doc.subject,
+        message: doc.message,
+        emailUpdatesOptIn: doc.emailUpdatesOptIn,
+        createdAt: (ts.createdAt ?? new Date()).toISOString(),
+      };
+    });
   }
 }

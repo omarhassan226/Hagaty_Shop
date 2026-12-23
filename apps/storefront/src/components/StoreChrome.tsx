@@ -2,7 +2,9 @@ import Link from 'next/link';
 import {
   Bot,
   Gift,
+  LayoutGrid,
   MapPin,
+  PhoneCall,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -14,6 +16,7 @@ import { pickLocalized } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
 import { CartBadgeLink } from './CartBadgeLink';
 import { LiveSearchBar } from './LiveSearchBar';
+import { GmailUpdatesBox } from './GmailUpdatesBox';
 
 export function StoreHeader({
   locale,
@@ -101,6 +104,20 @@ export function StoreHeader({
               <span>{pickLocalized(cat.name, locale)}</span>
             </Link>
           ))}
+          <Link
+            href={`/${locale}/search`}
+            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 text-brand-primary/70" />
+            <span>{locale === 'ar' ? 'كل المنتجات' : 'Shop All'}</span>
+          </Link>
+          <Link
+            href={`/${locale}/contact`}
+            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
+          >
+            <PhoneCall className="w-3.5 h-3.5 text-brand-primary/70" />
+            <span>{locale === 'ar' ? 'تواصل معنا' : 'Contact Us'}</span>
+          </Link>
         </div>
       </nav>
     </header>
@@ -121,7 +138,7 @@ export function StoreFooter({ locale }: { locale: Locale }) {
 
   return (
     <footer className="bg-slate-950 text-slate-300 py-10 mt-14">
-      <div className="hagaty-container grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+      <div className="hagaty-container grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-xl font-bold text-white">
             <Sparkles className="w-5 h-5 text-teal-400" />
@@ -138,7 +155,7 @@ export function StoreFooter({ locale }: { locale: Locale }) {
             {policySlugs.map((slug) => (
               <li key={slug}>
                 <Link
-                  href={`/${locale}/pages/${slug}`}
+                  href={slug === 'contact' ? `/${locale}/contact` : `/${locale}/pages/${slug}`}
                   className="hover:text-teal-400 transition-colors"
                 >
                   {t.policies[slug]}
@@ -154,6 +171,7 @@ export function StoreFooter({ locale }: { locale: Locale }) {
           </div>
           <p className="text-slate-400 text-xs leading-relaxed">{t.deliveryInfo}</p>
         </div>
+        <GmailUpdatesBox locale={locale} />
       </div>
       <div className="hagaty-container border-t border-slate-800 mt-8 pt-5 text-xs text-slate-500 text-center">
         © {new Date().getFullYear()} HAGATY — {t.canalBadge}

@@ -262,6 +262,7 @@ export class OrdersService {
       giftRecipientName?: string;
       giftCardMessage?: string;
       giftCardTheme?: 'rose_gold' | 'emerald' | 'midnight';
+      emailUpdatesOptIn?: boolean;
       visitorSessionId?: string;
       attribution?: Record<string, string | undefined>;
     },
@@ -584,6 +585,7 @@ export class OrdersService {
       giftRecipientName: input.giftRecipientName?.trim() || undefined,
       giftCardMessage: input.giftCardMessage?.trim() || undefined,
       giftCardTheme: input.giftCardTheme || (input.giftCardMessage ? 'rose_gold' : undefined),
+      emailUpdatesOptIn: Boolean(input.emailUpdatesOptIn),
       shippingFee,
       actualCourierCost,
       packagingCost,
@@ -608,8 +610,15 @@ export class OrdersService {
       idempotencyKey: idempotencyKey || undefined,
     });
 
-    // 5. Record Inventory Movements
+    // 5. Record Inventory Movements & Increment Real Best-Selling Counter
     if (decrementedOps.length > 0) {
+      await Promise.all(
+        decrementedOps.map((op) =>
+          this.productModel
+            .updateOne({ _id: op.productId }, { $inc: { salesCount: op.qty } })
+            .exec(),
+        ),
+      );
       await this.movementModel.insertMany(
         decrementedOps.map((op) => ({
           productId: op.productId,

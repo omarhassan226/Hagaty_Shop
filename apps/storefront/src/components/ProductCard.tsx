@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { Star } from 'lucide-react';
 import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
 import { QuickZoomButton } from './QuickZoomButton';
@@ -65,9 +66,18 @@ export function ProductCard({
       </div>
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-        <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-2 group-hover:text-brand-primary">
-          {title}
-        </h3>
+        <div className="space-y-1">
+          <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-2 group-hover:text-brand-primary">
+            {title}
+          </h3>
+          {product.reviewCount && product.reviewCount > 0 ? (
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-amber-600">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+              <span>{(product.averageRating ?? 0).toFixed(1)}</span>
+              <span className="text-slate-400 font-normal">({product.reviewCount})</span>
+            </div>
+          ) : null}
+        </div>
         <div className="flex items-baseline justify-between gap-2 pt-1">
           <div className="flex items-baseline gap-2">
             <span className="text-lg font-bold text-brand-primary">

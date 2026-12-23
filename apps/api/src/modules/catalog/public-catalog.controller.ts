@@ -1,6 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { createStockAlertSchema } from '@hagaty/validation';
+import type { ProductSortOption, StockFilterOption } from '@hagaty/shared-types';
+import {
+  createContactMessageSchema,
+  createProductReviewSchema,
+  createStockAlertSchema,
+  newsletterSubscribeSchema,
+} from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
 import { CatalogService } from './catalog.service';
 
@@ -26,8 +32,9 @@ export class PublicCatalogController {
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('inStock') inStock?: string,
+    @Query('availability') availability?: StockFilterOption,
     @Query('featured') featured?: string,
-    @Query('sort') sort?: 'newest' | 'price_asc' | 'price_desc' | 'featured',
+    @Query('sort') sort?: ProductSortOption,
   ) {
     return this.catalogService.listPublicProducts({
       page: page ? Number(page) : 1,
@@ -36,6 +43,7 @@ export class PublicCatalogController {
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       inStock: inStock === 'true',
+      availability,
       featured: featured === 'true',
       sort,
     });
@@ -46,16 +54,44 @@ export class PublicCatalogController {
     return this.catalogService.getPublicProductBySlug(slug);
   }
 
+  @Get('products/:productId/reviews')
+  listProductReviews(@Param('productId') productId: string) {
+    return this.catalogService.listProductReviews(productId);
+  }
+
+  @Post('products/:productId/reviews')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  createProductReview(
+    @Param('productId') productId: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = createProductReviewSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'يرجى مراجعة بيانات التقييم',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.catalogService.createProductReview(productId, parsed.data);
+  }
+
   @Get('search')
   searchProducts(
     @Query('q') q?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('availability') availability?: StockFilterOption,
+    @Query('sort') sort?: ProductSortOption,
   ) {
     return this.catalogService.listPublicProducts({
       search: q ?? '',
       page: page ? Number(page) : 1,
       limit: limit ? Number(limit) : 20,
+      availability,
+      sort,
     });
   }
 
@@ -98,5 +134,37 @@ export class PublicCatalogController {
       );
     }
     return this.catalogService.createStockAlert(parsed.data);
+  }
+
+  @Post('contact')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  createContactMessage(@Body() body: unknown) {
+    const parsed = createContactMessageSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'يرجى مراجعة بيانات رسالة التواصل',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.catalogService.createContactMessage(parsed.data);
+  }
+
+  @Post('newsletter/subscribe')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  subscribeNewsletter(@Body() body: unknown) {
+    const parsed = newsletterSubscribeSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'يرجى إدخال بريد إلكتروني صحيح',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.catalogService.subscribeNewsletter(parsed.data.email, parsed.data.source);
   }
 }

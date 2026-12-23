@@ -10,6 +10,7 @@ import {
 import { getStoreText } from '../../../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../../../components/StoreChrome';
 import { ProductCard } from '../../../../components/ProductCard';
+import { CatalogSortFilterBar } from '../../../../components/CatalogSortFilterBar';
 
 export async function generateMetadata({
   params,
@@ -32,10 +33,10 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Promise<{ locale: Locale; slug: string }>;
-  searchParams: Promise<{ sort?: string }>;
+  searchParams: Promise<{ sort?: string; availability?: string }>;
 }) {
   const { locale, slug } = await params;
-  const { sort } = await searchParams;
+  const { sort = 'newest', availability = 'all' } = await searchParams;
   const t = getStoreText(locale);
 
   const [catData, allCategories] = await Promise.all([
@@ -51,7 +52,7 @@ export default async function CategoryPage({
   }
 
   const productsRes = await getPublicProducts(
-    `category=${encodeURIComponent(slug)}&sort=${encodeURIComponent(sort || 'newest')}`,
+    `category=${encodeURIComponent(slug)}&sort=${encodeURIComponent(sort)}&availability=${encodeURIComponent(availability)}`,
   );
   const products = productsRes?.items ?? [];
 
@@ -73,6 +74,14 @@ export default async function CategoryPage({
             </p>
           )}
         </div>
+
+        <CatalogSortFilterBar
+          locale={locale}
+          basePath={`/${locale}/category/${slug}`}
+          currentSort={sort}
+          currentAvailability={availability}
+          counts={productsRes?.counts}
+        />
 
         {products.length === 0 ? (
           <div className="bg-surface border border-slate-200 rounded-2xl p-10 text-center text-slate-500">

@@ -184,4 +184,24 @@ export class AdminCatalogController {
   getStockAlertsSummary() {
     return this.catalogService.getStockAlertsSummary();
   }
+
+  // --- Reviews & Contact Messages ---
+
+  @Get('reviews')
+  @RequirePermissions('catalog:read')
+  listReviews() {
+    return this.catalogService.listAdminReviews();
+  }
+
+  @Delete('reviews/:id')
+  @RequirePermissions('catalog:write')
+  deleteReview(@Param('id') id: string) {
+    return this.catalogService.deleteAdminReview(id);
+  }
+
+  @Get('contact-messages')
+  @RequirePermissions('dashboard:read')
+  listContactMessages() {
+    return this.catalogService.listAdminContactMessages();
+  }
 }

@@ -147,6 +147,18 @@ export class Product {
   @Prop({ type: Boolean, default: false })
   isFeatured: boolean;
 
+  @Prop({ type: Number, default: 0, min: 0, max: 5 })
+  averageRating: number;
+
+  @Prop({ type: Number, default: 0, min: 0 })
+  reviewCount: number;
+
+  @Prop({ type: Number, default: 0, min: 0 })
+  salesCount: number;
+
+  @Prop({ type: Number, default: 0, min: 0 })
+  viewCount: number;
+
   @Prop({ type: LocalizedTextSubdoc })
   badge?: LocalizedTextSubdoc;
 
