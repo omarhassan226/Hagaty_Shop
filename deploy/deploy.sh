@@ -46,6 +46,12 @@ npm --workspace=@hagaty/validation run build
 npm --workspace=@hagaty/api run build
 
 echo "==> 4. Building Next.js Storefront & Admin Dashboard..."
+# Auto-dodge any root-owned cache files inside .next so next build never fails with EACCES
+for app_dir in apps/storefront apps/admin; do
+  if [ -d "$app_dir/.next" ] && ! rm -rf "$app_dir/.next" 2>/dev/null; then
+    mv "$app_dir/.next" "$app_dir/.next_old_$(date +%s)" 2>/dev/null || true
+  fi
+done
 npm --workspace=@hagaty/storefront run build
 npm --workspace=@hagaty/admin run build
 
