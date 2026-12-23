@@ -31,13 +31,14 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
 done < .env
 
 export NEXT_TELEMETRY_DISABLED=1
+export PATH="$ROOT_DIR/node_modules/.bin:$HOME/.local/bin:$PATH"
 mkdir -p logs apps/api/uploads
 
 echo "==> 1. Pulling latest code..."
 git pull --ff-only
 
 echo "==> 2. Installing dependencies (including devDependencies for TypeScript/Next.js builds)..."
-npm ci --include=dev
+NODE_ENV=development npm ci --include=dev
 
 echo "==> 3. Building shared packages & API..."
 npm --workspace=@hagaty/shared-types run build
@@ -53,7 +54,7 @@ pm2 startOrReload ecosystem.config.cjs --update-env
 pm2 save
 
 echo "==> 6. Verifying API health..."
-sleep 3
+sleep 4
 curl -fsS "http://127.0.0.1:${API_PORT:-4000}/api/v1/health" && echo ""
 
 echo ""
