@@ -1,22 +1,16 @@
 import Link from 'next/link';
 import {
-  Bot,
-  Gift,
-  LayoutGrid,
   MapPin,
-  PhoneCall,
   ShieldCheck,
   Sparkles,
-  Tag,
   Truck,
-  Wand2,
 } from 'lucide-react';
 import type { Locale, PublicCategoryDto } from '@hagaty/shared-types';
-import { pickLocalized } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
 import { CartBadgeLink } from './CartBadgeLink';
 import { LiveSearchBar } from './LiveSearchBar';
 import { GmailUpdatesBox } from './GmailUpdatesBox';
+import { StoreNavBar } from './StoreNavBar';
 
 export function StoreHeader({
   locale,
@@ -71,55 +65,7 @@ export function StoreHeader({
         <CartBadgeLink locale={locale} switchHref={`/${otherLocale}${currentPath}`} />
       </div>
 
-      <nav className="border-t border-slate-100 bg-surface overflow-x-auto">
-        <div className="hagaty-container flex items-center gap-5 h-11 text-sm whitespace-nowrap">
-          <Link
-            href={`/${locale}/ai-concierge`}
-            className="inline-flex items-center gap-1.5 text-white bg-gradient-to-r from-slate-900 to-teal-800 hover:from-teal-800 hover:to-slate-900 px-3 py-1 rounded-full text-xs font-bold shadow-sm transition-all"
-          >
-            <Bot className="w-3.5 h-3.5 text-amber-300" />
-            <span>{locale === 'ar' ? 'مستشار حاجاتي AI' : 'HAGATY AI Stylist'}</span>
-          </Link>
-          <Link
-            href={`/${locale}/build-bundle`}
-            className="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold transition-colors"
-          >
-            <Gift className="w-3.5 h-3.5" />
-            <span>{locale === 'ar' ? 'صمّم بوكس هديتك (خصم 15%)' : 'Build Gift Box (15% OFF)'}</span>
-          </Link>
-          <Link
-            href={`/${locale}/finder`}
-            className="inline-flex items-center gap-1.5 text-brand-dark bg-brand-soft hover:bg-teal-100 border border-teal-200 px-3 py-1 rounded-full text-xs font-bold transition-colors"
-          >
-            <Wand2 className="w-3.5 h-3.5" />
-            <span>{locale === 'ar' ? 'مساعد الاختيار الذكي' : 'Smart Finder'}</span>
-          </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/${locale}/category/${cat.slug}`}
-              className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
-            >
-              <Tag className="w-3.5 h-3.5 text-brand-primary/70" />
-              <span>{pickLocalized(cat.name, locale)}</span>
-            </Link>
-          ))}
-          <Link
-            href={`/${locale}/search`}
-            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
-          >
-            <LayoutGrid className="w-3.5 h-3.5 text-brand-primary/70" />
-            <span>{locale === 'ar' ? 'كل المنتجات' : 'Shop All'}</span>
-          </Link>
-          <Link
-            href={`/${locale}/contact`}
-            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-brand-primary font-semibold transition-colors"
-          >
-            <PhoneCall className="w-3.5 h-3.5 text-brand-primary/70" />
-            <span>{locale === 'ar' ? 'تواصل معنا' : 'Contact Us'}</span>
-          </Link>
-        </div>
-      </nav>
+      <StoreNavBar locale={locale} categories={categories} />
     </header>
   );
 }

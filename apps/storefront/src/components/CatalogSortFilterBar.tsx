@@ -1,7 +1,18 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDownWideNarrow, CheckCircle2, Filter, Flame, PackageX, Sparkles, Tag } from 'lucide-react';
+import {
+  ArrowDownWideNarrow,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Filter,
+  Flame,
+  PackageX,
+  Sparkles,
+  Tag,
+} from 'lucide-react';
 import type { Locale, ProductSortOption, StockFilterOption } from '@hagaty/shared-types';
 
 const SORT_OPTIONS: Array<{
@@ -33,8 +44,28 @@ export function CatalogSortFilterBar({
   extraQuery?: Record<string, string | undefined>;
 }) {
   const router = useRouter();
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onOutside(e: MouseEvent) {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSortOpen(false);
+    }
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   function navigate(nextSort: string, nextAvail: string) {
+    setSortOpen(false);
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(extraQuery)) {
       if (v) params.set(k, v);
@@ -48,6 +79,9 @@ export function CatalogSortFilterBar({
   const allCount = counts?.all ?? 0;
   const inStockCount = counts?.inStock ?? 0;
   const soldOutCount = counts?.soldOut ?? 0;
+
+  const activeSortObj =
+    SORT_OPTIONS.find((o) => o.value === currentSort) ?? SORT_OPTIONS[0]!;
 
   const filterButtons: Array<{
     key: StockFilterOption;
@@ -111,7 +145,9 @@ export function CatalogSortFilterBar({
 
         <button
           type="button"
-          onClick={() => navigate(currentSort === 'offers' ? 'newest' : 'offers', currentAvailability)}
+          onClick={() =>
+            navigate(currentSort === 'offers' ? 'newest' : 'offers', currentAvailability)
+          }
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
             currentSort === 'offers'
               ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
@@ -125,7 +161,10 @@ export function CatalogSortFilterBar({
         <button
           type="button"
           onClick={() =>
-            navigate(currentSort === 'best_selling' ? 'newest' : 'best_selling', currentAvailability)
+            navigate(
+              currentSort === 'best_selling' ? 'newest' : 'best_selling',
+              currentAvailability,
+            )
           }
           className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
             currentSort === 'best_selling'
@@ -138,27 +177,52 @@ export function CatalogSortFilterBar({
         </button>
       </div>
 
-      {/* Sort Select */}
-      <div className="flex items-center gap-2 shrink-0">
-        <label
-          htmlFor="catalog-sort-select"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted whitespace-nowrap"
+      {/* Custom Luxury Sort Dropdown */}
+      <div ref={sortRef} className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setSortOpen((o) => !o)}
+          className={`w-full lg:w-auto inline-flex items-center justify-between gap-2.5 rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+            sortOpen
+              ? 'border-brand-primary bg-brand-soft/60 text-brand-dark ring-2 ring-brand-primary/20'
+              : 'border-line bg-surface-muted/80 text-ink hover:border-brand-primary'
+          }`}
         >
-          <ArrowDownWideNarrow className="w-4 h-4 text-brand-primary" />
-          <span>{locale === 'ar' ? 'ترتيب حسب:' : 'Sort by:'}</span>
-        </label>
-        <select
-          id="catalog-sort-select"
-          value={currentSort}
-          onChange={(e) => navigate(e.target.value, currentAvailability)}
-          className="rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs sm:text-sm font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-        >
-          {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {locale === 'ar' ? opt.labelAr : opt.labelEn}
-            </option>
-          ))}
-        </select>
+          <span className="inline-flex items-center gap-1.5">
+            <ArrowDownWideNarrow className="w-4 h-4 text-brand-primary" />
+            <span>
+              {locale === 'ar' ? activeSortObj.labelAr : activeSortObj.labelEn}
+            </span>
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-ink-muted transition-transform ${
+              sortOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {sortOpen && (
+          <div className="absolute top-full mt-2 end-0 w-64 rounded-2xl bg-surface/98 backdrop-blur-xl border border-line shadow-2xl p-2 z-40 space-y-1">
+            {SORT_OPTIONS.map((opt) => {
+              const selected = opt.value === currentSort;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => navigate(opt.value, currentAvailability)}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-start transition-colors ${
+                    selected
+                      ? 'bg-brand-soft text-brand-dark'
+                      : 'text-ink hover:bg-surface-muted'
+                  }`}
+                >
+                  <span>{locale === 'ar' ? opt.labelAr : opt.labelEn}</span>
+                  {selected && <Check className="w-4 h-4 text-brand-primary shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
