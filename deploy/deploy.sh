@@ -38,7 +38,7 @@ echo "==> 1. Pulling latest code..."
 git pull --ff-only
 
 echo "==> 2. Installing dependencies (including devDependencies for TypeScript/Next.js builds)..."
-NODE_ENV=development npm ci --include=dev
+NODE_ENV=development npm install --include=dev --no-audit --no-fund
 
 echo "==> 3. Building shared packages & API..."
 npm --workspace=@hagaty/shared-types run build
