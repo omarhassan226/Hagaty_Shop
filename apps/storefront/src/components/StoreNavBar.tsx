@@ -98,7 +98,7 @@ export function StoreNavBar({
   ];
 
   return (
-    <nav ref={navRef} className="border-t border-line/70 bg-surface/95 relative z-20">
+    <nav ref={navRef} className="border-t border-line bg-surface relative z-20">
       <div className="hagaty-container h-12 flex items-center justify-between gap-3">
         {/* Desktop Clean Bar */}
         <div className="hidden md:flex items-center gap-2">
@@ -125,7 +125,7 @@ export function StoreNavBar({
             </button>
 
             {openDropdown === 'categories' && (
-              <div className="absolute top-full mt-2 start-0 w-[520px] max-w-[90vw] rounded-3xl bg-surface/98 backdrop-blur-xl border border-line shadow-2xl p-5 z-50 space-y-4">
+              <div className="hagaty-dropdown-enter absolute top-full mt-2 start-0 w-[520px] max-w-[90vw] rounded-3xl bg-surface border border-line shadow-[0_20px_50px_rgba(15,23,42,0.16)] p-5 z-50 space-y-4">
                 <div className="flex items-center justify-between border-b border-line pb-2.5">
                   <span className="text-xs font-bold text-ink-muted">
                     {locale === 'ar' ? 'تصفح حسب القسم' : 'Browse by Category'}
@@ -217,7 +217,7 @@ export function StoreNavBar({
             </button>
 
             {openDropdown === 'smart' && (
-              <div className="absolute top-full mt-2 start-0 w-[390px] max-w-[90vw] rounded-3xl bg-surface/98 backdrop-blur-xl border border-line shadow-2xl p-3.5 z-50 space-y-2">
+              <div className="hagaty-dropdown-enter absolute top-full mt-2 start-0 w-[390px] max-w-[90vw] rounded-3xl bg-surface border border-line shadow-[0_20px_50px_rgba(15,23,42,0.16)] p-3.5 z-50 space-y-2">
                 {smartTools.map(({ href, title, desc, Icon, accent }) => (
                   <Link
                     key={href}
@@ -298,12 +298,12 @@ export function StoreNavBar({
       {/* Full-Height Mobile Navigation Slide-Over Drawer */}
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 md:hidden flex justify-start bg-slate-950/50 backdrop-blur-[3px]"
+          className="hagaty-backdrop-enter fixed inset-0 z-50 md:hidden flex justify-start bg-slate-950/50 backdrop-blur-[3px]"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="h-full w-full max-w-sm bg-surface shadow-2xl border-e border-line flex flex-col"
+            className="hagaty-drawer-start-enter h-full w-full max-w-sm bg-surface shadow-2xl border-e border-line flex flex-col"
           >
             <div className="px-5 py-4 border-b border-line flex items-center justify-between">
               <div className="inline-flex items-center gap-2 font-bold text-base text-brand-primary">

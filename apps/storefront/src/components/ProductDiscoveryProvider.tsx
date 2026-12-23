@@ -123,11 +123,11 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
       {/* Quick-View Modal */}
       {qvProduct && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="hagaty-backdrop-enter fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setQuickView(null)}
         >
           <div
-            className="bg-surface border border-line rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6"
+            className="hagaty-modal-enter bg-surface border border-line rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -285,11 +285,11 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
       {/* Side-by-Side Comparison Matrix Modal */}
       {compareModalOpen && compareList.length > 0 && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="hagaty-backdrop-enter fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setCompareModalOpen(false)}
         >
           <div
-            className="bg-surface border border-line rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-auto shadow-2xl p-5 sm:p-6 space-y-4"
+            className="hagaty-modal-enter bg-surface border border-line rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-auto shadow-2xl p-5 sm:p-6 space-y-4"
             onClick={() => setCompareModalOpen(false)}
           >
             <div className="flex items-center justify-between" onClick={(e) => e.stopPropagation()}>

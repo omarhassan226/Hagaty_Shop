@@ -116,7 +116,7 @@ export function LiveSearchBar({
       </form>
 
       {open && query.trim().length >= 2 && (
-        <div className="absolute top-full mt-2 start-0 end-0 bg-surface/98 backdrop-blur-xl border border-line rounded-2xl shadow-xl overflow-hidden z-50">
+        <div className="hagaty-dropdown-enter absolute top-full mt-2 start-0 end-0 bg-surface border border-line rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.16)] overflow-hidden z-50">
           {loading && results.length === 0 ? (
             <div className="p-4 text-xs text-ink-muted flex items-center justify-center gap-2">
               <Spinner className="w-4 h-4 text-brand-primary" />

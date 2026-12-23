@@ -202,7 +202,7 @@ export function CatalogSortFilterBar({
         </button>
 
         {sortOpen && (
-          <div className="absolute top-full mt-2 end-0 w-64 rounded-2xl bg-surface/98 backdrop-blur-xl border border-line shadow-2xl p-2 z-40 space-y-1">
+          <div className="hagaty-dropdown-enter absolute top-full mt-2 end-0 w-64 rounded-2xl bg-surface border border-line shadow-[0_20px_50px_rgba(15,23,42,0.16)] p-2 z-40 space-y-1">
             {SORT_OPTIONS.map((opt) => {
               const selected = opt.value === currentSort;
               return (

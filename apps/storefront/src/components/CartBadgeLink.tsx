@@ -224,12 +224,12 @@ export function CartBadgeLink({
 
         {menuOpen && (
           <div
-            className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
+            className="hagaty-backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
             onClick={() => setMenuOpen(false)}
           >
             <aside
               onClick={(e) => e.stopPropagation()}
-              className="h-full w-full max-w-xs bg-surface shadow-2xl border-s border-line flex flex-col"
+              className="hagaty-drawer-end-enter h-full w-full max-w-xs bg-surface shadow-2xl border-s border-line flex flex-col"
             >
               <div className="px-5 py-4 border-b border-line flex items-center justify-between">
                 <span className="font-bold text-base text-ink">

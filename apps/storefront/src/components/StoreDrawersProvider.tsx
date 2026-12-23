@@ -137,12 +137,12 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
       {active && (
         <div
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px] transition-opacity"
+          className="hagaty-backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
           onClick={closeDrawer}
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="h-full w-full max-w-md bg-surface shadow-2xl border-s border-line flex flex-col animate-in slide-in-from-end duration-200"
+            className="hagaty-drawer-end-enter h-full w-full max-w-md bg-surface shadow-2xl border-s border-line flex flex-col"
           >
             {/* ==================== CART DRAWER ==================== */}
             {active === 'cart' && (

@@ -25,7 +25,7 @@ export function StoreHeader({
   const otherLocale: Locale = locale === 'ar' ? 'en' : 'ar';
 
   return (
-    <header className="bg-surface/95 backdrop-blur-md border-b border-line sticky top-0 z-30 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <header className="bg-surface border-b border-line sticky top-0 z-30 shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
       <div className="bg-slate-950 text-slate-100 text-[11px] sm:text-xs py-1.5 px-4">
         <div className="hagaty-container flex items-center justify-center gap-3 flex-wrap font-medium">
           <span className="inline-flex items-center gap-1.5">
