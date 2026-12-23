@@ -6,8 +6,14 @@ import type {
   PublicProductDto,
 } from '@hagaty/shared-types';
 
+const SERVER_API_URL =
+  process.env.INTERNAL_API_URL ||
+  `http://127.0.0.1:${process.env.API_PORT || '4000'}/api/v1`;
+
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+  typeof window === 'undefined'
+    ? SERVER_API_URL
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
