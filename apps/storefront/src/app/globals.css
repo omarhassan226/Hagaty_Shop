@@ -333,13 +333,133 @@ img:not([data-no-lightbox='true']) {
   box-shadow: 0 18px 34px -16px rgba(15, 118, 110, 0.22);
 }
 
+/* ==========================================================================
+   Seasonal Hero Animations (Winter Snowfall, Summer Bokeh, Float, Marquee)
+   ========================================================================== */
+@keyframes hagatySnowfall {
+  0% {
+    transform: translate3d(0, -12%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(26px, 112%, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hagatyBokehFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(-14px, -22px, 0) scale(1.18);
+    opacity: 0.9;
+  }
+}
+
+@keyframes hagatyFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes hagatyAurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -16px, 0) scale(1.12);
+  }
+}
+
+@keyframes hagatyMarqueeLtr {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes hagatyMarqueeRtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.hagaty-snowflake {
+  position: absolute;
+  top: -10%;
+  pointer-events: none;
+  animation-name: hagatySnowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.hagaty-bokeh {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation-name: hagatyBokehFloat;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.hagaty-float {
+  animation: hagatyFloat 4.2s ease-in-out infinite;
+}
+
+.hagaty-float-delayed {
+  animation: hagatyFloat 5s ease-in-out 1.1s infinite;
+}
+
+.hagaty-aurora {
+  animation: hagatyAurora 9s ease-in-out infinite;
+}
+
+.hagaty-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: hagatyMarqueeLtr 28s linear infinite;
+}
+
+[dir='rtl'] .hagaty-marquee-track {
+  animation-name: hagatyMarqueeRtl;
+}
+
+.hagaty-marquee-wrap:hover .hagaty-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hagaty-splash__logo,
   .hagaty-splash__ring,
   .hagaty-splash__dots i,
   .hagaty-fade-in-up,
   .hagaty-zoom-fade,
-  .hagaty-shimmer {
+  .hagaty-shimmer,
+  .hagaty-snowflake,
+  .hagaty-bokeh,
+  .hagaty-float,
+  .hagaty-float-delayed,
+  .hagaty-aurora,
+  .hagaty-marquee-track {
     animation: none;
   }
   .hagaty-luxury-card:hover {

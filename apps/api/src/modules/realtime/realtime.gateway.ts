@@ -59,7 +59,8 @@ export class RealtimeGateway implements OnGatewayConnection {
     const env = getEnv();
     const cookies = parseCookieHeader(client.handshake.headers.cookie);
 
-    // 1. Check Admin cookie
+    // 1. Check Admin cookie (do NOT return early so same-browser admin+customer testing still joins customer room!)
+    let isAdmin = false;
     const adminToken = cookies[ADMIN_ACCESS_COOKIE];
     if (adminToken) {
       try {
@@ -74,20 +75,18 @@ export class RealtimeGateway implements OnGatewayConnection {
           };
           client.data.auth = authData;
           await client.join('admin:global');
-          client.emit('connection:ready', {
-            scope: 'admin',
-            serverTime: new Date().toISOString(),
-          });
-          return;
+          isAdmin = true;
         }
       } catch {
-        // fall through to guest chat check
+        // fall through to customer / guest chat check
       }
     }
 
     // 2. Check Customer Auth cookie and/or Guest Chat cookie
-    let authenticated = false;
-    const authData: SocketAuthData = { kind: 'guest_chat' };
+    let authenticated = isAdmin;
+    const authData: SocketAuthData = isAdmin
+      ? (client.data.auth as SocketAuthData)
+      : { kind: 'guest_chat' };
 
     const custToken = cookies[CUSTOMER_ACCESS_COOKIE];
     if (custToken) {
@@ -97,7 +96,9 @@ export class RealtimeGateway implements OnGatewayConnection {
           { secret: env.JWT_CUSTOMER_ACCESS_SECRET },
         );
         if (custPayload.scope === 'customer') {
-          authData.kind = 'customer';
+          if (!isAdmin) {
+            authData.kind = 'customer';
+          }
           authData.customerId = custPayload.sub;
           await client.join(`customer:${custPayload.sub}`);
           authenticated = true;
@@ -105,6 +106,15 @@ export class RealtimeGateway implements OnGatewayConnection {
       } catch {
         // ignore invalid customer token
       }
+    }
+
+    if (isAdmin) {
+      client.data.auth = authData;
+      client.emit('connection:ready', {
+        scope: 'admin',
+        serverTime: new Date().toISOString(),
+      });
+      return;
     }
 
     const chatToken = cookies[CHAT_TOKEN_COOKIE];

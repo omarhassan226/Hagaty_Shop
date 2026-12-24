@@ -24,6 +24,7 @@ import { StoreFooter, StoreHeader } from '../../components/StoreChrome';
 import { ProductCard } from '../../components/ProductCard';
 import { RecentlyViewedShelf } from '../../components/CompetitiveFeatures';
 import { LuxuryLazyImage, ScrollReveal } from '../../components/LuxuryMotion';
+import { SeasonalHeroBanner } from '../../components/SeasonalHeroBanner';
 
 export async function generateMetadata({
   params,
@@ -74,23 +75,11 @@ export default async function StoreHomePage({
       <StoreHeader locale={locale} categories={categories} currentPath="" />
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="bg-gradient-to-b from-brand-soft to-surface-muted py-10 sm:py-14 px-4">
-          <ScrollReveal className="max-w-4xl mx-auto text-center space-y-4">
-            <span className="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
-              {t.tagline}
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 leading-tight">
-              {t.heroTitle}
-            </h1>
-            <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto">
-              {t.heroSubtitle}
-            </p>
-          </ScrollReveal>
-        </section>
+        {/* Dynamic Seasonal Hero (Winter Snow / Summer Breeze) + Luxury Marquee */}
+        <SeasonalHeroBanner locale={locale} />
 
         {/* Trust Bar */}
-        <section className="hagaty-container -mt-4">
+        <section className="hagaty-container pt-6">
           <ScrollReveal delayMs={80}>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-line rounded-2xl p-4 shadow-sm">
               {[
@@ -232,7 +221,7 @@ export default async function StoreHomePage({
         </section>
 
         {/* Featured Products */}
-        <section className="hagaty-container pt-12">
+        <section id="featured-products" className="hagaty-container pt-12 scroll-mt-24">
           <ScrollReveal>
             <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
               <Star className="w-5 h-5 text-brand-accent" />

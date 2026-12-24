@@ -55,6 +55,7 @@ export function CustomerAuthProvider({
     try {
       const res = await fetch(`${API_URL}/me/notifications`, {
         credentials: 'include',
+        cache: 'no-store',
       });
       if (!res.ok) return;
       const json = await res.json();
@@ -119,10 +120,11 @@ export function CustomerAuthProvider({
       (payload: { notification?: CustomerNotificationDto }) => {
         if (!payload?.notification) return;
         const n = payload.notification;
-        setNotifications((prev) =>
-          prev.some((x) => x.id === n.id) ? prev : [n, ...prev],
-        );
-        setUnreadNotifs((c) => c + 1);
+        setNotifications((prev) => {
+          if (prev.some((x) => x.id === n.id)) return prev;
+          setUnreadNotifs((c) => c + 1);
+          return [n, ...prev];
+        });
         setLiveToast(n);
         window.setTimeout(() => {
           setLiveToast((cur) => (cur?.id === n.id ? null : cur));
@@ -130,7 +132,27 @@ export function CustomerAuthProvider({
       },
     );
 
+    // Keep badge synced on reconnect, tab focus, and a light 15s fallback poll
+    socket.on('connect', () => {
+      if (user?.id) void refreshNotifications();
+    });
+
+    const onFocus = () => {
+      if (user?.id) void refreshNotifications();
+    };
+    window.addEventListener('focus', onFocus);
+
+    const pollId = user?.id
+      ? window.setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            void refreshNotifications();
+          }
+        }, 15000)
+      : null;
+
     return () => {
+      window.removeEventListener('focus', onFocus);
+      if (pollId) window.clearInterval(pollId);
       socket.disconnect();
     };
   }, [user?.id]);
