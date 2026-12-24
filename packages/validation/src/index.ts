@@ -194,12 +194,41 @@ export const updateStoreSettingsSchema = z.object({
   storeName: z.string().trim().min(1).optional(),
   defaultPackagingCost: z.coerce.number().min(0).optional(),
   inventoryBudgetCapEgp: z.coerce.number().min(0).optional(),
-  supportHoursAr: z.string().trim().optional(),
-  vodafoneCashNumber: z.string().trim().max(25).optional(),
-  instapayNumber: z.string().trim().max(25).optional(),
-  instapayHandle: z.string().trim().max(80).optional(),
-  instapayPaymentLink: z.string().trim().max(300).optional(),
-  instapayQrImageUrl: z.string().trim().max(500).optional(),
+  supportHoursAr: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
+  vodafoneCashNumber: z
+    .string()
+    .trim()
+    .max(30)
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
+  instapayNumber: z
+    .string()
+    .trim()
+    .max(30)
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
+  instapayHandle: z
+    .string()
+    .trim()
+    .max(120)
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
+  instapayPaymentLink: z
+    .string()
+    .trim()
+    .max(1000)
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
+  instapayQrImageUrl: z
+    .string()
+    .trim()
+    .max(1000)
+    .nullish()
+    .transform((v) => (v == null ? undefined : v)),
   deliveryZones: z
     .array(
       z.object({

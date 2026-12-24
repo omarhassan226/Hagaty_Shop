@@ -198,7 +198,7 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    fetch(`${API_URL}/store-settings/public`)
+    fetch(`${API_URL}/store-settings/public`, { cache: 'no-store' })
       .then((r) => r.json())
       .then((json) => {
         if (json?.success && json.data?.paymentConfig) {

@@ -586,20 +586,55 @@ export class CatalogService {
     return toContentPage(doc);
   }
 
+  private serializeAdminStoreSettings(doc: StoreSettingsDocument | null) {
+    if (!doc) {
+      return {
+        storeName: 'HAGATY',
+        defaultLanguage: 'ar',
+        currency: 'EGP',
+        defaultPackagingCost: 15,
+        inventoryBudgetCapEgp: 8000,
+        freeShippingThresholdEgp: 450,
+        supportHoursAr: 'يوميًا من 10 صباحًا حتى 10 مساءً',
+        vodafoneCashNumber: '01066035716',
+        instapayNumber: '01066035716',
+        instapayHandle: '',
+        instapayPaymentLink: '',
+        instapayQrImageUrl: '',
+        deliveryZones: [],
+      };
+    }
+    const obj = doc.toObject();
+    return {
+      ...obj,
+      vodafoneCashNumber: obj.vodafoneCashNumber ?? '01066035716',
+      instapayNumber: obj.instapayNumber ?? '01066035716',
+      instapayHandle: obj.instapayHandle ?? '',
+      instapayPaymentLink: obj.instapayPaymentLink ?? '',
+      instapayQrImageUrl: obj.instapayQrImageUrl ?? '',
+    };
+  }
+
   async getAdminStoreSettings() {
     const doc = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
-    return doc;
+    return this.serializeAdminStoreSettings(doc);
   }
 
   async updateStoreSettings(data: Record<string, unknown>) {
+    const cleanSet: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) {
+        cleanSet[key] = value;
+      }
+    }
     const doc = await this.settingsModel
       .findOneAndUpdate(
         { singletonKey: 'default' },
-        { $set: data },
+        { $set: cleanSet },
         { new: true, upsert: true },
       )
       .exec();
-    return doc;
+    return this.serializeAdminStoreSettings(doc);
   }
 
   // ==================== BACK-IN-STOCK ALERTS ====================

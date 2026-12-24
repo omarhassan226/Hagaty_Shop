@@ -7,6 +7,7 @@ export async function adminFetch<T>(
 ): Promise<{ ok: boolean; data?: T; error?: string }> {
   try {
     const res = await fetch(`${API_URL}${path}`, {
+      cache: 'no-store',
       ...options,
       credentials: 'include',
       headers: {
