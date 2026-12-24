@@ -1345,17 +1345,41 @@ export class OrdersService {
 
   private async getDeliveryZoneOrThrow(governorate: CanalGovernorate) {
     const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
-    const zone = settings?.deliveryZones.find(
+    const configured = settings?.deliveryZones.find(
       (z) => z.governorate === governorate && z.isActive,
     );
-    if (!zone) {
-      throw new AppException(
-        'OUTSIDE_DELIVERY_AREA',
-        'نأسف، التوصيل متاح حاليًا لمدن القناة فقط (الإسماعيلية، السويس، بورسعيد)',
-        HttpStatus.BAD_REQUEST,
-      );
+    if (configured) {
+      return configured;
     }
-    return zone;
+
+    // Smart nationwide Egypt shipping defaults for all 27 governorates
+    const lowerEgyptFast = new Set<string>([
+      'Cairo',
+      'Giza',
+      'Alexandria',
+      'Ismailia',
+      'Suez',
+      'Port Said',
+      'Dakahlia',
+      'Sharqia',
+      'Qalyubia',
+      'Gharbia',
+      'Monufia',
+      'Beheira',
+      'Kafr El Sheikh',
+      'Damietta',
+    ]);
+    const isFastZone = lowerEgyptFast.has(governorate);
+    return {
+      governorate,
+      areas: [],
+      customerShippingFee: isFastZone ? 55 : 75,
+      estimatedCourierCost: isFastZone ? 60 : 80,
+      estimatedDeliveryTextAr: isFastZone
+        ? 'خلال 1 إلى 3 أيام عمل'
+        : 'خلال 2 إلى 4 أيام عمل',
+      isActive: true,
+    };
   }
 
   private async recomputeCustomerStats(phone: string) {

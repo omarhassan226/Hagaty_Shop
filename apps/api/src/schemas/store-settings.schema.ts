@@ -1,13 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
-import type { CanalGovernorate } from '@hagaty/shared-types';
+import { EGYPT_GOVERNORATES, type EgyptGovernorate } from '@hagaty/shared-types';
 
 export type StoreSettingsDocument = HydratedDocument<StoreSettings>;
 
 @Schema({ _id: false })
 export class DeliveryZone {
-  @Prop({ required: true, enum: ['Ismailia', 'Suez', 'Port Said'] })
-  governorate: CanalGovernorate;
+  @Prop({ required: true, enum: [...EGYPT_GOVERNORATES] })
+  governorate: EgyptGovernorate;
 
   @Prop({ type: [String], default: [] })
   areas: string[];

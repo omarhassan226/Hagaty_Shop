@@ -201,8 +201,8 @@ export default function CartPage() {
               </div>
               <p className="text-xs text-slate-500">
                 {locale === 'ar'
-                  ? 'رسوم الشحن تُحسب بدقة في الخطوة التالية حسب محافظتك (الإسماعيلية، السويس، بورسعيد).'
-                  : 'Delivery fee is calculated at checkout for Canal cities (Ismailia, Suez, Port Said).'}
+                  ? 'رسوم الشحن تُحسب بدقة في الخطوة التالية حسب محافظتك (الشحن متاح لجميع محافظات مصر).'
+                  : 'Delivery fee is calculated at checkout across all 27 Egyptian governorates.'}
               </p>
               <Link
                 href={`/${locale}/checkout`}

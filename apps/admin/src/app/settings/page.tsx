@@ -18,7 +18,7 @@ interface SettingsState {
   instapayPaymentLink: string;
   instapayQrImageUrl: string;
   deliveryZones: Array<{
-    governorate: 'Ismailia' | 'Suez' | 'Port Said';
+    governorate: string;
     areas: string[];
     customerShippingFee: number;
     estimatedCourierCost: number;
@@ -187,7 +187,9 @@ export default function AdminSettingsPage() {
 
               <div className="space-y-3">
                 <h2 className="font-bold text-sm text-slate-800">
-                  {locale === 'ar' ? 'مناطق الشحن لمدن القناة' : 'Canal Cities Delivery Zones'}
+                  {locale === 'ar'
+                    ? 'مناطق الشحن المخصصة (التوصيل مفعّل تلقائيًا لجميع الـ 27 محافظة في مصر)'
+                    : 'Custom Delivery Zones (All 27 Egyptian Governorates Active Automatically)'}
                 </h2>
                 {settings.deliveryZones.map((zone, idx) => (
                   <div

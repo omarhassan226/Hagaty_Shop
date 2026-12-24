@@ -296,10 +296,10 @@ export function buildVerifiedCuratedBox(
     subtitle:
       locale === 'ar'
         ? freeShippingUnlocked
-          ? 'يشمل الخصم التلقائي + شحن مجاني لمدن القناة + كارت إهداء مطبوع!'
+          ? 'يشمل الخصم التلقائي + شحن مجاني لكل محافظات مصر + كارت إهداء مطبوع!'
           : 'يشمل خصم البوكس التلقائي + كارت إهداء مطبوع مجانًا!'
         : freeShippingUnlocked
-          ? 'Includes auto box discount + FREE Canal Cities delivery + printed gift card!'
+          ? 'Includes auto box discount + FREE shipping across Egypt + printed gift card!'
           : 'Includes auto box discount + free luxury printed gift card!',
     items: picked,
     rawSubtotal,

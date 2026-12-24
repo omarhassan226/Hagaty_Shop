@@ -306,8 +306,8 @@ export default function SmartFinderPage() {
                   </h2>
                   <p className="text-xs text-ink-muted mt-0.5">
                     {locale === 'ar'
-                      ? 'كل المنتجات دي متوفرة فعليًا في المخزون وجاهزة للتوصيل لمدن القناة.'
-                      : 'All matches are currently in stock and ready for Canal cities delivery.'}
+                      ? 'كل المنتجات دي متوفرة فعليًا في المخزون وجاهزة للتوصيل لجميع محافظات مصر.'
+                      : 'All matches are currently in stock and ready for nationwide delivery across Egypt.'}
                   </p>
                 </div>
                 <button

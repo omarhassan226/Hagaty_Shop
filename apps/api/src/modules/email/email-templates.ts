@@ -42,7 +42,7 @@ function wrapLuxuryLayout(params: {
                 حاجاتي <span style="font-size:14px;font-weight:600;color:#ccfbf1;letter-spacing:3px;">HAGATY</span>
               </div>
               <div style="display:inline-block;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:3px 14px;color:#fde68a;font-size:11px;font-weight:700;letter-spacing:0.5px;margin-top:8px;">
-                ✨ منتجات منتقاة لمدن القناة
+                ✨ منتجات منتقاة لجميع محافظات مصر
               </div>
             </td>
           </tr>
@@ -57,7 +57,7 @@ function wrapLuxuryLayout(params: {
           <!-- Footer -->
           <tr>
             <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 24px;text-align:center;font-size:12px;color:#64748b;line-height:1.8;">
-              <div style="font-weight:700;color:#0f766e;margin-bottom:4px;">حاجاتي HAGATY — الإسماعيلية • السويس • بورسعيد</div>
+              <div style="font-weight:700;color:#0f766e;margin-bottom:4px;">حاجاتي HAGATY — توصيل سريع لجميع محافظات مصر</div>
               <div>الدفع عند الاستلام أو عبر فودافون كاش وإنستاباي • توصيل سريع لحد باب البيت</div>
               <div style="margin-top:10px;">
                 <a href="${safeSiteUrl}/ar" style="color:#0f766e;text-decoration:none;font-weight:700;margin:0 8px;">تصفح المتجر</a>
@@ -85,7 +85,7 @@ export function renderWelcomeEmail(params: { siteUrl: string; unsubscribeUrl?: s
   const bodyHtml = `
     <h1 style="margin:0 0 12px;font-size:22px;color:#0f172a;">نوّرتنا في حاجاتي! 🎉</h1>
     <p style="margin:0 0 16px;font-size:15px;color:#334155;line-height:1.8;">
-      شكرًا لاشتراكك في تنبيهات <strong>حاجاتي</strong>. هتكون أول واحد يعرف بكل منتج جديد ينزل، الباقات الحصرية، وكوبونات الخصم الخاصة لعملاء مدن القناة.
+      شكرًا لاشتراكك في تنبيهات <strong>حاجاتي</strong>. هتكون أول واحد يعرف بكل منتج جديد ينزل، الباقات الحصرية، وكوبونات الخصم الخاصة لعملائنا في كل محافظات مصر.
     </p>
     <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:16px;padding:16px;margin:18px 0;">
       <div style="font-weight:800;color:#115e59;margin-bottom:6px;">🎁 ميزة حصرية ليك:</div>
@@ -163,7 +163,7 @@ export function renderNewProductEmail(params: {
           : ''
       }
       <div style="font-size:12px;color:#64748b;margin-top:6px;">
-        الكمية محدودة • توصيل سريع للإسماعيلية والسويس وبورسعيد
+        الكمية محدودة • توصيل سريع لجميع محافظات مصر
       </div>
     </div>
     <div style="text-align:center;margin-top:22px;">

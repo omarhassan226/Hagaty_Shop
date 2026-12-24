@@ -130,12 +130,12 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
   const rotatingPerks =
     locale === 'ar'
       ? [
-          'توصيل سريع خلال 24 – 48 ساعة لمدن القناة',
+          'توصيل سريع لجميع محافظات مصر لحد باب البيت',
           'بوكس هدايا مخصص بخصم تلقائي حتى 15%',
           'الدفع عند الاستلام أو عبر إنستاباي وفودافون كاش',
         ]
       : [
-          'Fast 24–48h delivery across Canal Cities',
+          'Fast nationwide delivery across all of Egypt',
           'Custom Gift Box with up to 15% auto-discount',
           'Pay via COD, InstaPay, or Vodafone Cash',
         ];
@@ -154,7 +154,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
     locale === 'ar'
       ? [
           '✨ منتجات منتقاة بعناية وجودة مضمونة',
-          '🚚 توصيل سريع للإسماعيلية • السويس • بورسعيد',
+          '🚚 توصيل سريع لجميع محافظات مصر',
           '🎁 خصم تلقائي حتى 15% عند تصميم بوكس هديتك',
           '💳 الدفع عند الاستلام أو فودافون كاش وإنستاباي',
           '🤖 مستشار حاجاتي AI يرشحلك بالصورة والميزانية',
@@ -162,7 +162,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
         ]
       : [
           '✨ Handpicked Quality Products',
-          '🚚 Fast Delivery to Ismailia • Suez • Port Said',
+          '🚚 Fast Delivery Across All Egyptian Governorates',
           '🎁 Up to 15% Off Custom Gift Boxes',
           '💳 Cash on Delivery, Vodafone Cash & InstaPay',
           '🤖 HAGATY AI Visual & Gift Concierge',
@@ -423,10 +423,10 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
                   <Truck className="w-4 h-4" />
                 </span>
                 <div className="font-bold text-xs sm:text-sm text-white">
-                  {locale === 'ar' ? 'شحن سريع للقناة' : 'Fast Canal Delivery'}
+                  {locale === 'ar' ? 'شحن لكل المحافظات' : 'Nationwide Shipping'}
                 </div>
                 <div className="text-[11px] text-slate-200/80">
-                  {locale === 'ar' ? 'خلال 24 – 48 ساعة فقط' : 'Within 24 – 48 hours'}
+                  {locale === 'ar' ? 'توصيل سريع لكل مصر' : 'All 27 Egyptian governorates'}
                 </div>
               </div>
 

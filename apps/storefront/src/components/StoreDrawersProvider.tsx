@@ -197,7 +197,7 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
                           <span className="text-emerald-700 font-bold">
                             {locale === 'ar'
                               ? '🎉 مبروك! حصلت على شحن مجاني!'
-                              : '🎉 Free Canal Cities shipping unlocked!'}
+                              : '🎉 Free shipping across Egypt unlocked!'}
                           </span>
                         ) : (
                           <span>

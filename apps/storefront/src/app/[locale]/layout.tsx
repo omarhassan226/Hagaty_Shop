@@ -4,7 +4,7 @@ import { isValidLocale } from '../../lib/api';
 
 export const metadata: Metadata = {
   title: {
-    default: 'حاجاتي HAGATY | منتجات منتقاة لمدن القناة',
+    default: 'حاجاتي HAGATY | منتجات منتقاة لجميع محافظات مصر',
     template: '%s | حاجاتي HAGATY',
   },
 };

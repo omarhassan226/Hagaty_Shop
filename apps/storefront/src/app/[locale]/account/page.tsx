@@ -216,7 +216,7 @@ export default function CustomerAccountPage() {
         {/* Saved Addresses */}
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-slate-900">
-            {locale === 'ar' ? 'العناوين المحفوظة (مدن القناة)' : 'Saved Canal-City Addresses'}
+            {locale === 'ar' ? 'العناوين المحفوظة (جميع محافظات مصر)' : 'Saved Delivery Addresses'}
           </h2>
           <form
             onSubmit={handleAddAddress}

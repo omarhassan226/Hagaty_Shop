@@ -1,10 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import type {
-  CanalGovernorate,
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
+import {
+  EGYPT_GOVERNORATES,
+  type EgyptGovernorate,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
 } from '@hagaty/shared-types';
 
 export type OrderDocument = HydratedDocument<Order>;
@@ -23,8 +24,8 @@ export class OrderCustomerSubdoc {
 
 @Schema({ _id: false })
 export class OrderAddressSubdoc {
-  @Prop({ type: String, required: true, enum: ['Ismailia', 'Suez', 'Port Said'] })
-  governorate: CanalGovernorate;
+  @Prop({ type: String, required: true, enum: [...EGYPT_GOVERNORATES] })
+  governorate: EgyptGovernorate;
 
   @Prop({ type: String, required: true, trim: true })
   area: string;

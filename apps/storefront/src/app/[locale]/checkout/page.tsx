@@ -137,8 +137,8 @@ export default function CheckoutPage() {
   function openSocialShare(platform: 'whatsapp' | 'facebook' | 'telegram' | 'x' | 'copy') {
     const msg =
       locale === 'ar'
-        ? `اكتشفت متجر حاجاتي HAGATY لمنتجات الجمال والبيت والهدايا في مدن القناة — افتح الرابط وشوفه!`
-        : `Check out HAGATY curated store for Canal Cities — open my link!`;
+        ? `اكتشفت متجر حاجاتي HAGATY لمنتجات الجمال والبيت والهدايا في مصر — افتح الرابط وشوفه!`
+        : `Check out HAGATY curated store in Egypt — open my link!`;
     if (platform === 'whatsapp') {
       window.open(`https://wa.me/?text=${encodeURIComponent(`${msg} ${personalReferralUrl}`)}`, '_blank', 'noopener');
     } else if (platform === 'facebook') {
@@ -492,7 +492,7 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {locale === 'ar' ? 'المحافظة (مدن القناة) *' : 'Governorate (Canal Cities) *'}
+                    {locale === 'ar' ? 'المحافظة *' : 'Governorate *'}
                   </label>
                   <select
                     value={governorate}

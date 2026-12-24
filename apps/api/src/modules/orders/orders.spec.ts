@@ -43,24 +43,24 @@ describe('Orders Utilities & State Machine', () => {
     expect(computeCodRisk(5, 2, 0)).toEqual({ refusalRatePct: 40, codRiskLevel: 'high_risk' });
   });
 
-  it('rejects orders outside Canal cities and requires policy acceptance', () => {
-    const outsideArea = createOrderSchema.safeParse({
+  it('accepts all Egyptian governorates, rejects non-Egypt locations, and requires policy acceptance', () => {
+    const outsideEgypt = createOrderSchema.safeParse({
       items: [{ itemType: 'product', productId: 'p1', quantity: 1 }],
       customer: { name: 'عمر حسن', phone: '01012345678' },
-      deliveryAddress: { governorate: 'Cairo', area: 'Nasr City', street: 'Street 1' },
+      deliveryAddress: { governorate: 'Dubai', area: 'Marina', street: 'Street 1' },
       acceptedPolicies: true,
     });
-    expect(outsideArea.success).toBe(false);
+    expect(outsideEgypt.success).toBe(false);
 
-    const validCanal = createOrderSchema.safeParse({
+    const validCairo = createOrderSchema.safeParse({
       items: [{ itemType: 'product', productId: 'p1', quantity: 1 }],
       customer: { name: 'عمر حسن', phone: '01012345678' },
-      deliveryAddress: { governorate: 'Ismailia', area: 'حي ثالث', street: 'شارع شبين الكوم' },
+      deliveryAddress: { governorate: 'Cairo', area: 'مدينة نصر', street: 'شارع عباس العقاد' },
       acceptedPolicies: true,
     });
-    expect(validCanal.success).toBe(true);
-    if (validCanal.success) {
-      expect(validCanal.data.customer.phone).toBe('+201012345678');
+    expect(validCairo.success).toBe(true);
+    if (validCairo.success) {
+      expect(validCairo.data.customer.phone).toBe('+201012345678');
     }
   });
 

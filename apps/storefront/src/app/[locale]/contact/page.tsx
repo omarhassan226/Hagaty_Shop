@@ -85,8 +85,8 @@ export default function ContactUsPage() {
           </h1>
           <p className="text-sm text-ink-muted max-w-2xl">
             {locale === 'ar'
-              ? 'فريق حاجاتي موجود لمساعدتك في أي استفسار عن المنتجات، الطلبات، أو التوصيل لمدن القناة.'
-              : 'The HAGATY team is here to help with products, orders, and Canal Cities delivery.'}
+              ? 'فريق حاجاتي موجود لمساعدتك في أي استفسار عن المنتجات، الطلبات، أو التوصيل لجميع محافظات مصر.'
+              : 'The HAGATY team is here to help with products, orders, and delivery across all of Egypt.'}
           </p>
         </div>
 
@@ -100,7 +100,7 @@ export default function ContactUsPage() {
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
                 {locale === 'ar'
-                  ? 'الإسماعيلية، السويس، وبورسعيد — الدفع نقدًا عند الاستلام خلال 24 إلى 48 ساعة.'
+                  ? 'توصيل سريع لجميع الـ 27 محافظة في مصر — الدفع عند الاستلام أو عبر فودافون كاش وإنستاباي.'
                   : 'Ismailia, Suez, and Port Said — Cash on Delivery within 24–48 hours.'}
               </p>
             </div>

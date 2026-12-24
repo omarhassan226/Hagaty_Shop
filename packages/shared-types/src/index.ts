@@ -263,16 +263,74 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   ],
 };
 
-// --- Geography (Initial Canal Cities Coverage) ---
+// --- Geography (All 27 Egyptian Governorates) ---
 
-export const CANAL_GOVERNORATES = ['Ismailia', 'Suez', 'Port Said'] as const;
-export type CanalGovernorate = (typeof CANAL_GOVERNORATES)[number];
+export const EGYPT_GOVERNORATES = [
+  'Cairo',
+  'Giza',
+  'Alexandria',
+  'Ismailia',
+  'Suez',
+  'Port Said',
+  'Dakahlia',
+  'Sharqia',
+  'Qalyubia',
+  'Gharbia',
+  'Monufia',
+  'Beheira',
+  'Kafr El Sheikh',
+  'Damietta',
+  'Fayoum',
+  'Beni Suef',
+  'Minya',
+  'Assiut',
+  'Sohag',
+  'Qena',
+  'Luxor',
+  'Aswan',
+  'Red Sea',
+  'Matrouh',
+  'New Valley',
+  'North Sinai',
+  'South Sinai',
+] as const;
 
-export const CANAL_GOVERNORATE_LABELS_AR: Record<CanalGovernorate, string> = {
+export type EgyptGovernorate = (typeof EGYPT_GOVERNORATES)[number];
+
+export const EGYPT_GOVERNORATE_LABELS_AR: Record<EgyptGovernorate, string> = {
+  Cairo: 'القاهرة',
+  Giza: 'الجيزة',
+  Alexandria: 'الإسكندرية',
   Ismailia: 'الإسماعيلية',
   Suez: 'السويس',
   'Port Said': 'بورسعيد',
+  Dakahlia: 'الدقهلية',
+  Sharqia: 'الشرقية',
+  Qalyubia: 'القليوبية',
+  Gharbia: 'الغربية',
+  Monufia: 'المنوفية',
+  Beheira: 'البحيرة',
+  'Kafr El Sheikh': 'كفر الشيخ',
+  Damietta: 'دمياط',
+  Fayoum: 'الفيوم',
+  'Beni Suef': 'بني سويف',
+  Minya: 'المنيا',
+  Assiut: 'أسيوط',
+  Sohag: 'سوهاج',
+  Qena: 'قنا',
+  Luxor: 'الأقصر',
+  Aswan: 'أسوان',
+  'Red Sea': 'البحر الأحمر',
+  Matrouh: 'مطروح',
+  'New Valley': 'الوادي الجديد',
+  'North Sinai': 'شمال سيناء',
+  'South Sinai': 'جنوب سيناء',
 };
+
+// Backwards-compatible aliases so existing imports seamlessly support all 27 Egyptian governorates
+export const CANAL_GOVERNORATES = EGYPT_GOVERNORATES;
+export type CanalGovernorate = EgyptGovernorate;
+export const CANAL_GOVERNORATE_LABELS_AR = EGYPT_GOVERNORATE_LABELS_AR;
 
 // --- Orders & Payment ---
 

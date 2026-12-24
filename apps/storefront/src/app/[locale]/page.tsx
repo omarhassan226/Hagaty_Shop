@@ -35,8 +35,8 @@ export async function generateMetadata({
   const t = getStoreText(locale);
   const fullTitle =
     locale === 'ar'
-      ? 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا لمدن القناة'
-      : 'HAGATY | Curated Lifestyle & Gift Store for Canal Cities';
+      ? 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا في مصر'
+      : 'HAGATY | Curated Lifestyle & Gift Store in Egypt';
   return {
     title: { absolute: fullTitle },
     description: t.heroSubtitle,
@@ -88,7 +88,7 @@ export default async function StoreHomePage({
       name: 'حاجاتي HAGATY',
       url: `${SITE_URL}/${locale}`,
       logo: `${SITE_URL}/icon.svg`,
-      areaServed: ['Ismailia', 'Suez', 'Port Said'],
+      areaServed: 'EG',
       currenciesAccepted: 'EGP',
     },
   ];

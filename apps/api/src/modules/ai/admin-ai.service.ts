@@ -250,11 +250,11 @@ export class AdminAiService {
       growthIdeas:
         input.locale === 'ar'
           ? [
-              'روّج لرابط «صمّم بوكس هديتك بخصم 15%» في إعلانات فيسبوك وإنستجرام لمدن القناة.',
+              'روّج لرابط «صمّم بوكس هديتك بخصم 15%» في إعلانات فيسبوك وإنستجرام لكل محافظات مصر.',
               'شارك رابط «مستشار حاجاتي الذكي AI» في بايو الصفحة لمساعدة العملاء المحتارين على الشراء بسرعة.',
             ]
           : [
-              'Promote the "Build Your Gift Box (15% OFF)" link in Canal Cities social ads.',
+              'Promote the "Build Your Gift Box (15% OFF)" link in Egypt-wide social ads.',
               'Pin the HAGATY AI Concierge link in your Instagram/WhatsApp bio to convert undecided visitors.',
             ],
       metricsSnapshot,
@@ -360,12 +360,12 @@ export class AdminAiService {
       content: `{
   "titleAr": "عنوان الصفحة بالعربي",
   "titleEn": "English Page Title",
-  "bodyAr": "محتوى احترافي واضح ومفصل بالعربي يناسب متجر حاجاتي (الدفع عند الاستلام في الإسماعيلية والسويس وبورسعيد)",
+  "bodyAr": "محتوى احترافي واضح ومفصل بالعربي يناسب متجر حاجاتي (التوصيل لجميع محافظات مصر مع الدفع عند الاستلام أو فودافون كاش وإنستاباي)",
   "bodyEn": "Professional clear English policy/content for HAGATY (COD delivery in Ismailia, Suez, Port Said)"
 }`,
     };
 
-    const systemInstruction = `You are the Senior E-Commerce Merchandiser & Copywriter for "حاجاتي" (HAGATY) in Egypt (Canal Cities: Ismailia, Suez, Port Said, Cash on Delivery, EGP currency).
+    const systemInstruction = `You are the Senior E-Commerce Merchandiser & Copywriter for "حاجاتي" (HAGATY) in Egypt (nationwide delivery across all 27 Egyptian governorates, Cash on Delivery / Vodafone Cash / InstaPay, EGP currency).
 BRAND NAME RULE: In Arabic ALWAYS write the store name strictly as "حاجاتي" (NEVER "هاجتي" or "حجاتي"). In English write "HAGATY".
 Generate accurate, realistic, honest, high-converting bilingual (Arabic + English) data for a "${args.entityType}" form in the Owner Admin Dashboard.
 NEVER fabricate fake reviews, medical claims, or fake warranties.
@@ -464,12 +464,12 @@ ${JSON.stringify({ ...args.metricsSnapshot, lowStockNames: args.lowStockNames, o
           nameEn,
           slug: slugifyLatin(nameEn, 'product'),
           sku: makeSku('PRD'),
-          shortDescAr: `${cleanPrompt} — اختيار عملي بجودة ممتازة ومناسب للاستخدام اليومي مع توصيل سريع لمدن القناة.`,
-          shortDescEn: `${nameEn} — curated everyday quality with fast Canal Cities COD delivery.`,
+          shortDescAr: `${cleanPrompt} — اختيار عملي بجودة ممتازة ومناسب للاستخدام اليومي مع توصيل سريع لجميع محافظات مصر.`,
+          shortDescEn: `${nameEn} — curated everyday quality with fast nationwide delivery across Egypt.`,
           basePrice,
           compareAtPrice,
-          benefitsAr: ['خامة عملية وجودة مختارة بعناية', 'سعر مناسب وقيمة حقيقية', 'الدفع عند الاستلام في مدن القناة'],
-          tags: ['حاجاتي', 'جودة', 'مدن القناة'],
+          benefitsAr: ['خامة عملية وجودة مختارة بعناية', 'سعر مناسب وقيمة حقيقية', 'توصيل سريع لجميع محافظات مصر'],
+          tags: ['حاجاتي', 'جودة', 'مصر'],
         };
       }
       case 'category': {
@@ -509,8 +509,8 @@ ${JSON.stringify({ ...args.metricsSnapshot, lowStockNames: args.lowStockNames, o
         return {
           titleAr: `سياسة ومعلومات ${slug} — حاجاتي`,
           titleEn: `HAGATY ${slug.toUpperCase()} Information`,
-          bodyAr: `في متجر حاجاتي نلتزم بتقديم منتجات منتقاة بعناية وتجربة تسوق واضحة وآمنة مع الدفع نقدًا عند الاستلام في مدن القناة (الإسماعيلية، السويس، بورسعيد) وسياسة استبدال واسترجاع شفافة خلال 14 يومًا.`,
-          bodyEn: `At HAGATY, we deliver carefully curated essentials with Cash on Delivery across Egypt's Canal cities (Ismailia, Suez, Port Said) and a clear 14-day return & exchange policy.`,
+          bodyAr: `في متجر حاجاتي نلتزم بتقديم منتجات منتقاة بعناية وتجربة تسوق واضحة وآمنة مع التوصيل السريع لجميع محافظات مصر والدفع عند الاستلام أو عبر فودافون كاش وإنستاباي، مع سياسة استبدال واسترجاع شفافة خلال 14 يومًا.`,
+          bodyEn: `At HAGATY, we deliver carefully curated essentials nationwide across all Egyptian governorates with Cash on Delivery, Vodafone Cash & InstaPay, and a clear 14-day return & exchange policy.`,
         };
       }
     }
