@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import { Cairo } from 'next/font/google';
 import { CartProvider } from '../components/CartProvider';
 import { CustomerAuthProvider } from '../components/CustomerAuthProvider';
@@ -41,9 +40,7 @@ export default function RootLayout({
             <CartProvider>
               <StoreDrawersProvider>
                 <ProductDiscoveryProvider>
-                  <Suspense fallback={null}>
-                    <HagatySplashLoader />
-                  </Suspense>
+                  <HagatySplashLoader />
                   <GlobalLoadingBar />
                   <AnalyticsPageTracker />
                   {children}

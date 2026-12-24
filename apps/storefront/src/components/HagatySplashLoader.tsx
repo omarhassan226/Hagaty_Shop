@@ -1,135 +1,65 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
 
 const INITIAL_MIN_VISIBLE_MS = 1250;
-const NAV_MIN_VISIBLE_MS = 850;
-const SAFETY_MAX_MS = 2800;
+const SAFETY_MAX_MS = 2600;
 
 /**
  * Full-screen luxury splash loader tailored to HAGATY's teal & gold design tokens.
- * - Plays jelly-bounce emblem + 3 concentric teal ripples + 3 bouncing dots.
- * - Enforces a graceful minimum display duration so the animation is clearly visible
- *   on initial load (1.25s) and route transitions (0.85s), then dissolves smoothly (550ms).
+ * - Shows ONLY on initial site open or browser refresh.
+ * - All internal page navigations remain instant and silky-smooth without blocking.
  */
 export function HagatySplashLoader() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [hidden, setHidden] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const shownAtRef = useRef<number>(Date.now());
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasMountedRef = useRef(false);
 
-  const clearTimers = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    if (safetyRef.current) {
-      clearTimeout(safetyRef.current);
-      safetyRef.current = null;
-    }
-  };
-
-  const scheduleHideAfterMin = (minMs: number) => {
-    clearTimers();
-    const elapsed = Date.now() - shownAtRef.current;
-    const remaining = Math.max(0, minMs - elapsed);
-    timerRef.current = setTimeout(() => {
-      setHidden(true);
-    }, remaining);
-  };
-
-  // Initial page load dismissal (respects INITIAL_MIN_VISIBLE_MS so user sees the full animation)
   useEffect(() => {
     shownAtRef.current = Date.now();
-    if (document.readyState === 'complete') {
-      scheduleHideAfterMin(INITIAL_MIN_VISIBLE_MS);
-    } else {
-      const onLoad = () => scheduleHideAfterMin(INITIAL_MIN_VISIBLE_MS);
-      window.addEventListener('load', onLoad, { once: true });
-      safetyRef.current = setTimeout(() => setHidden(true), SAFETY_MAX_MS);
-      return () => {
-        window.removeEventListener('load', onLoad);
-        clearTimers();
-      };
-    }
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    let removeTimer: ReturnType<typeof setTimeout> | null = null;
+    let safetyTimer: ReturnType<typeof setTimeout> | null = null;
 
-    return () => clearTimers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Dismiss smoothly whenever Next.js completes a route transition
-  useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-    scheduleHideAfterMin(NAV_MIN_VISIBLE_MS);
-    return () => clearTimers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, searchParams]);
-
-  // Re-show on internal link clicks + handle bfcache pageshow
-  useEffect(() => {
-    const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) {
-        clearTimers();
-        setHidden(true);
-      }
+    const triggerFadeOut = () => {
+      setHidden(true);
+      removeTimer = setTimeout(() => {
+        setRemoved(true);
+      }, 600);
     };
 
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-        return;
+    const scheduleHideAfterMin = () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      const elapsed = Date.now() - shownAtRef.current;
+      const remaining = Math.max(0, INITIAL_MIN_VISIBLE_MS - elapsed);
+      hideTimer = setTimeout(triggerFadeOut, remaining);
+    };
+
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        triggerFadeOut();
       }
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest('[data-no-loader]')) return;
-
-      const anchor = target.closest('a[href]') as HTMLAnchorElement | null;
-      if (!anchor) return;
-      if (anchor.target && anchor.target !== '_self') return;
-      if (anchor.hasAttribute('download')) return;
-
-      const rawHref = anchor.getAttribute('href') || '';
-      if (
-        !rawHref ||
-        rawHref.startsWith('#') ||
-        rawHref.startsWith('mailto:') ||
-        rawHref.startsWith('tel:') ||
-        rawHref.startsWith('javascript:')
-      ) {
-        return;
-      }
-
-      try {
-        const dest = new URL(anchor.href, window.location.href);
-        if (dest.origin !== window.location.origin) return;
-        if (dest.pathname === window.location.pathname && dest.search === window.location.search) {
-          return;
-        }
-      } catch {
-        return;
-      }
-
-      clearTimers();
-      shownAtRef.current = Date.now();
-      setHidden(false);
-      safetyRef.current = setTimeout(() => {
-        setHidden(true);
-      }, SAFETY_MAX_MS);
     };
 
     window.addEventListener('pageshow', onPageShow);
-    document.addEventListener('click', onClick, true);
+
+    if (document.readyState === 'complete') {
+      scheduleHideAfterMin();
+    } else {
+      window.addEventListener('load', scheduleHideAfterMin, { once: true });
+      safetyTimer = setTimeout(triggerFadeOut, SAFETY_MAX_MS);
+    }
+
     return () => {
       window.removeEventListener('pageshow', onPageShow);
-      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('load', scheduleHideAfterMin);
+      if (hideTimer) clearTimeout(hideTimer);
+      if (removeTimer) clearTimeout(removeTimer);
+      if (safetyTimer) clearTimeout(safetyTimer);
     };
   }, []);
+
+  if (removed) return null;
 
   return (
     <div
