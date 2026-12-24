@@ -58,8 +58,11 @@ export const metadata: Metadata = {
       'منتجات عملية منتقاة بعناية وبوكسات هدايا فاخرة بتوصيل سريع لجميع محافظات مصر.',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/icon', type: 'image/png', sizes: '192x192' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/icon',
   },
 };
 
