@@ -12,6 +12,7 @@ import { LiveSearchBar } from './LiveSearchBar';
 import { GmailUpdatesBox } from './GmailUpdatesBox';
 import { StoreNavBar } from './StoreNavBar';
 import { HagatyBrandMark } from './HagatyBrandMark';
+import { StoreBreadcrumb } from './StoreBreadcrumb';
 
 export function StoreHeader({
   locale,
@@ -65,6 +66,7 @@ export function StoreHeader({
       </div>
 
       <StoreNavBar locale={locale} categories={categories} />
+      <StoreBreadcrumb locale={locale} categories={categories} />
     </header>
   );
 }
