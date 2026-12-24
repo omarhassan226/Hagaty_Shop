@@ -130,3 +130,174 @@ img:not([data-no-lightbox='true']) {
 [dir='rtl'] .hagaty-drawer-start-enter {
   animation: hagatySlideFromRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* ==========================================================================
+   HAGATY Splash Loader (Jelly Emblem + 3 Concentric Ripples + 3 Wave Dots)
+   ========================================================================== */
+.hagaty-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: radial-gradient(circle at center, #ffffff 0%, var(--color-brand-soft) 58%, #e2f7f3 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hagaty-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hagaty-splash__wrap {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hagaty-splash__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #14b8a6;
+  opacity: 0;
+  animation: hagaty-ripple 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) 0s infinite;
+}
+
+.hagaty-splash__ring--2 {
+  animation-delay: 0.6s;
+  border-color: var(--color-brand-primary);
+}
+
+.hagaty-splash__ring--3 {
+  animation-delay: 1.2s;
+  border-color: #2dd4bf;
+}
+
+.hagaty-splash__logo {
+  width: 84px;
+  height: 84px;
+  animation: hagaty-jelly 1.4s ease-in-out 0s infinite;
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 10px 18px rgba(15, 118, 110, 0.28));
+}
+
+.hagaty-splash__dots {
+  display: flex;
+  gap: 7px;
+}
+
+.hagaty-splash__dots i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  animation: hagaty-dot 1.2s ease-in-out 0s infinite;
+}
+
+.hagaty-splash__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+  background: #14b8a6;
+}
+
+.hagaty-splash__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+  background: var(--color-brand-accent);
+}
+
+@keyframes hagaty-ripple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes hagaty-jelly {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.12, 0.88) rotate(-4deg);
+  }
+  40% {
+    transform: scale(0.9, 1.1) rotate(3deg) translateY(-8px);
+  }
+  60% {
+    transform: scale(1.05, 0.95) rotate(-2deg);
+  }
+  80% {
+    transform: scale(0.98, 1.02) rotate(1deg);
+  }
+}
+
+@keyframes hagaty-dot {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-7px);
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   Smooth Card Entry & Luxury Image Hover Transitions
+   ========================================================================== */
+@keyframes hagatyFadeInUp {
+  from {
+    opacity: 0.01;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hagatyZoomFade {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hagaty-fade-in-up {
+  animation: hagatyFadeInUp 600ms cubic-bezier(0, 0, 0.3, 1) both;
+}
+
+.hagaty-zoom-fade {
+  animation: hagatyZoomFade 600ms ease both;
+}
+
+.hagaty-img-zoom {
+  transition: transform 0.65s cubic-bezier(0.15, 0.75, 0.5, 1), opacity 0.45s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hagaty-splash__logo,
+  .hagaty-splash__ring,
+  .hagaty-splash__dots i,
+  .hagaty-fade-in-up,
+  .hagaty-zoom-fade {
+    animation: none;
+  }
+}

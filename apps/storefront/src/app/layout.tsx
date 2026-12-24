@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Cairo } from 'next/font/google';
 import { CartProvider } from '../components/CartProvider';
 import { CustomerAuthProvider } from '../components/CustomerAuthProvider';
@@ -6,6 +7,7 @@ import { WishlistProvider } from '../components/WishlistProvider';
 import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import { SupportChatWidget } from '../components/SupportChatWidget';
 import { GlobalLoadingBar } from '../components/Spinner';
+import { HagatySplashLoader } from '../components/HagatySplashLoader';
 import { GlobalImageLightbox } from '../components/GlobalImageLightbox';
 import { ProductDiscoveryProvider } from '../components/ProductDiscoveryProvider';
 import { StoreDrawersProvider } from '../components/StoreDrawersProvider';
@@ -39,6 +41,9 @@ export default function RootLayout({
             <CartProvider>
               <StoreDrawersProvider>
                 <ProductDiscoveryProvider>
+                  <Suspense fallback={null}>
+                    <HagatySplashLoader />
+                  </Suspense>
                   <GlobalLoadingBar />
                   <AnalyticsPageTracker />
                   {children}

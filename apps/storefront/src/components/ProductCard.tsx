@@ -20,11 +20,12 @@ export function ProductCard({
   const t = getStoreText(locale);
   const title = pickLocalized(product.name, locale);
   const img = product.images[0];
+  const hoverImg = product.images[1];
 
   return (
     <Link
       href={`/${locale}/products/${product.slug}`}
-      className="group bg-surface border border-slate-200 rounded-2xl overflow-hidden hover:border-brand-primary hover:shadow-sm transition-all flex flex-col"
+      className="group hagaty-fade-in-up bg-surface border border-slate-200 rounded-2xl overflow-hidden hover:border-brand-primary hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
     >
       <div className="relative aspect-square bg-slate-100 overflow-hidden">
         {img ? (
@@ -34,8 +35,21 @@ export function ProductCard({
               alt={locale === 'en' ? img.altEn || title : img.altAr || title}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
+              className={`object-cover hagaty-img-zoom ${
+                hoverImg
+                  ? 'lg:group-hover:opacity-0 group-hover:scale-105'
+                  : 'group-hover:scale-110'
+              }`}
             />
+            {hoverImg && (
+              <Image
+                src={hoverImg.url}
+                alt={locale === 'en' ? hoverImg.altEn || title : hoverImg.altAr || title}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="hidden lg:block object-cover hagaty-img-zoom opacity-0 lg:group-hover:opacity-100 lg:group-hover:scale-110"
+              />
+            )}
             <QuickZoomButton src={img.url} alt={title} />
             <WishlistCardButton
               product={{
