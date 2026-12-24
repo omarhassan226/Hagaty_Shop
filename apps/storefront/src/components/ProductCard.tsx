@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { Star } from 'lucide-react';
 import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/shared-types';
 import { getStoreText } from '../lib/i18n';
@@ -9,13 +8,16 @@ import {
   ProductCardDiscoveryButtons,
   ProductCardQuickAddButton,
 } from './ProductDiscoveryProvider';
+import { LuxuryLazyImage, ScrollReveal } from './LuxuryMotion';
 
 export function ProductCard({
   product,
   locale,
+  index = 0,
 }: {
   product: PublicProductDto;
   locale: Locale;
+  index?: number;
 }) {
   const t = getStoreText(locale);
   const title = pickLocalized(product.name, locale);
@@ -23,33 +25,21 @@ export function ProductCard({
   const hoverImg = product.images[1];
 
   return (
-    <Link
-      href={`/${locale}/products/${product.slug}`}
-      className="group hagaty-fade-in-up bg-surface border border-slate-200 rounded-2xl overflow-hidden hover:border-brand-primary hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
-    >
-      <div className="relative aspect-square bg-slate-100 overflow-hidden">
-        {img ? (
-          <>
-            <Image
-              src={img.url}
-              alt={locale === 'en' ? img.altEn || title : img.altAr || title}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className={`object-cover hagaty-img-zoom ${
-                hoverImg
-                  ? 'lg:group-hover:opacity-0 group-hover:scale-105'
-                  : 'group-hover:scale-110'
-              }`}
-            />
-            {hoverImg && (
-              <Image
-                src={hoverImg.url}
-                alt={locale === 'en' ? hoverImg.altEn || title : hoverImg.altAr || title}
-                fill
+    <ScrollReveal delayMs={Math.min((index % 4) * 80, 280)} className="h-full">
+      <Link
+        href={`/${locale}/products/${product.slug}`}
+        className="group hagaty-luxury-card h-full bg-surface border border-slate-200 rounded-2xl overflow-hidden hover:border-brand-primary flex flex-col"
+      >
+        <div className="relative aspect-square bg-slate-100 overflow-hidden">
+          {img ? (
+            <>
+              <LuxuryLazyImage
+                src={img.url}
+                alt={locale === 'en' ? img.altEn || title : img.altAr || title}
+                hoverSrc={hoverImg?.url}
+                hoverAlt={hoverImg ? (locale === 'en' ? hoverImg.altEn || title : hoverImg.altAr || title) : undefined}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="hidden lg:block object-cover hagaty-img-zoom opacity-0 lg:group-hover:opacity-100 lg:group-hover:scale-110"
               />
-            )}
             <QuickZoomButton src={img.url} alt={title} />
             <WishlistCardButton
               product={{
@@ -137,6 +127,7 @@ export function ProductCard({
           <ProductCardQuickAddButton product={product} locale={locale} />
         </div>
       </div>
-    </Link>
+      </Link>
+    </ScrollReveal>
   );
 }

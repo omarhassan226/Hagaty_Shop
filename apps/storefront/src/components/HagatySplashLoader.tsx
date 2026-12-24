@@ -3,17 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
+const INITIAL_MIN_VISIBLE_MS = 1250;
+const NAV_MIN_VISIBLE_MS = 850;
+const SAFETY_MAX_MS = 2800;
+
 /**
- * Full-screen luxury splash loader inspired by modern beauty/lifestyle storefronts,
- * tailored to HAGATY's teal & gold design tokens.
+ * Full-screen luxury splash loader tailored to HAGATY's teal & gold design tokens.
  * - Plays jelly-bounce emblem + 3 concentric teal ripples + 3 bouncing dots.
- * - Shows on initial page load and smoothly fades out (450ms).
- * - Re-triggers on internal navigation clicks and auto-dismisses when the new route renders.
+ * - Enforces a graceful minimum display duration so the animation is clearly visible
+ *   on initial load (1.25s) and route transitions (0.85s), then dissolves smoothly (550ms).
  */
 export function HagatySplashLoader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [hidden, setHidden] = useState(false);
+  const shownAtRef = useRef<number>(Date.now());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMountedRef = useRef(false);
@@ -29,21 +33,24 @@ export function HagatySplashLoader() {
     }
   };
 
-  // Initial page load dismissal
-  useEffect(() => {
-    const dismiss = (delayMs: number) => {
-      clearTimers();
-      timerRef.current = setTimeout(() => {
-        setHidden(true);
-      }, delayMs);
-    };
+  const scheduleHideAfterMin = (minMs: number) => {
+    clearTimers();
+    const elapsed = Date.now() - shownAtRef.current;
+    const remaining = Math.max(0, minMs - elapsed);
+    timerRef.current = setTimeout(() => {
+      setHidden(true);
+    }, remaining);
+  };
 
+  // Initial page load dismissal (respects INITIAL_MIN_VISIBLE_MS so user sees the full animation)
+  useEffect(() => {
+    shownAtRef.current = Date.now();
     if (document.readyState === 'complete') {
-      dismiss(320);
+      scheduleHideAfterMin(INITIAL_MIN_VISIBLE_MS);
     } else {
-      const onLoad = () => dismiss(260);
+      const onLoad = () => scheduleHideAfterMin(INITIAL_MIN_VISIBLE_MS);
       window.addEventListener('load', onLoad, { once: true });
-      safetyRef.current = setTimeout(() => setHidden(true), 1800);
+      safetyRef.current = setTimeout(() => setHidden(true), SAFETY_MAX_MS);
       return () => {
         window.removeEventListener('load', onLoad);
         clearTimers();
@@ -51,19 +58,18 @@ export function HagatySplashLoader() {
     }
 
     return () => clearTimers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Dismiss whenever Next.js completes a route transition
+  // Dismiss smoothly whenever Next.js completes a route transition
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
     }
-    clearTimers();
-    timerRef.current = setTimeout(() => {
-      setHidden(true);
-    }, 180);
+    scheduleHideAfterMin(NAV_MIN_VISIBLE_MS);
     return () => clearTimers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, searchParams]);
 
   // Re-show on internal link clicks + handle bfcache pageshow
@@ -102,7 +108,6 @@ export function HagatySplashLoader() {
       try {
         const dest = new URL(anchor.href, window.location.href);
         if (dest.origin !== window.location.origin) return;
-        // Skip if navigating to the exact same pathname + search
         if (dest.pathname === window.location.pathname && dest.search === window.location.search) {
           return;
         }
@@ -111,11 +116,11 @@ export function HagatySplashLoader() {
       }
 
       clearTimers();
+      shownAtRef.current = Date.now();
       setHidden(false);
-      // Hard safety net in case client navigation is cancelled or instant
       safetyRef.current = setTimeout(() => {
         setHidden(true);
-      }, 2400);
+      }, SAFETY_MAX_MS);
     };
 
     window.addEventListener('pageshow', onPageShow);
@@ -139,7 +144,6 @@ export function HagatySplashLoader() {
         <span className="hagaty-splash__ring hagaty-splash__ring--2" />
         <span className="hagaty-splash__ring hagaty-splash__ring--3" />
         <div className="hagaty-splash__logo">
-          {/* Custom HAGATY Luxury Teal & Gold Brand Emblem */}
           <svg
             viewBox="0 0 88 88"
             fill="none"
@@ -168,7 +172,6 @@ export function HagatySplashLoader() {
               stroke="rgba(255,255,255,0.22)"
               strokeWidth="1.5"
             />
-            {/* Minimal luxury shopping bag / gift silhouette */}
             <path
               d="M32 34V30C32 23.3726 37.3726 18 44 18C50.6274 18 56 23.3726 56 30V34"
               stroke="#ffffff"
@@ -185,7 +188,6 @@ export function HagatySplashLoader() {
               stroke="#ffffff"
               strokeWidth="3.6"
             />
-            {/* Signature HAGATY gold sparkle inside */}
             <path
               d="M44 41.5L46.1 47.4L52 49.5L46.1 51.6L44 57.5L41.9 51.6L36 49.5L41.9 47.4L44 41.5Z"
               fill="url(#hagatySplashGold)"

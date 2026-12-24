@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   Banknote,
   Bot,
@@ -24,6 +23,7 @@ import { getStoreText } from '../../lib/i18n';
 import { StoreFooter, StoreHeader } from '../../components/StoreChrome';
 import { ProductCard } from '../../components/ProductCard';
 import { RecentlyViewedShelf } from '../../components/CompetitiveFeatures';
+import { LuxuryLazyImage, ScrollReveal } from '../../components/LuxuryMotion';
 
 export async function generateMetadata({
   params,
@@ -76,7 +76,7 @@ export default async function StoreHomePage({
       <main className="flex-1">
         {/* Hero */}
         <section className="bg-gradient-to-b from-brand-soft to-surface-muted py-10 sm:py-14 px-4">
-          <div className="max-w-4xl mx-auto text-center space-y-4">
+          <ScrollReveal className="max-w-4xl mx-auto text-center space-y-4">
             <span className="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
               {t.tagline}
             </span>
@@ -86,148 +86,162 @@ export default async function StoreHomePage({
             <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto">
               {t.heroSubtitle}
             </p>
-          </div>
+          </ScrollReveal>
         </section>
 
         {/* Trust Bar */}
         <section className="hagaty-container -mt-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-line rounded-2xl p-4 shadow-sm">
-            {[
-              { title: t.codTitle, desc: t.codDesc, Icon: Banknote },
-              { title: t.deliveryTitle, desc: t.deliveryDesc, Icon: Truck },
-              { title: t.curatedTitle, desc: t.curatedDesc, Icon: Sparkles },
-              { title: t.returnsTitle, desc: t.returnsDesc, Icon: RefreshCw },
-            ].map(({ title, desc, Icon }) => (
-              <div key={title} className="p-2 flex items-start gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-brand-soft text-brand-primary flex items-center justify-center shrink-0">
-                  <Icon className="w-4 h-4" />
-                </span>
-                <div>
-                  <div className="font-bold text-sm text-brand-dark">{title}</div>
-                  <div className="text-xs text-ink-muted mt-0.5">{desc}</div>
+          <ScrollReveal delayMs={80}>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface border border-line rounded-2xl p-4 shadow-sm">
+              {[
+                { title: t.codTitle, desc: t.codDesc, Icon: Banknote },
+                { title: t.deliveryTitle, desc: t.deliveryDesc, Icon: Truck },
+                { title: t.curatedTitle, desc: t.curatedDesc, Icon: Sparkles },
+                { title: t.returnsTitle, desc: t.returnsDesc, Icon: RefreshCw },
+              ].map(({ title, desc, Icon }) => (
+                <div key={title} className="p-2 flex items-start gap-2.5 group">
+                  <span className="w-9 h-9 rounded-xl bg-brand-soft text-brand-primary flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <div className="font-bold text-sm text-brand-dark">{title}</div>
+                    <div className="text-xs text-ink-muted mt-0.5">{desc}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </ScrollReveal>
         </section>
 
         {/* Interactive Experiences Showcase */}
         <section className="hagaty-container pt-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Link
-              href={`/${locale}/ai-concierge`}
-              className="group rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md border border-teal-800/40 transition-all"
-            >
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-teal-500/20 px-2.5 py-0.5 rounded-full text-amber-300">
-                  <Bot className="w-3 h-3" />
-                  <span>{locale === 'ar' ? 'ذكاء اصطناعي + بحث بالصورة' : 'AI + Photo Search'}</span>
+            <ScrollReveal delayMs={0} className="h-full">
+              <Link
+                href={`/${locale}/ai-concierge`}
+                className="group hagaty-luxury-card h-full rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white p-6 flex items-center justify-between gap-4 shadow-sm border border-teal-800/40"
+              >
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-teal-500/20 px-2.5 py-0.5 rounded-full text-amber-300">
+                    <Bot className="w-3 h-3" />
+                    <span>{locale === 'ar' ? 'ذكاء اصطناعي + بحث بالصورة' : 'AI + Photo Search'}</span>
+                  </span>
+                  <h2 className="text-lg font-bold">
+                    {locale === 'ar' ? 'مستشار حاجاتي AI' : 'HAGATY AI Concierge'}
+                  </h2>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {locale === 'ar'
+                      ? 'احكيله بالعامية أو ارفع صورة ويرشحلك بدقة من مخزوننا الحقيقي.'
+                      : 'Chat naturally or upload a photo for 100% inventory-grounded matches.'}
+                  </p>
+                </div>
+                <span className="w-12 h-12 rounded-2xl bg-teal-500/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
+                  <Bot className="w-6 h-6 text-amber-300" />
                 </span>
-                <h2 className="text-lg font-bold">
-                  {locale === 'ar' ? 'مستشار حاجاتي AI' : 'HAGATY AI Concierge'}
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {locale === 'ar'
-                    ? 'احكيله بالعامية أو ارفع صورة ويرشحلك بدقة من مخزوننا الحقيقي.'
-                    : 'Chat naturally or upload a photo for 100% inventory-grounded matches.'}
-                </p>
-              </div>
-              <span className="w-12 h-12 rounded-2xl bg-teal-500/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Bot className="w-6 h-6 text-amber-300" />
-              </span>
-            </Link>
+              </Link>
+            </ScrollReveal>
 
-            <Link
-              href={`/${locale}/build-bundle`}
-              className="group rounded-3xl bg-gradient-to-br from-brand-dark via-brand-primary to-teal-700 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all"
-            >
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200">
-                  <Sparkles className="w-3 h-3" />
-                  <span>{locale === 'ar' ? 'خصم تلقائي حتى 15%' : 'Auto Discount up to 15%'}</span>
+            <ScrollReveal delayMs={90} className="h-full">
+              <Link
+                href={`/${locale}/build-bundle`}
+                className="group hagaty-luxury-card h-full rounded-3xl bg-gradient-to-br from-brand-dark via-brand-primary to-teal-700 text-white p-6 flex items-center justify-between gap-4 shadow-sm"
+              >
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200">
+                    <Sparkles className="w-3 h-3" />
+                    <span>{locale === 'ar' ? 'خصم تلقائي حتى 15%' : 'Auto Discount up to 15%'}</span>
+                  </span>
+                  <h2 className="text-lg font-bold">
+                    {locale === 'ar' ? 'صمّم بوكس هديتك بنفسك' : 'Build Your Own Gift Box'}
+                  </h2>
+                  <p className="text-xs text-teal-50/90 leading-relaxed">
+                    {locale === 'ar'
+                      ? 'اختر 3 منتجات فأكثر + كارت إهداء فاخر برسالتك الخاصة.'
+                      : 'Mix 3+ items + a luxury printed gift card with your message.'}
+                  </p>
+                </div>
+                <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
+                  <Gift className="w-6 h-6 text-amber-300" />
                 </span>
-                <h2 className="text-lg font-bold">
-                  {locale === 'ar' ? 'صمّم بوكس هديتك بنفسك' : 'Build Your Own Gift Box'}
-                </h2>
-                <p className="text-xs text-teal-50/90 leading-relaxed">
-                  {locale === 'ar'
-                    ? 'اختر 3 منتجات فأكثر + كارت إهداء فاخر برسالتك الخاصة.'
-                    : 'Mix 3+ items + a luxury printed gift card with your message.'}
-                </p>
-              </div>
-              <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Gift className="w-6 h-6 text-amber-300" />
-              </span>
-            </Link>
+              </Link>
+            </ScrollReveal>
 
-            <Link
-              href={`/${locale}/finder`}
-              className="group rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all"
-            >
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-400/20 px-2.5 py-0.5 rounded-full text-amber-300">
-                  <Wand2 className="w-3 h-3" />
-                  <span>{locale === 'ar' ? 'في 3 خطوات سريعة' : '3 Quick Taps'}</span>
+            <ScrollReveal delayMs={180} className="h-full">
+              <Link
+                href={`/${locale}/finder`}
+                className="group hagaty-luxury-card h-full rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6 flex items-center justify-between gap-4 shadow-sm"
+              >
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-400/20 px-2.5 py-0.5 rounded-full text-amber-300">
+                    <Wand2 className="w-3 h-3" />
+                    <span>{locale === 'ar' ? 'في 3 خطوات سريعة' : '3 Quick Taps'}</span>
+                  </span>
+                  <h2 className="text-lg font-bold">
+                    {locale === 'ar' ? 'مساعد الاختيار السريع' : 'Quick Gift Finder'}
+                  </h2>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {locale === 'ar'
+                      ? 'حدد ميزانيتك ولمين الهدية ونرشحلك الأنسب فورًا.'
+                      : 'Pick your budget & vibe for instant curated matches.'}
+                  </p>
+                </div>
+                <span className="w-12 h-12 rounded-2xl bg-amber-400/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
+                  <Wand2 className="w-6 h-6 text-amber-300" />
                 </span>
-                <h2 className="text-lg font-bold">
-                  {locale === 'ar' ? 'مساعد الاختيار السريع' : 'Quick Gift Finder'}
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {locale === 'ar'
-                    ? 'حدد ميزانيتك ولمين الهدية ونرشحلك الأنسب فورًا.'
-                    : 'Pick your budget & vibe for instant curated matches.'}
-                </p>
-              </div>
-              <span className="w-12 h-12 rounded-2xl bg-amber-400/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Wand2 className="w-6 h-6 text-amber-300" />
-              </span>
-            </Link>
+              </Link>
+            </ScrollReveal>
           </div>
         </section>
 
         {/* Categories */}
         <section className="hagaty-container pt-10">
-          <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
-            <LayoutGrid className="w-5 h-5 text-brand-primary" />
-            <span>{t.categoriesTitle}</span>
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+              <LayoutGrid className="w-5 h-5 text-brand-primary" />
+              <span>{t.categoriesTitle}</span>
+            </h2>
+          </ScrollReveal>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/${locale}/category/${cat.slug}`}
-                className="bg-surface border border-slate-200 rounded-2xl p-4 hover:border-brand-primary transition-colors flex flex-col gap-2"
-              >
-                {cat.imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={cat.imageUrl}
-                    alt={pickLocalized(cat.name, locale)}
-                    className="w-full h-24 rounded-xl object-cover"
-                  />
-                )}
-                <div className="font-bold text-slate-900 text-sm sm:text-base">
-                  {pickLocalized(cat.name, locale)}
-                </div>
-                {cat.description && (
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                    {pickLocalized(cat.description, locale)}
-                  </p>
-                )}
-              </Link>
+            {categories.map((cat, idx) => (
+              <ScrollReveal key={cat.id} delayMs={Math.min(idx * 65, 300)} className="h-full">
+                <Link
+                  href={`/${locale}/category/${cat.slug}`}
+                  className="group hagaty-luxury-card h-full bg-surface border border-slate-200 rounded-2xl p-4 hover:border-brand-primary flex flex-col gap-2"
+                >
+                  {cat.imageUrl && (
+                    <div className="relative w-full h-24 rounded-xl overflow-hidden bg-slate-100">
+                      <LuxuryLazyImage
+                        src={cat.imageUrl}
+                        alt={pickLocalized(cat.name, locale)}
+                        sizes="(max-width: 640px) 50vw, 20vw"
+                      />
+                    </div>
+                  )}
+                  <div className="font-bold text-slate-900 text-sm sm:text-base group-hover:text-brand-primary transition-colors">
+                    {pickLocalized(cat.name, locale)}
+                  </div>
+                  {cat.description && (
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                      {pickLocalized(cat.description, locale)}
+                    </p>
+                  )}
+                </Link>
+              </ScrollReveal>
             ))}
           </div>
         </section>
 
         {/* Featured Products */}
         <section className="hagaty-container pt-12">
-          <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
-            <Star className="w-5 h-5 text-brand-accent" />
-            <span>{t.featuredTitle}</span>
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+              <Star className="w-5 h-5 text-brand-accent" />
+              <span>{t.featuredTitle}</span>
+            </h2>
+          </ScrollReveal>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} locale={locale} />
+            {products.map((product, idx) => (
+              <ProductCard key={product.id} product={product} locale={locale} index={idx} />
             ))}
           </div>
         </section>
@@ -235,47 +249,48 @@ export default async function StoreHomePage({
         {/* Curated Bundles */}
         {bundles.length > 0 && (
           <section className="hagaty-container pt-12">
-            <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
-              <Gift className="w-5 h-5 text-brand-primary" />
-              <span>{t.bundlesTitle}</span>
-            </h2>
+            <ScrollReveal>
+              <h2 className="text-xl font-bold text-ink mb-5 inline-flex items-center gap-2">
+                <Gift className="w-5 h-5 text-brand-primary" />
+                <span>{t.bundlesTitle}</span>
+              </h2>
+            </ScrollReveal>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {bundles.map((b) => (
-                <Link
-                  key={b.id}
-                  href={`/${locale}/gifts/${b.slug}`}
-                  className="bg-surface border border-amber-200 rounded-2xl p-5 flex gap-4 items-center hover:border-amber-400 transition-colors"
-                >
-                  {b.image && (
-                    <div className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100">
-                      <Image
-                        src={b.image.url}
-                        alt={pickLocalized(b.name, locale)}
-                        fill
-                        sizes="96px"
-                        className="object-cover"
-                      />
-                    </div>
-                  )}
-                  <div className="space-y-1 flex-1">
-                    <div className="font-bold text-slate-900">
-                      {pickLocalized(b.name, locale)}
-                    </div>
-                    <p className="text-xs text-slate-600 line-clamp-2">
-                      {pickLocalized(b.description, locale)}
-                    </p>
-                    <div className="flex items-baseline gap-2 pt-1">
-                      <span className="text-lg font-bold text-brand-primary">
-                        {b.bundlePrice} {t.egp}
-                      </span>
-                      {b.compareAtPrice && (
-                        <span className="text-xs line-through text-slate-400">
-                          {b.compareAtPrice} {t.egp}
+              {bundles.map((b, idx) => (
+                <ScrollReveal key={b.id} delayMs={Math.min(idx * 90, 270)} className="h-full">
+                  <Link
+                    href={`/${locale}/gifts/${b.slug}`}
+                    className="group hagaty-luxury-card h-full bg-surface border border-amber-200 rounded-2xl p-5 flex gap-4 items-center hover:border-amber-400"
+                  >
+                    {b.image && (
+                      <div className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100">
+                        <LuxuryLazyImage
+                          src={b.image.url}
+                          alt={pickLocalized(b.name, locale)}
+                          sizes="96px"
+                        />
+                      </div>
+                    )}
+                    <div className="space-y-1 flex-1">
+                      <div className="font-bold text-slate-900 group-hover:text-brand-primary transition-colors">
+                        {pickLocalized(b.name, locale)}
+                      </div>
+                      <p className="text-xs text-slate-600 line-clamp-2">
+                        {pickLocalized(b.description, locale)}
+                      </p>
+                      <div className="flex items-baseline gap-2 pt-1">
+                        <span className="text-lg font-bold text-brand-primary">
+                          {b.bundlePrice} {t.egp}
                         </span>
-                      )}
+                        {b.compareAtPrice && (
+                          <span className="text-xs line-through text-slate-400">
+                            {b.compareAtPrice} {t.egp}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </Link>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
           </section>
