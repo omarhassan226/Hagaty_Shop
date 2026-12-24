@@ -1,11 +1,16 @@
 import {
   Body,
   Controller,
+  Get,
   Headers,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { createHash } from 'crypto';
 import { Throttle } from '@nestjs/throttler';
 import {
   checkoutQuoteSchema,
@@ -19,6 +24,35 @@ import { OrdersService } from './orders.service';
 @Controller()
 export class PublicOrdersController {
   constructor(private readonly ordersService: OrdersService) {}
+
+  private computeVisitorHash(req: Request): string {
+    const forwarded = req.headers['x-forwarded-for'];
+    const ip =
+      (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0])?.trim() ||
+      req.ip ||
+      'unknown';
+    const ua = String(req.headers['user-agent'] || 'unknown');
+    return createHash('sha256').update(`${ip}|${ua}`).digest('hex');
+  }
+
+  @Post('referrals/create')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  createReferral(@Req() req: Request) {
+    return this.ordersService.createReferralInvite(this.computeVisitorHash(req));
+  }
+
+  @Post('referrals/:code/visit')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  recordReferralVisit(@Param('code') code: string, @Req() req: Request) {
+    return this.ordersService.recordReferralVisit(code, this.computeVisitorHash(req));
+  }
+
+  @Get('referrals/:code')
+  getReferralStatus(@Param('code') code: string) {
+    return this.ordersService.getReferralStatus(code);
+  }
 
   @Post('cart/validate')
   @HttpCode(HttpStatus.OK)
@@ -51,7 +85,7 @@ export class PublicOrdersController {
       parsed.data.items,
       parsed.data.governorate,
       parsed.data.couponCode,
-      parsed.data.shareCount ?? 0,
+      parsed.data.referralCode,
     );
   }
 

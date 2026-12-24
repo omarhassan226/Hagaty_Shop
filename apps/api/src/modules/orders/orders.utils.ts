@@ -87,7 +87,7 @@ export function computeCouponDiscount(
   if (coupon.requiresShareUnlock !== false && shareCount !== undefined && shareCount < 5) {
     return {
       discountTotal: 0,
-      error: `يجب مشاركة رابط حاجاتي مع 5 أصدقاء على السوشيال ميديا أولًا لتفعيل كود الخصم (تمت مشاركة ${shareCount}/5)`,
+      error: `يجب أن يفتح 5 أشخاص مختلفين رابط الدعوة الخاص بك لتفعيل كود الخصم (تم التحقق من ${shareCount}/5)`,
     };
   }
   if (subtotal < coupon.minimumOrderValue) {

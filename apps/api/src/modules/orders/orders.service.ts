@@ -29,6 +29,10 @@ import {
 } from '../../schemas/inventory-movement.schema';
 import { AuditLog, AuditLogDocument } from '../../schemas/audit-log.schema';
 import { Coupon, CouponDocument } from '../../schemas/coupon.schema';
+import {
+  ReferralInvite,
+  ReferralInviteDocument,
+} from '../../schemas/referral-invite.schema';
 import { computeProductTotalStock } from '../catalog/catalog.mapper';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
@@ -62,8 +66,97 @@ export class OrdersService {
     @InjectModel(InventoryMovement.name) private readonly movementModel: Model<InventoryMovementDocument>,
     @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
     @InjectModel(Coupon.name) private readonly couponModel: Model<CouponDocument>,
+    @InjectModel(ReferralInvite.name)
+    private readonly referralModel: Model<ReferralInviteDocument>,
     private readonly realtimeService: RealtimeService,
   ) {}
+
+  // ==================== VERIFIED REFERRAL SHARE-TO-UNLOCK ====================
+
+  async createReferralInvite(ownerVisitorHash: string) {
+    const existing = await this.referralModel
+      .findOne({ ownerVisitorHash })
+      .sort({ createdAt: -1 })
+      .exec();
+    if (existing) {
+      return {
+        code: existing.code,
+        uniqueClicks: existing.uniqueClicks,
+        requiredClicks: 5,
+        unlocked: existing.uniqueClicks >= 5,
+      };
+    }
+
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i += 1) {
+      code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+
+    const created = await this.referralModel.create({
+      code,
+      ownerVisitorHash,
+      visitorHashes: [],
+      uniqueClicks: 0,
+    });
+    return {
+      code: created.code,
+      uniqueClicks: 0,
+      requiredClicks: 5,
+      unlocked: false,
+    };
+  }
+
+  async recordReferralVisit(code: string, visitorHash: string) {
+    const normalized = code.trim().toUpperCase();
+    const doc = await this.referralModel.findOne({ code: normalized }).exec();
+    if (!doc) return { recorded: false, uniqueClicks: 0 };
+
+    // Anti-cheat: creator opening their own link does NOT count
+    if (doc.ownerVisitorHash === visitorHash) {
+      return { recorded: false, selfClick: true, uniqueClicks: doc.uniqueClicks };
+    }
+
+    // Deduplicate: each distinct friend (IP+UA hash) only counts once
+    if (doc.visitorHashes.includes(visitorHash)) {
+      return { recorded: false, duplicate: true, uniqueClicks: doc.uniqueClicks };
+    }
+
+    const updated = await this.referralModel
+      .findOneAndUpdate(
+        { _id: doc._id, visitorHashes: { $ne: visitorHash } },
+        { $addToSet: { visitorHashes: visitorHash }, $inc: { uniqueClicks: 1 } },
+        { new: true },
+      )
+      .exec();
+
+    return {
+      recorded: true,
+      uniqueClicks: updated?.uniqueClicks ?? doc.uniqueClicks,
+    };
+  }
+
+  async getReferralStatus(code: string) {
+    const normalized = code.trim().toUpperCase();
+    const doc = await this.referralModel.findOne({ code: normalized }).exec();
+    const uniqueClicks = doc?.uniqueClicks ?? 0;
+    return {
+      code: normalized,
+      uniqueClicks,
+      requiredClicks: 5,
+      unlocked: uniqueClicks >= 5,
+    };
+  }
+
+  private async resolveVerifiedReferralClicks(referralCode?: string): Promise<number> {
+    if (!referralCode || !referralCode.trim()) return 0;
+    const doc = await this.referralModel
+      .findOne({ code: referralCode.trim().toUpperCase() })
+      .select('uniqueClicks')
+      .lean()
+      .exec();
+    return doc?.uniqueClicks ?? 0;
+  }
 
   // ==================== CART & QUOTE ====================
 
@@ -183,7 +276,7 @@ export class OrdersService {
     items: CartItemInput[],
     governorate: CanalGovernorate,
     couponCode?: string,
-    shareCount = 0,
+    referralCode?: string,
   ): Promise<CheckoutQuoteDto> {
     const validated = await this.validateCart(items);
     const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
@@ -201,14 +294,15 @@ export class OrdersService {
     let couponError: string | undefined;
 
     if (couponCode && couponCode.trim().length > 0) {
-      const coupon = await this.couponModel
-        .findOne({ code: couponCode.trim().toUpperCase() })
-        .exec();
+      const [coupon, verifiedClicks] = await Promise.all([
+        this.couponModel.findOne({ code: couponCode.trim().toUpperCase() }).exec(),
+        this.resolveVerifiedReferralClicks(referralCode),
+      ]);
       const evaluated = computeCouponDiscount(
         Math.max(0, validated.subtotal - bundleDiscount),
         coupon,
         new Date(),
-        shareCount,
+        verifiedClicks,
       );
       couponDiscount = evaluated.discountTotal;
       appliedCouponCode = evaluated.appliedCode;
@@ -260,7 +354,7 @@ export class OrdersService {
       customerNotes?: string;
       customerAttachmentUrl?: string;
       couponCode?: string;
-      shareCount?: number;
+      referralCode?: string;
       isGiftBox?: boolean;
       giftWrap?: boolean;
       giftRecipientName?: string;
@@ -542,14 +636,15 @@ export class OrdersService {
     let couponDiscount = 0;
     let appliedCouponCode: string | undefined;
     if (input.couponCode && input.couponCode.trim().length > 0) {
-      const coupon = await this.couponModel
-        .findOne({ code: input.couponCode.trim().toUpperCase() })
-        .exec();
+      const [coupon, verifiedClicks] = await Promise.all([
+        this.couponModel.findOne({ code: input.couponCode.trim().toUpperCase() }).exec(),
+        this.resolveVerifiedReferralClicks(input.referralCode),
+      ]);
       const evaluated = computeCouponDiscount(
         Math.max(0, subtotal - bundleDiscount),
         coupon,
         new Date(),
-        input.shareCount ?? 0,
+        verifiedClicks,
       );
       if (evaluated.appliedCode) {
         couponDiscount = evaluated.discountTotal;
