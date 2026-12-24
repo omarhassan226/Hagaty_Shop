@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, randomUUID } from 'crypto';
@@ -12,6 +12,7 @@ import type {
 import { normalizeEgyptianPhone } from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
 import { getEnv } from '../../config/env';
+import { EmailService } from '../email/email.service';
 import { User, UserDocument } from '../../schemas/user.schema';
 import {
   RefreshSession,
@@ -49,6 +50,7 @@ export class CustomerAuthService {
     @InjectModel(Conversation.name)
     private readonly convModel: Model<ConversationDocument>,
     private readonly jwtService: JwtService,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
 
   async register(
@@ -115,6 +117,10 @@ export class CustomerAuthService {
         { $set: { customerId: user._id } },
       ),
     ]);
+
+    if (user.email && this.emailService) {
+      void this.emailService.sendWelcomeEmail(user.email);
+    }
 
     const profile = this.toProfile(user);
     const accessToken = await this.signAccessToken(profile);

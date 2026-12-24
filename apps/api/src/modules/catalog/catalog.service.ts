@@ -933,7 +933,9 @@ export class CatalogService {
       )
       .exec();
 
-    if ((!existing || !existing.isActive) && this.emailService && doc) {
+    const shouldSendWelcome =
+      !existing || !existing.isActive || (existing.emailsReceivedCount ?? 0) === 0;
+    if (shouldSendWelcome && this.emailService && doc) {
       void this.emailService.sendWelcomeEmail(doc.email, doc.unsubscribeToken);
     }
     return { subscribed: true, email: normalized };

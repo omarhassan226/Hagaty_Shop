@@ -101,6 +101,19 @@ export class EmailService {
     return `${apiBase}/${env.API_PREFIX}/email/unsubscribe?token=${encodeURIComponent(token)}`;
   }
 
+  private formatSafeFromHeader(rawFrom: string): string {
+    const trimmed = rawFrom.trim().replace(/^["']|["']$/g, '');
+    const match = trimmed.match(/^(.*?)<([^>]+)>$/);
+    if (!match) return trimmed;
+    const displayName = (match[1] ?? '').trim().replace(/^["']|["']$/g, '');
+    const emailAddr = (match[2] ?? '').trim();
+    // If display name contains non-ASCII (e.g. Arabic), use clean ASCII brand name for strict SMTP/Resend compatibility
+    if (/[^\x20-\x7E]/.test(displayName)) {
+      return `HAGATY <${emailAddr}>`;
+    }
+    return displayName ? `${displayName} <${emailAddr}>` : emailAddr;
+  }
+
   async sendRawEmail(params: {
     to: string;
     subject: string;
@@ -118,7 +131,7 @@ export class EmailService {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: env.EMAIL_FROM,
+            from: this.formatSafeFromHeader(env.EMAIL_FROM),
             to: [params.to],
             subject: params.subject,
             html: params.html,
@@ -174,6 +187,12 @@ export class EmailService {
       unsubscribeUrl: this.buildUnsubscribeUrl(unsubscribeToken),
     });
     const res = await this.sendRawEmail({ to: email, subject, html });
+    if (res.ok) {
+      await this.subscriberModel.updateOne(
+        { email: email.toLowerCase().trim() },
+        { $set: { lastEmailedAt: new Date() }, $inc: { emailsReceivedCount: 1 } },
+      );
+    }
     await this.campaignLogModel.create({
       type: 'welcome',
       subject,
