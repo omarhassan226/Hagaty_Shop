@@ -22,6 +22,7 @@ import {
 import { ClientPageShell } from '../../../components/ClientPageShell';
 import { useCart } from '../../../components/CartProvider';
 import { Spinner } from '../../../components/Spinner';
+import { LuxuryLazyImage } from '../../../components/LuxuryMotion';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -231,27 +232,27 @@ export default function BuildBundlePage() {
                   return (
                     <div
                       key={product.id}
-                      className={`bg-surface border rounded-2xl overflow-hidden flex flex-col transition-all ${
+                      className={`group hagaty-luxury-card bg-surface border rounded-2xl overflow-hidden flex flex-col transition-all ${
                         chosen
                           ? 'border-brand-primary ring-2 ring-brand-primary/20 shadow-sm'
                           : 'border-line hover:border-brand-primary/60'
                       }`}
                     >
-                      <div className="relative aspect-square bg-slate-100">
+                      <div className="relative aspect-square w-full bg-slate-100 overflow-hidden shrink-0">
                         {product.images[0]?.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <LuxuryLazyImage
                             src={product.images[0].url}
                             alt={title}
-                            className="w-full h-full object-cover"
+                            hoverSrc={product.images[1]?.url}
+                            sizes="(max-width: 640px) 50vw, 25vw"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                          <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">
                             HAGATY
                           </div>
                         )}
                         {chosen && (
-                          <span className="absolute top-2 start-2 bg-brand-primary text-white text-xs font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm">
+                          <span className="absolute top-2 start-2 z-10 bg-brand-primary text-white text-xs font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm">
                             <Check className="w-3 h-3" />
                             <span>×{chosen.qty}</span>
                           </span>

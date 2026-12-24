@@ -174,7 +174,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
       <section
         ref={sectionRef}
         onPointerMove={handlePointerMove}
-        className={`relative overflow-hidden transition-colors duration-700 ${
+        className={`relative overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] flex items-center transition-colors duration-700 ${
           isWinter
             ? 'bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white'
             : 'bg-gradient-to-br from-teal-900 via-teal-700 to-amber-600/90 text-white'
@@ -287,7 +287,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
         </div>
 
         {/* Hero Content */}
-        <div className="hagaty-container relative z-10 py-10 sm:py-14 lg:py-16">
+        <div className="hagaty-container relative z-10 py-14 sm:py-20 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Main Copy & Actions */}
             <div className="lg:col-span-7 space-y-5 text-center lg:text-start">
