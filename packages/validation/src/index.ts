@@ -194,6 +194,7 @@ export const updateStoreSettingsSchema = z.object({
   storeName: z.string().trim().min(1).optional(),
   defaultPackagingCost: z.coerce.number().min(0).optional(),
   inventoryBudgetCapEgp: z.coerce.number().min(0).optional(),
+  freeShippingThresholdEgp: z.coerce.number().min(0).optional(),
   supportHoursAr: z
     .string()
     .trim()
