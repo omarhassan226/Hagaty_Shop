@@ -56,51 +56,56 @@ export function ProductCard({
             HAGATY
           </div>
         )}
-        {product.badge && (
-          <span className="absolute top-2.5 start-2.5 bg-amber-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
-            {pickLocalized(product.badge, locale)}
-          </span>
-        )}
-        {!product.inStock ? (
-          <span className="absolute bottom-2.5 start-2.5 bg-slate-900/85 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
-            {t.outOfStock}
-          </span>
-        ) : product.stockQuantity <= 5 ? (
-          <span className="absolute bottom-2.5 start-2.5 bg-rose-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
-            {locale === 'ar'
-              ? `متبقي ${product.stockQuantity} قطع فقط!`
-              : `Only ${product.stockQuantity} left!`}
-          </span>
-        ) : null}
+        {/* Top-Start Badges Stack — Zero collision with bottom action buttons */}
+        <div className="absolute top-2 start-2 z-10 flex flex-col items-start gap-1 max-w-[68%]">
+          {product.badge && (
+            <span className="bg-amber-500 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-sm truncate max-w-full">
+              {pickLocalized(product.badge, locale)}
+            </span>
+          )}
+          {!product.inStock ? (
+            <span className="bg-slate-900/90 text-white text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full">
+              {t.outOfStock}
+            </span>
+          ) : product.stockQuantity <= 5 ? (
+            <span className="bg-rose-600 text-white text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+              {locale === 'ar'
+                ? `متبقي ${product.stockQuantity} فقط`
+                : `Only ${product.stockQuantity} left`}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2">
         <div className="space-y-1">
-          <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-2 group-hover:text-brand-primary">
+          <h3 className="font-bold text-slate-900 text-xs sm:text-sm md:text-base line-clamp-2 leading-snug group-hover:text-brand-primary">
             {title}
           </h3>
           {product.reviewCount && product.reviewCount > 0 ? (
-            <div className="inline-flex items-center gap-1 text-xs font-bold text-amber-600">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+            <div className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-amber-600">
+              <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400 text-amber-500" />
               <span>{(product.averageRating ?? 0).toFixed(1)}</span>
               <span className="text-slate-400 font-normal">({product.reviewCount})</span>
             </div>
           ) : null}
         </div>
+
         <div className="space-y-2 pt-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2">
-              <span className="text-lg font-bold text-brand-primary">
-                {product.basePrice} <span className="text-xs">{t.egp}</span>
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="text-base sm:text-lg font-bold text-brand-primary whitespace-nowrap">
+                {product.basePrice}{' '}
+                <span className="text-[11px] sm:text-xs font-semibold">{t.egp}</span>
               </span>
               {product.compareAtPrice && (
-                <span className="text-xs line-through text-slate-400">
+                <span className="text-[11px] sm:text-xs line-through text-slate-400 whitespace-nowrap">
                   {product.compareAtPrice} {t.egp}
                 </span>
               )}
             </div>
-            <span
-              className={`text-[11px] font-bold ${
+            <div
+              className={`text-[11px] font-bold whitespace-nowrap ${
                 !product.inStock
                   ? 'text-slate-400'
                   : product.stockQuantity <= 5
@@ -113,7 +118,7 @@ export function ProductCard({
                   ? `متوفر (${product.stockQuantity})`
                   : `In Stock (${product.stockQuantity})`
                 : t.outOfStock}
-            </span>
+            </div>
           </div>
           <ProductCardQuickAddButton product={product} locale={locale} />
         </div>

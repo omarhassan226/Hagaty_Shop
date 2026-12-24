@@ -441,7 +441,7 @@ export function ProductCardDiscoveryButtons({
   const compared = isCompared(product.id);
 
   return (
-    <div className="absolute bottom-2.5 end-2.5 z-10 flex items-center gap-1.5">
+    <div className="absolute bottom-2 end-2 z-10 flex items-center gap-1">
       <button
         type="button"
         title={locale === 'ar' ? 'معاينة سريعة' : 'Quick View'}
@@ -450,7 +450,7 @@ export function ProductCardDiscoveryButtons({
           e.stopPropagation();
           openQuickView(product, locale);
         }}
-        className="w-8 h-8 rounded-full bg-white/95 hover:bg-brand-primary hover:text-white text-slate-700 border border-slate-200 shadow-sm flex items-center justify-center transition-all hover:scale-110"
+        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-brand-primary hover:text-white text-slate-700 border border-slate-200 shadow-sm flex items-center justify-center transition-all hover:scale-110"
       >
         <Eye className="w-3.5 h-3.5" />
       </button>
@@ -462,7 +462,7 @@ export function ProductCardDiscoveryButtons({
           e.stopPropagation();
           toggleCompare(product, locale);
         }}
-        className={`w-8 h-8 rounded-full border shadow-sm flex items-center justify-center transition-all hover:scale-110 ${
+        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border shadow-sm flex items-center justify-center transition-all hover:scale-110 ${
           compared
             ? 'bg-amber-500 border-amber-500 text-white'
             : 'bg-white/95 hover:bg-amber-500 hover:text-white text-slate-700 border-slate-200'

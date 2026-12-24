@@ -20,13 +20,13 @@ export function WishlistCardButton({ product }: { product: SavedProductPreview }
         e.stopPropagation();
         toggleWishlist(product);
       }}
-      className={`absolute top-12 end-2.5 z-10 w-8 h-8 rounded-full shadow-sm border flex items-center justify-center transition-transform hover:scale-110 ${
+      className={`absolute top-10 sm:top-12 end-2 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full shadow-sm border flex items-center justify-center transition-transform hover:scale-110 ${
         active
           ? 'bg-rose-500 border-rose-500 text-white'
-          : 'bg-white/90 hover:bg-white border-slate-200 text-slate-700'
+          : 'bg-white/95 hover:bg-white border-slate-200 text-slate-700'
       }`}
     >
-      <Heart className={`w-4 h-4 ${active ? 'fill-current' : ''}`} />
+      <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${active ? 'fill-current' : ''}`} />
     </button>
   );
 }
