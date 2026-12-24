@@ -5,6 +5,7 @@ import { CustomerAuthProvider } from '../components/CustomerAuthProvider';
 import { WishlistProvider } from '../components/WishlistProvider';
 import { AnalyticsPageTracker } from '../components/AnalyticsTracker';
 import { SupportChatWidget } from '../components/SupportChatWidget';
+import { ScrollToTopProgress } from '../components/ScrollToTopProgress';
 import { GlobalLoadingBar } from '../components/Spinner';
 import { HagatySplashLoader } from '../components/HagatySplashLoader';
 import { GlobalImageLightbox } from '../components/GlobalImageLightbox';
@@ -45,6 +46,7 @@ export default function RootLayout({
                   <AnalyticsPageTracker />
                   {children}
                   <SupportChatWidget />
+                  <ScrollToTopProgress />
                   <GlobalImageLightbox />
                 </ProductDiscoveryProvider>
               </StoreDrawersProvider>

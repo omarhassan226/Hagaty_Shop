@@ -49,10 +49,38 @@ export function SupportChatWidget() {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [footerLift, setFooterLift] = useState(0);
 
   const sendingRef = useRef(false);
   const socketRef = useRef<Socket | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  // Lift the floating support button cleanly above the footer whenever the footer enters the viewport
+  useEffect(() => {
+    let rafId = 0;
+    const updateFooterLift = () => {
+      const footer = document.querySelector('footer');
+      if (footer) {
+        const rect = footer.getBoundingClientRect();
+        const overlap = Math.max(0, window.innerHeight - rect.top);
+        setFooterLift(overlap > 0 ? overlap + 12 : 0);
+      } else {
+        setFooterLift(0);
+      }
+    };
+    const onScrollOrResize = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(updateFooterLift);
+    };
+    updateFooterLift();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [pathname]);
 
   const EMOJIS = ['😊', '❤️', '👍', '🙏', '🎉', '🎁', '✨', '🔥', '😍', '👏', '👌', '💯', '📦', '🚚', '💬', '😅'];
 
@@ -191,10 +219,11 @@ export function SupportChatWidget() {
 
   return (
     <div
-      className={`fixed z-50 ${
+      style={!open ? { bottom: `${20 + footerLift}px` } : undefined}
+      className={`fixed z-50 transition-[bottom] duration-150 ease-out ${
         open
           ? 'bottom-3 inset-x-3 sm:inset-x-auto sm:end-5 sm:bottom-5'
-          : 'bottom-4 end-4 sm:bottom-5 sm:end-5'
+          : 'end-4 sm:end-5'
       }`}
       dir={isEn ? 'ltr' : 'rtl'}
     >
