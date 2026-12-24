@@ -10,12 +10,17 @@ import {
   type CheckoutQuoteDto,
   type GiftCardTheme,
   type Locale,
+  type PaymentMethod,
 } from '@hagaty/shared-types';
 import { useCart } from '../../../components/CartProvider';
 import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { StoreImageUploader } from '../../../components/ImageUploader';
 import { ClientPageShell } from '../../../components/ClientPageShell';
 import { Spinner } from '../../../components/Spinner';
+import {
+  PaymentMethodSelector,
+  type PublicPaymentConfig,
+} from '../../../components/PaymentMethodSelector';
 import { getAnonymousSessionId, trackEvent } from '../../../lib/tracker';
 import { fieldBorderClass, validateCheckoutFields } from '../../../lib/live-validation';
 
@@ -44,6 +49,13 @@ export default function CheckoutPage() {
   const { user, refreshAuth } = useCustomerAuth();
 
   const [zones, setZones] = useState<DeliveryZonePublic[]>([]);
+  const [paymentConfig, setPaymentConfig] = useState<PublicPaymentConfig>({
+    vodafoneCashNumber: '01066035716',
+    instapayNumber: '01066035716',
+  });
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [paymentProofUrl, setPaymentProofUrl] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
   const [governorate, setGovernorate] = useState<CanalGovernorate>('Ismailia');
   const [area, setArea] = useState('');
   const [street, setStreet] = useState('');
@@ -189,6 +201,9 @@ export default function CheckoutPage() {
     fetch(`${API_URL}/store-settings/public`)
       .then((r) => r.json())
       .then((json) => {
+        if (json?.success && json.data?.paymentConfig) {
+          setPaymentConfig(json.data.paymentConfig);
+        }
         if (json?.success && Array.isArray(json.data?.deliveryZones)) {
           setZones(json.data.deliveryZones);
           const first = json.data.deliveryZones[0];
@@ -268,6 +283,9 @@ export default function CheckoutPage() {
           couponCode: quote?.appliedCouponCode || undefined,
           referralCode: referralCode || undefined,
           customerAttachmentUrl: customerAttachmentUrl || undefined,
+          paymentMethod,
+          paymentProofUrl: paymentMethod !== 'cod' ? paymentProofUrl || undefined : undefined,
+          paymentReference: paymentMethod !== 'cod' ? paymentReference || undefined : undefined,
           giftWrap: giftCard.giftWrap || undefined,
           giftRecipientName: giftCard.giftWrap ? giftCard.giftRecipientName || undefined : undefined,
           giftCardMessage: giftCard.giftWrap ? giftCard.giftCardMessage || undefined : undefined,
@@ -681,6 +699,18 @@ export default function CheckoutPage() {
                   </span>
                 </label>
               </div>
+
+              <PaymentMethodSelector
+                locale={locale}
+                paymentMethod={paymentMethod}
+                onChangeMethod={setPaymentMethod}
+                paymentProofUrl={paymentProofUrl}
+                onChangeProofUrl={setPaymentProofUrl}
+                paymentReference={paymentReference}
+                onChangeReference={setPaymentReference}
+                grandTotal={quote?.grandTotal}
+                paymentConfig={paymentConfig}
+              />
 
               <label className="flex items-start gap-2 text-xs text-slate-700">
                 <input

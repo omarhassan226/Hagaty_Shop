@@ -53,6 +53,21 @@ export class StoreSettings {
 
   @Prop({ default: 'يوميًا من 10 صباحًا حتى 10 مساءً' })
   supportHoursAr: string;
+
+  @Prop({ default: '01066035716' })
+  vodafoneCashNumber: string;
+
+  @Prop({ default: '01066035716' })
+  instapayNumber: string;
+
+  @Prop({ default: '' })
+  instapayHandle?: string;
+
+  @Prop({ default: '' })
+  instapayPaymentLink?: string;
+
+  @Prop({ default: '' })
+  instapayQrImageUrl?: string;
 }
 
 export const StoreSettingsSchema = SchemaFactory.createForClass(StoreSettings);

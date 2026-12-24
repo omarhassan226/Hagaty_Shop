@@ -258,6 +258,85 @@ export default function AdminOrdersPage() {
                   ))}
                 </div>
 
+                {/* Payment Method & Transfer Receipt Verification */}
+                <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-2 border border-slate-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800">
+                      {locale === 'ar' ? 'طريقة الدفع:' : 'Payment Method:'}{' '}
+                      <span className="text-teal-700">
+                        {selected.paymentMethod === 'vodafone_cash'
+                          ? 'فودافون كاش (Vodafone Cash)'
+                          : selected.paymentMethod === 'instapay'
+                            ? 'إنستاباي (InstaPay)'
+                            : locale === 'ar'
+                              ? 'الدفع عند الاستلام (COD)'
+                              : 'Cash on Delivery (COD)'}
+                      </span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                        selected.paymentStatus === 'paid'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {selected.paymentStatus === 'paid'
+                        ? locale === 'ar' ? 'مدفوع ✓' : 'Paid ✓'
+                        : locale === 'ar' ? 'قيد الانتظار' : 'Pending'}
+                    </span>
+                  </div>
+
+                  {selected.paymentReference && (
+                    <div className="text-slate-600">
+                      {locale === 'ar' ? 'مرجع / رقم المحوّل:' : 'Sender Ref:'}{' '}
+                      <b dir="ltr" className="font-mono">{selected.paymentReference}</b>
+                    </div>
+                  )}
+
+                  {selected.paymentProofUrl && (
+                    <div className="space-y-1">
+                      <div className="font-bold text-slate-700">
+                        {locale === 'ar' ? 'صورة إيصال التحويل (اضغط للتكبير):' : 'Transfer Receipt (Click to zoom):'}
+                      </div>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={selected.paymentProofUrl}
+                        alt="Payment proof"
+                        className="w-28 h-28 rounded-xl object-cover border border-slate-300"
+                      />
+                    </div>
+                  )}
+
+                  {selected.paymentStatus !== 'paid' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await adminFetch<AdminOrderDto>(
+                          `/admin/orders/${selected.id}/payment`,
+                          {
+                            method: 'PATCH',
+                            body: JSON.stringify({ paymentStatus: 'paid' }),
+                          },
+                        );
+                        if (res.ok && res.data) {
+                          setSelected(res.data);
+                          setOrders((prev) =>
+                            prev.map((o) => (o.id === res.data!.id ? res.data! : o)),
+                          );
+                          setMsg(
+                            locale === 'ar'
+                              ? 'تم تأكيد استلام الدفع وإرسال إشعار للعميل ✓'
+                              : 'Payment marked paid & customer notified ✓',
+                          );
+                        }
+                      }}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg"
+                    >
+                      {locale === 'ar' ? '✓ تأكيد استلام التحويل (مدفوع)' : '✓ Confirm Payment Received'}
+                    </button>
+                  )}
+                </div>
+
                 {selected.customerAttachmentUrl && (
                   <div className="space-y-1.5 pt-2 border-t border-slate-100">
                     <div className="text-xs font-bold text-slate-700">

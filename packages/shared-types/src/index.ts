@@ -286,7 +286,7 @@ export type OrderStatus =
   | 'cancelled'
   | 'returned';
 
-export type PaymentMethod = 'cod';
+export type PaymentMethod = 'cod' | 'vodafone_cash' | 'instapay';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 
 export const VALID_ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -458,6 +458,8 @@ export interface AdminOrderDto {
   giftCardTheme?: GiftCardTheme;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paymentProofUrl?: string;
+  paymentReference?: string;
   orderStatus: OrderStatus;
   statusHistory: Array<{
     status: OrderStatus;

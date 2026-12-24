@@ -195,6 +195,11 @@ export const updateStoreSettingsSchema = z.object({
   defaultPackagingCost: z.coerce.number().min(0).optional(),
   inventoryBudgetCapEgp: z.coerce.number().min(0).optional(),
   supportHoursAr: z.string().trim().optional(),
+  vodafoneCashNumber: z.string().trim().max(25).optional(),
+  instapayNumber: z.string().trim().max(25).optional(),
+  instapayHandle: z.string().trim().max(80).optional(),
+  instapayPaymentLink: z.string().trim().max(300).optional(),
+  instapayQrImageUrl: z.string().trim().max(500).optional(),
   deliveryZones: z
     .array(
       z.object({
@@ -250,6 +255,9 @@ export const createOrderSchema = z.object({
   }),
   customerNotes: z.string().trim().max(300).optional(),
   customerAttachmentUrl: z.string().trim().url().optional().or(z.literal('')),
+  paymentMethod: z.enum(['cod', 'vodafone_cash', 'instapay']).default('cod'),
+  paymentProofUrl: z.string().trim().url().optional().or(z.literal('')),
+  paymentReference: z.string().trim().max(80).optional(),
   couponCode: z.string().trim().max(40).optional(),
   referralCode: z.string().trim().max(24).optional(),
   isGiftBox: z.boolean().optional(),

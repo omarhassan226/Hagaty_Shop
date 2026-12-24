@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/AdminShell';
+import { AdminImageUploader } from '../../components/ImageUploader';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 
@@ -10,6 +11,11 @@ interface SettingsState {
   defaultPackagingCost: number;
   inventoryBudgetCapEgp: number;
   supportHoursAr: string;
+  vodafoneCashNumber?: string;
+  instapayNumber?: string;
+  instapayHandle?: string;
+  instapayPaymentLink?: string;
+  instapayQrImageUrl?: string;
   deliveryZones: Array<{
     governorate: 'Ismailia' | 'Suez' | 'Port Said';
     areas: string[];
@@ -131,6 +137,83 @@ export default function AdminSettingsPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Payment Settings: Vodafone Cash & InstaPay */}
+              <div className="space-y-3 pt-4 border-t border-slate-200">
+                <h2 className="font-bold text-sm text-slate-900">
+                  {locale === 'ar'
+                    ? 'إعدادات الدفع (فودافون كاش وإنستاباي)'
+                    : 'Payment Settings (Vodafone Cash & InstaPay)'}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {locale === 'ar' ? 'رقم فودافون كاش' : 'Vodafone Cash Number'}
+                    </label>
+                    <input
+                      dir="ltr"
+                      value={settings.vodafoneCashNumber ?? '01066035716'}
+                      onChange={(e) =>
+                        setSettings({ ...settings, vodafoneCashNumber: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {locale === 'ar' ? 'رقم إنستاباي (InstaPay)' : 'InstaPay Mobile Number'}
+                    </label>
+                    <input
+                      dir="ltr"
+                      value={settings.instapayNumber ?? '01066035716'}
+                      onChange={(e) =>
+                        setSettings({ ...settings, instapayNumber: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {locale === 'ar' ? 'عنوان إنستاباي (IPA - مثال: name@instapay)' : 'InstaPay IPA Handle'}
+                    </label>
+                    <input
+                      dir="ltr"
+                      placeholder="name@instapay"
+                      value={settings.instapayHandle ?? ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, instapayHandle: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {locale === 'ar'
+                        ? 'رابط الدفع الرسمي من تطبيق إنستاباي (ipn.eg/...)'
+                        : 'Official InstaPay Payment Link (ipn.eg/...)'}
+                    </label>
+                    <input
+                      dir="ltr"
+                      placeholder="https://ipn.eg/S/..."
+                      value={settings.instapayPaymentLink ?? ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, instapayPaymentLink: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                    />
+                  </div>
+                </div>
+                <AdminImageUploader
+                  folder="products"
+                  value={settings.instapayQrImageUrl ?? ''}
+                  onChange={(url) => setSettings({ ...settings, instapayQrImageUrl: url })}
+                  label={
+                    locale === 'ar'
+                      ? 'صورة باركود (QR) إنستاباي الرسمي من التطبيق (اختياري — يُعرض للعميل للمسح الفوري)'
+                      : 'Official InstaPay QR Code Screenshot (Optional)'
+                  }
+                />
               </div>
 
               <div className="flex items-center gap-3">

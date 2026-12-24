@@ -317,6 +317,13 @@ export class CatalogService {
         defaultLanguage: 'ar',
         currency: 'EGP',
         supportHoursAr: 'يوميًا من 10 صباحًا حتى 10 مساءً',
+        paymentConfig: {
+          vodafoneCashNumber: '01066035716',
+          instapayNumber: '01066035716',
+          instapayHandle: '',
+          instapayPaymentLink: '',
+          instapayQrImageUrl: '',
+        },
         deliveryZones: [],
       };
     }
@@ -326,6 +333,13 @@ export class CatalogService {
       currency: doc.currency,
       freeShippingThresholdEgp: doc.freeShippingThresholdEgp ?? 450,
       supportHoursAr: doc.supportHoursAr,
+      paymentConfig: {
+        vodafoneCashNumber: doc.vodafoneCashNumber || '01066035716',
+        instapayNumber: doc.instapayNumber || '01066035716',
+        instapayHandle: doc.instapayHandle || '',
+        instapayPaymentLink: doc.instapayPaymentLink || '',
+        instapayQrImageUrl: doc.instapayQrImageUrl || '',
+      },
       deliveryZones: doc.deliveryZones
         .filter((z) => z.isActive)
         .map((z) => ({

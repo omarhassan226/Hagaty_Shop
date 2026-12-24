@@ -353,6 +353,9 @@ export class OrdersService {
       };
       customerNotes?: string;
       customerAttachmentUrl?: string;
+      paymentMethod?: 'cod' | 'vodafone_cash' | 'instapay';
+      paymentProofUrl?: string;
+      paymentReference?: string;
       couponCode?: string;
       referralCode?: string;
       isGiftBox?: boolean;
@@ -693,8 +696,10 @@ export class OrdersService {
       grandTotal,
       totalCogs,
       currency: 'EGP',
-      paymentMethod: 'cod',
+      paymentMethod: input.paymentMethod || 'cod',
       paymentStatus: 'pending',
+      paymentProofUrl: input.paymentProofUrl || undefined,
+      paymentReference: input.paymentReference?.trim() || undefined,
       orderStatus: 'pending_confirmation',
       statusHistory: [
         {
@@ -1399,6 +1404,8 @@ export class OrdersService {
       giftCardTheme: doc.giftCardTheme,
       paymentMethod: doc.paymentMethod,
       paymentStatus: doc.paymentStatus,
+      paymentProofUrl: doc.paymentProofUrl,
+      paymentReference: doc.paymentReference,
       orderStatus: doc.orderStatus,
       statusHistory: doc.statusHistory.map((h) => ({
         status: h.status,

@@ -204,7 +204,7 @@ export class Order {
   @Prop({ type: String, default: 'EGP' })
   currency: string;
 
-  @Prop({ type: String, enum: ['cod'], default: 'cod' })
+  @Prop({ type: String, enum: ['cod', 'vodafone_cash', 'instapay'], default: 'cod' })
   paymentMethod: PaymentMethod;
 
   @Prop({
@@ -213,6 +213,12 @@ export class Order {
     default: 'pending',
   })
   paymentStatus: PaymentStatus;
+
+  @Prop({ type: String, trim: true })
+  paymentProofUrl?: string;
+
+  @Prop({ type: String, trim: true })
+  paymentReference?: string;
 
   @Prop({
     type: String,
