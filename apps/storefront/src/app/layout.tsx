@@ -19,13 +19,49 @@ const cairo = Cairo({
   variable: '--font-cairo',
 });
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://hagaty.shop').replace(/\/$/, '');
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: 'حاجاتي HAGATY',
   title: {
-    default: 'حاجاتي HAGATY | منتجات منتقاة لمدن القناة',
+    default: 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا لمدن القناة',
     template: '%s | حاجاتي HAGATY',
   },
   description:
-    'متجر حاجاتي لمنتجات الجمال والعناية بالشعر، تنظيم البيت والمطبخ، الإكسسوارات والباقات المختارة بعناية مع الدفع عند الاستلام في الإسماعيلية والسويس وبورسعيد.',
+    'متجر حاجاتي (HAGATY) لمنتجات الجمال والعناية بالشعر، تنظيم البيت والمطبخ، الإكسسوارات وبوكسات الهدايا المختارة بعناية مع الدفع عند الاستلام وفودافون كاش وإنستاباي في الإسماعيلية والسويس وبورسعيد.',
+  keywords: [
+    'حاجاتي',
+    'hagaty',
+    'hagaty shop',
+    'متجر حاجاتي',
+    'بوكس هدايا',
+    'تنظيم البيت والمطبخ',
+    'العناية بالشعر والجمال',
+    'الإسماعيلية',
+    'السويس',
+    'بورسعيد',
+  ],
+  openGraph: {
+    type: 'website',
+    siteName: 'حاجاتي HAGATY',
+    locale: 'ar_EG',
+    alternateLocale: ['en_US'],
+    url: `${SITE_URL}/ar`,
+    title: 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا لمدن القناة',
+    description:
+      'منتجات عملية منتقاة بعناية وبوكسات هدايا فاخرة بتوصيل سريع للإسماعيلية والسويس وبورسعيد.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا لمدن القناة',
+    description:
+      'منتجات عملية منتقاة بعناية وبوكسات هدايا فاخرة بتوصيل سريع للإسماعيلية والسويس وبورسعيد.',
+  },
+  icons: {
+    icon: '/icon.svg',
+    apple: '/icon.svg',
+  },
 };
 
 export default function RootLayout({

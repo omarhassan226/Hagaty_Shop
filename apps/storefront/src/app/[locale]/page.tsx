@@ -33,10 +33,21 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = getStoreText(locale);
+  const fullTitle =
+    locale === 'ar'
+      ? 'حاجاتي HAGATY | متجر منتجات منتقاة وهدايا لمدن القناة'
+      : 'HAGATY | Curated Lifestyle & Gift Store for Canal Cities';
   return {
-    title: locale === 'ar' ? 'حاجاتي HAGATY | منتجات منتقاة لمدن القناة' : 'HAGATY | Curated Store for Canal Cities',
+    title: { absolute: fullTitle },
     description: t.heroSubtitle,
     alternates: buildAlternates('/'),
+    openGraph: {
+      title: fullTitle,
+      description: t.heroSubtitle,
+      url: `${SITE_URL}/${locale}`,
+      siteName: 'حاجاتي HAGATY',
+      type: 'website',
+    },
   };
 }
 
@@ -58,13 +69,29 @@ export default async function StoreHomePage({
   const products = productsData?.items ?? [];
   const bundles = bundlesData ?? [];
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'OnlineStore',
-    name: 'HAGATY | حاجاتي',
-    url: `${SITE_URL}/${locale}`,
-    areaServed: ['Ismailia', 'Suez', 'Port Said'],
-  };
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'حاجاتي HAGATY',
+      alternateName: ['حاجاتي', 'HAGATY', 'Hagaty Shop'],
+      url: `${SITE_URL}/${locale}`,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/${locale}/search?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'OnlineStore',
+      name: 'حاجاتي HAGATY',
+      url: `${SITE_URL}/${locale}`,
+      logo: `${SITE_URL}/icon.svg`,
+      areaServed: ['Ismailia', 'Suez', 'Port Said'],
+      currenciesAccepted: 'EGP',
+    },
+  ];
 
   return (
     <div className="flex-1 flex flex-col">
