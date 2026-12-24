@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import {
   NewsletterSubscriber,
   NewsletterSubscriberSchema,
@@ -15,6 +16,7 @@ import { EmailController } from './email.controller';
 @Global()
 @Module({
   imports: [
+    AdminAuthModule,
     MongooseModule.forFeature([
       { name: NewsletterSubscriber.name, schema: NewsletterSubscriberSchema },
       { name: EmailCampaignLog.name, schema: EmailCampaignLogSchema },
