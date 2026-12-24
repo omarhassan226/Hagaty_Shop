@@ -19,6 +19,7 @@ import {
   renderCustomCampaignEmail,
   renderNewBundleEmail,
   renderNewProductEmail,
+  renderOrderInvoiceEmail,
   renderWelcomeEmail,
 } from './email-templates';
 
@@ -203,6 +204,35 @@ export class EmailService {
       provider: res.provider,
       status: res.ok ? 'completed' : res.provider === 'unconfigured' ? 'skipped' : 'failed',
       errorSample: res.error,
+    });
+  }
+
+  /**
+   * Sends a branded luxury HTML invoice email to the customer right after placing an order.
+   */
+  async sendOrderInvoiceEmail(
+    toEmail: string,
+    order: Parameters<typeof renderOrderInvoiceEmail>[0]['order'],
+  ): Promise<void> {
+    const cleanEmail = toEmail.trim().toLowerCase();
+    if (!cleanEmail) return;
+    const env = getEnv();
+    const { subject, html } = renderOrderInvoiceEmail({
+      siteUrl: env.NEXT_PUBLIC_SITE_URL,
+      order,
+    });
+    const res = await this.sendRawEmail({ to: cleanEmail, subject, html });
+    await this.campaignLogModel.create({
+      type: 'order_update',
+      subject,
+      previewText: `${cleanEmail} — ${order.grandTotal} ج.م`,
+      recipientCount: 1,
+      sentCount: res.ok ? 1 : 0,
+      failedCount: res.ok ? 0 : res.provider === 'unconfigured' ? 0 : 1,
+      provider: res.provider,
+      status: res.ok ? 'completed' : res.provider === 'unconfigured' ? 'skipped' : 'failed',
+      errorSample: res.error,
+      relatedEntityId: order.orderNumber,
     });
   }
 

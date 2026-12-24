@@ -28,14 +28,21 @@ function wrapLuxuryLayout(params: {
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:24px;overflow:hidden;border:1px solid #ccfbf1;box-shadow:0 12px 30px rgba(15,118,110,0.08);">
-          <!-- Luxury Brand Header -->
+          <!-- Luxury Brand Header with HAGATY Splash Emblem -->
           <tr>
             <td style="background:linear-gradient(135deg,#115e59 0%,#0f766e 60%,#14b8a6 100%);padding:28px 24px;text-align:center;">
-              <div style="display:inline-block;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:4px 14px;color:#fde68a;font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:10px;">
-                ✨ منتجات منتقاة لمدن القناة
-              </div>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 12px;">
+                <tr>
+                  <td align="center" valign="middle" width="60" height="60" style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#14b8a6 0%,#0f766e 55%,#115e59 100%);border:2px solid rgba(255,255,255,0.35);box-shadow:0 8px 18px rgba(0,0,0,0.18);text-align:center;vertical-align:middle;">
+                    <img src="${safeSiteUrl}/icon.svg" alt="HAGATY" width="46" height="46" style="width:46px;height:46px;display:block;margin:0 auto;border-radius:12px;" />
+                  </td>
+                </tr>
+              </table>
               <div style="font-size:26px;font-weight:800;color:#ffffff;letter-spacing:0.5px;">
                 حاجاتي <span style="font-size:14px;font-weight:600;color:#ccfbf1;letter-spacing:3px;">HAGATY</span>
+              </div>
+              <div style="display:inline-block;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:3px 14px;color:#fde68a;font-size:11px;font-weight:700;letter-spacing:0.5px;margin-top:8px;">
+                ✨ منتجات منتقاة لمدن القناة
               </div>
             </td>
           </tr>
@@ -337,6 +344,177 @@ export function renderCustomCampaignEmail(params: {
       bodyHtml,
       siteUrl: params.siteUrl,
       unsubscribeUrl: params.unsubscribeUrl,
+    }),
+  };
+}
+
+export function renderOrderInvoiceEmail(params: {
+  siteUrl: string;
+  order: {
+    orderNumber: string;
+    trackingToken?: string;
+    createdAt?: Date;
+    customerName: string;
+    customerPhone: string;
+    governorate: string;
+    area: string;
+    street: string;
+    paymentMethod: string;
+    estimatedDeliveryTextAr?: string;
+    subtotal: number;
+    discountAmount: number;
+    shippingFee: number;
+    grandTotal: number;
+    couponCode?: string;
+    giftCardMessage?: string;
+    items: Array<{
+      nameAr: string;
+      variantLabel?: string;
+      quantity: number;
+      unitPrice: number;
+      lineTotal: number;
+    }>;
+  };
+}) {
+  const safeSiteUrl = params.siteUrl.replace(/\/$/, '');
+  const o = params.order;
+  const trackUrl = o.trackingToken
+    ? `${safeSiteUrl}/ar/track?order=${encodeURIComponent(o.orderNumber)}&token=${encodeURIComponent(o.trackingToken)}`
+    : `${safeSiteUrl}/ar/track`;
+
+  const paymentLabel =
+    o.paymentMethod === 'vodafone_cash'
+      ? 'فودافون كاش (Vodafone Cash)'
+      : o.paymentMethod === 'instapay'
+        ? 'إنستاباي (InstaPay)'
+        : 'الدفع عند الاستلام (COD)';
+
+  const dateStr = (o.createdAt ?? new Date()).toLocaleDateString('ar-EG', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const subject = `فاتورة طلبك من حاجاتي #${o.orderNumber} 🧾`;
+
+  const itemsRows = o.items
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;font-weight:600;">
+          ${escapeHtml(item.nameAr)}
+          ${item.variantLabel ? `<div style="font-size:11px;color:#64748b;font-weight:400;">${escapeHtml(item.variantLabel)}</div>` : ''}
+        </td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#475569;text-align:center;">
+          ${item.quantity}
+        </td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#475569;text-align:center;">
+          ${item.unitPrice} ج.م
+        </td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f766e;font-weight:700;text-align:left;">
+          ${item.lineTotal} ج.م
+        </td>
+      </tr>
+    `,
+    )
+    .join('');
+
+  const bodyHtml = `
+    <div style="text-align:center;margin-bottom:18px;">
+      <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;">
+        ✅ تم استلام طلبك بنجاح
+      </span>
+      <h1 style="margin:12px 0 4px;font-size:22px;color:#0f172a;">فاتورة إلكترونية</h1>
+      <div style="font-size:14px;font-weight:800;color:#0f766e;font-family:monospace;" dir="ltr">
+        #${escapeHtml(o.orderNumber)}
+      </div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;">${escapeHtml(dateStr)}</div>
+    </div>
+
+    <p style="margin:0 0 16px;font-size:14px;color:#334155;line-height:1.8;">
+      أهلاً <strong>${escapeHtml(o.customerName)}</strong>، شكرًا لتسوقك من <strong>حاجاتي</strong>! دي تفاصيل فاتورة طلبك وجاري تجهيزه للشحن فورًا:
+    </p>
+
+    <!-- Delivery & Payment Info -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:18px;font-size:13px;color:#334155;">
+      <tr>
+        <td style="padding:4px 0;"><strong>العنوان:</strong> ${escapeHtml(o.governorate)} — ${escapeHtml(o.area)}، ${escapeHtml(o.street)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;"><strong>الموبايل:</strong> <span dir="ltr">${escapeHtml(o.customerPhone)}</span></td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;"><strong>طريقة الدفع:</strong> ${escapeHtml(paymentLabel)}</td>
+      </tr>
+      ${
+        o.estimatedDeliveryTextAr
+          ? `<tr><td style="padding:4px 0;"><strong>موعد التوصيل المتوقع:</strong> ${escapeHtml(o.estimatedDeliveryTextAr)}</td></tr>`
+          : ''
+      }
+    </table>
+
+    <!-- Items Table -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:16px;">
+      <thead>
+        <tr style="background:#f0fdfa;">
+          <th style="padding:10px 8px;text-align:right;font-size:12px;color:#115e59;border-bottom:2px solid #99f6e4;">المنتج</th>
+          <th style="padding:10px 8px;text-align:center;font-size:12px;color:#115e59;border-bottom:2px solid #99f6e4;">الكمية</th>
+          <th style="padding:10px 8px;text-align:center;font-size:12px;color:#115e59;border-bottom:2px solid #99f6e4;">السعر</th>
+          <th style="padding:10px 8px;text-align:left;font-size:12px;color:#115e59;border-bottom:2px solid #99f6e4;">الإجمالي</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemsRows}
+      </tbody>
+    </table>
+
+    <!-- Totals -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:18px;font-size:13px;">
+      <tr>
+        <td style="padding:4px 0;color:#475569;">المجموع الفرعي</td>
+        <td style="padding:4px 0;text-align:left;font-weight:700;color:#0f172a;">${o.subtotal} ج.م</td>
+      </tr>
+      ${
+        o.discountAmount > 0
+          ? `<tr>
+              <td style="padding:4px 0;color:#047857;">الخصم ${o.couponCode ? `(${escapeHtml(o.couponCode)})` : ''}</td>
+              <td style="padding:4px 0;text-align:left;font-weight:700;color:#047857;">- ${o.discountAmount} ج.م</td>
+            </tr>`
+          : ''
+      }
+      <tr>
+        <td style="padding:4px 0;color:#475569;">الشحن (${escapeHtml(o.governorate)})</td>
+        <td style="padding:4px 0;text-align:left;font-weight:700;color:#0f172a;">${o.shippingFee === 0 ? 'مجاني 🎉' : `${o.shippingFee} ج.م`}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0 2px;border-top:1px solid #cbd5e1;font-size:16px;font-weight:800;color:#0f172a;">الإجمالي النهائي</td>
+        <td style="padding:10px 0 2px;border-top:1px solid #cbd5e1;text-align:left;font-size:18px;font-weight:900;color:#0f766e;">${o.grandTotal} ج.م</td>
+      </tr>
+    </table>
+
+    ${
+      o.giftCardMessage
+        ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:14px;margin-bottom:18px;">
+            <div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:4px;">🎁 رسالة كارت الإهداء المطبوع:</div>
+            <div style="font-size:13px;color:#334155;font-style:italic;">"${escapeHtml(o.giftCardMessage)}"</div>
+          </div>`
+        : ''
+    }
+
+    <div style="text-align:center;margin-top:22px;">
+      <a href="${trackUrl}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 30px;border-radius:14px;">
+        تتبع حالة طلبك الآن
+      </a>
+    </div>
+  `;
+
+  return {
+    subject,
+    html: wrapLuxuryLayout({
+      title: subject,
+      preheader: `فاتورة طلبك رقم #${o.orderNumber} بقيمة ${o.grandTotal} ج.م من متجر حاجاتي.`,
+      bodyHtml,
+      siteUrl: params.siteUrl,
     }),
   };
 }

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Spinner } from '../../components/Spinner';
+import { HagatyBrandMark } from '../../components/HagatyBrandMark';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -40,7 +41,8 @@ export default function AdminLoginPage() {
   return (
     <main className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-6">
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-2 flex flex-col items-center">
+          <HagatyBrandMark className="w-14 h-14 drop-shadow-md" />
           <h1 className="text-2xl font-bold text-slate-900">لوحة تحكم حاجاتي</h1>
           <p className="text-sm text-slate-500">HAGATY Owner Admin & BI Dashboard</p>
         </div>

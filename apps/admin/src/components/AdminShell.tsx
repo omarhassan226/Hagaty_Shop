@@ -33,6 +33,7 @@ import {
 import type { AdminNotificationDto, AuthAdminProfile } from '@hagaty/shared-types';
 import { adminFetch } from '../lib/api';
 import { useAdminLocale } from '../lib/i18n';
+import { HagatyBrandMark } from './HagatyBrandMark';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
 
@@ -144,8 +145,8 @@ export function AdminShell({
   const sidebarContent = (
     <>
       <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800 shrink-0">
-        <span className="inline-flex items-center gap-2 font-bold text-base text-teal-400">
-          <Sparkles className="w-4 h-4" />
+        <span className="inline-flex items-center gap-2.5 font-bold text-base text-teal-400">
+          <HagatyBrandMark className="w-8 h-8" />
           <span>{t.brand}</span>
         </span>
         <div className="flex items-center gap-2">

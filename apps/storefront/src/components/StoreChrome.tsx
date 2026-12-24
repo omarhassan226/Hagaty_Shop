@@ -11,6 +11,7 @@ import { CartBadgeLink } from './CartBadgeLink';
 import { LiveSearchBar } from './LiveSearchBar';
 import { GmailUpdatesBox } from './GmailUpdatesBox';
 import { StoreNavBar } from './StoreNavBar';
+import { HagatyBrandMark } from './HagatyBrandMark';
 
 export function StoreHeader({
   locale,
@@ -43,11 +44,9 @@ export function StoreHeader({
       <div className="hagaty-container py-3 flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/${locale}`}
-          className="inline-flex items-center gap-2 text-2xl font-bold text-brand-primary tracking-tight shrink-0"
+          className="inline-flex items-center gap-2.5 text-2xl font-bold text-brand-primary tracking-tight shrink-0 group"
         >
-          <span className="w-8 h-8 rounded-xl bg-brand-primary text-white inline-flex items-center justify-center shadow-sm">
-            <Sparkles className="w-4 h-4" />
-          </span>
+          <HagatyBrandMark className="w-9 h-9 drop-shadow-sm transition-transform duration-300 group-hover:scale-105" />
           <span>
             {t.brand}{' '}
             <span className="text-xs font-semibold text-ink-muted">
@@ -86,8 +85,8 @@ export function StoreFooter({ locale }: { locale: Locale }) {
     <footer className="bg-slate-950 text-slate-300 py-10 mt-14">
       <div className="hagaty-container grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xl font-bold text-white">
-            <Sparkles className="w-5 h-5 text-teal-400" />
+          <div className="inline-flex items-center gap-2.5 text-xl font-bold text-white">
+            <HagatyBrandMark className="w-8 h-8" />
             <span>حاجاتي HAGATY</span>
           </div>
           <p className="text-slate-400 text-xs leading-relaxed">{t.heroSubtitle}</p>

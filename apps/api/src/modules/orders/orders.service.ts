@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 import type {
@@ -35,6 +35,7 @@ import {
 } from '../../schemas/referral-invite.schema';
 import { computeProductTotalStock } from '../catalog/catalog.mapper';
 import { RealtimeService } from '../realtime/realtime.service';
+import { EmailService } from '../email/email.service';
 import {
   computeCodRisk,
   computeCouponDiscount,
@@ -69,6 +70,7 @@ export class OrdersService {
     @InjectModel(ReferralInvite.name)
     private readonly referralModel: Model<ReferralInviteDocument>,
     private readonly realtimeService: RealtimeService,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
 
   // ==================== VERIFIED REFERRAL SHARE-TO-UNLOCK ====================
@@ -751,6 +753,35 @@ export class OrdersService {
       });
     } catch {
       // Never fail order creation if notification broadcast fails
+    }
+
+    // 7. Send luxury branded HTML Invoice Email if customer provided an email (non-blocking)
+    if (order.customer.email && this.emailService) {
+      void this.emailService.sendOrderInvoiceEmail(order.customer.email, {
+        orderNumber: order.orderNumber,
+        trackingToken,
+        createdAt: new Date(),
+        customerName: order.customer.name,
+        customerPhone: order.customer.phone,
+        governorate: order.deliveryAddress.governorate,
+        area: order.deliveryAddress.area,
+        street: order.deliveryAddress.street,
+        paymentMethod: order.paymentMethod,
+        estimatedDeliveryTextAr: zone.estimatedDeliveryTextAr,
+        subtotal: order.subtotal,
+        discountAmount: order.discountTotal ?? 0,
+        shippingFee: order.shippingFee,
+        grandTotal: order.grandTotal,
+        couponCode: order.couponCode,
+        giftCardMessage: order.giftCardMessage,
+        items: order.items.map((i) => ({
+          nameAr: i.nameSnapshotAr,
+          variantLabel: i.variantLabelSnapshot,
+          quantity: i.quantity,
+          unitPrice: i.unitPriceSnapshot,
+          lineTotal: i.lineTotal,
+        })),
+      });
     }
 
     return {
