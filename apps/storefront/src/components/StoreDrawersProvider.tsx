@@ -55,6 +55,7 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
   const { user, notifications, refreshNotifications, requestOpenChat } = useCustomerAuth();
 
   const [active, setActive] = useState<ActiveDrawer>(null);
+  const [closing, setClosing] = useState(false);
   const [locale, setLocale] = useState<Locale>('ar');
   const [mounted, setMounted] = useState(false);
 
@@ -65,7 +66,17 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
   // Close drawer automatically on route navigation
   useEffect(() => {
     setActive(null);
+    setClosing(false);
   }, [pathname]);
+
+  function closeDrawer() {
+    if (!active || closing) return;
+    setClosing(true);
+    window.setTimeout(() => {
+      setActive(null);
+      setClosing(false);
+    }, 240);
+  }
 
   // Lock body scroll while drawer is open
   useEffect(() => {
@@ -73,35 +84,35 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActive(null);
+      if (e.key === 'Escape') closeDrawer();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
-  }, [active]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, closing]);
 
   function openCartDrawer(loc: Locale) {
+    setClosing(false);
     setLocale(loc);
     setActive('cart');
   }
 
   function openWishlistDrawer(loc: Locale) {
+    setClosing(false);
     setLocale(loc);
     setActive('wishlist');
   }
 
   function openNotificationsDrawer(loc: Locale) {
+    setClosing(false);
     setLocale(loc);
     setActive('notifications');
     if (user) {
       void refreshNotifications();
     }
-  }
-
-  function closeDrawer() {
-    setActive(null);
   }
 
   async function handleOpenNotif(n: CustomerNotificationDto) {
@@ -142,12 +153,12 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
       {mounted && active && createPortal(
         <div
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
-          className="hagaty-backdrop-enter fixed inset-0 z-[999] flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
+          className={`${closing ? 'hagaty-backdrop-exit' : 'hagaty-backdrop-enter'} fixed inset-0 z-[999] flex justify-end bg-slate-950/50 backdrop-blur-[3px]`}
           onClick={closeDrawer}
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="hagaty-drawer-end-enter h-full w-full max-w-md bg-surface shadow-2xl border-s border-line flex flex-col"
+            className={`${closing ? 'hagaty-drawer-end-exit' : 'hagaty-drawer-end-enter'} h-full w-full max-w-md bg-surface shadow-2xl border-s border-line flex flex-col`}
           >
             {/* ==================== CART DRAWER ==================== */}
             {active === 'cart' && (

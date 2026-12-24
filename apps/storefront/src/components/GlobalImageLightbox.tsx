@@ -13,6 +13,7 @@ export function openImageLightbox(src: string, alt = '') {
 
 export function GlobalImageLightbox() {
   const [image, setImage] = useState<{ src: string; alt: string } | null>(null);
+  const [closing, setClosing] = useState(false);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -24,8 +25,12 @@ export function GlobalImageLightbox() {
   }
 
   function close() {
-    setImage(null);
-    resetView();
+    setClosing(true);
+    window.setTimeout(() => {
+      setImage(null);
+      setClosing(false);
+      resetView();
+    }, 210);
   }
 
   useEffect(() => {
@@ -135,7 +140,7 @@ export function GlobalImageLightbox() {
       data-lightbox-modal="true"
       onClick={close}
       onWheel={handleWheel}
-      className="fixed inset-0 z-[200] bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 select-none"
+      className={`${closing ? 'hagaty-backdrop-exit' : 'hagaty-backdrop-enter'} fixed inset-0 z-[200] bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 select-none`}
     >
       {/* Toolbar */}
       <div

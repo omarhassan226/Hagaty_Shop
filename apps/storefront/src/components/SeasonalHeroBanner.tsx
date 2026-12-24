@@ -69,14 +69,63 @@ function detectDefaultSeason(): SeasonMode {
 
 export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const followerRef = useRef<HTMLDivElement>(null);
+  const targetPos = useRef({ x: 0, y: 0, initialized: false });
+  const currentPos = useRef({ x: 0, y: 0 });
+  const rafIdRef = useRef<number | null>(null);
+
   const [season, setSeason] = useState<SeasonMode>('winter');
-  // Normalized cursor coordinates inside hero (0..100%)
-  const [cursor, setCursor] = useState({ x: 78, y: 24 });
   const [perkIndex, setPerkIndex] = useState(0);
 
   useEffect(() => {
     setSeason(detectDefaultSeason());
   }, []);
+
+  // Zero-lag GPU-accelerated requestAnimationFrame lerp loop for the Sun / Misty Halo
+  useEffect(() => {
+    const section = sectionRef.current;
+    const follower = followerRef.current;
+    if (!section || !follower) return;
+
+    const initPos = () => {
+      const rect = section.getBoundingClientRect();
+      if (!targetPos.current.initialized && rect.width > 0) {
+        const startX = rect.width * 0.78;
+        const startY = rect.height * 0.28;
+        targetPos.current = { x: startX, y: startY, initialized: true };
+        currentPos.current = { x: startX, y: startY };
+        follower.style.transform = `translate3d(${startX}px, ${startY}px, 0) translate(-50%, -50%)`;
+      }
+    };
+
+    initPos();
+
+    const tick = () => {
+      const dx = targetPos.current.x - currentPos.current.x;
+      const dy = targetPos.current.y - currentPos.current.y;
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+        currentPos.current.x += dx * 0.14;
+        currentPos.current.y += dy * 0.14;
+        follower.style.transform = `translate3d(${currentPos.current.x.toFixed(1)}px, ${currentPos.current.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      }
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafIdRef.current) window.cancelAnimationFrame(rafIdRef.current);
+    };
+  }, [season]);
+
+  function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
+    const rect = sectionRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    targetPos.current = {
+      x: Math.max(24, Math.min(rect.width - 24, e.clientX - rect.left)),
+      y: Math.max(24, Math.min(rect.height - 24, e.clientY - rect.top)),
+      initialized: true,
+    };
+  }
 
   const rotatingPerks =
     locale === 'ar'
@@ -98,20 +147,8 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
     return () => window.clearInterval(id);
   }, [rotatingPerks.length]);
 
-  function handleMouseMove(e: React.MouseEvent<HTMLElement>) {
-    const rect = sectionRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return;
-    const x = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-    setCursor({ x, y });
-  }
-
   const isWinter = season === 'winter';
   const ArrowIcon = locale === 'ar' ? ArrowDownLeft : ArrowDownRight;
-
-  // Subtle parallax offset for floating glass cards
-  const parallaxX = (cursor.x - 50) * 0.14;
-  const parallaxY = (cursor.y - 50) * 0.12;
 
   const marqueeItems =
     locale === 'ar'
@@ -136,48 +173,38 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
     <>
       <section
         ref={sectionRef}
-        onMouseMove={handleMouseMove}
+        onPointerMove={handlePointerMove}
         className={`relative overflow-hidden transition-colors duration-700 ${
           isWinter
             ? 'bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white'
             : 'bg-gradient-to-br from-teal-900 via-teal-700 to-amber-600/90 text-white'
         }`}
       >
-        {/* Interactive Mouse-Following Spotlight / Sun */}
-        {isWinter ? (
-          /* Winter: Soft misty moonlit-teal cursor halo */
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute w-72 h-72 rounded-full blur-3xl transition-all duration-500 ease-out"
-            style={{
-              left: `${cursor.x}%`,
-              top: `${cursor.y}%`,
-              transform: 'translate(-50%, -50%)',
-              background:
-                'radial-gradient(circle, rgba(45, 212, 191, 0.24) 0%, rgba(56, 189, 248, 0.12) 50%, transparent 75%)',
-            }}
-          />
-        ) : (
-          /* Summer: Radiant Golden Sun + Rotating Rays smoothly tracking mouse movement! */
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute transition-all duration-500 ease-out"
-            style={{
-              left: `${cursor.x}%`,
-              top: `${cursor.y}%`,
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            {/* Outer warm golden lens flare */}
+        {/* Zero-Lag GPU Mouse-Following Spotlight (Winter) / Golden Sun (Summer) */}
+        <div
+          ref={followerRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 will-change-transform"
+        >
+          {isWinter ? (
             <div
-              className="w-80 h-80 rounded-full blur-2xl"
+              className="w-72 h-72 rounded-full blur-3xl"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(254, 240, 138, 0.42) 0%, rgba(251, 191, 36, 0.22) 45%, rgba(245, 158, 11, 0) 75%)',
+                  'radial-gradient(circle, rgba(45, 212, 191, 0.24) 0%, rgba(56, 189, 248, 0.12) 50%, transparent 75%)',
               }}
             />
-            {/* Glowing Sun Core + Rotating Sunbeams */}
-            <div className="absolute inset-0 flex items-center justify-center">
+          ) : (
+            <div className="relative w-72 h-72 flex items-center justify-center">
+              {/* Outer warm golden lens flare */}
+              <div
+                className="absolute inset-0 rounded-full blur-2xl"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(254, 240, 138, 0.42) 0%, rgba(251, 191, 36, 0.22) 45%, rgba(245, 158, 11, 0) 75%)',
+                }}
+              />
+              {/* Glowing Sun Core + Rotating Sunbeams */}
               <div className="relative w-24 h-24 flex items-center justify-center">
                 <div
                   className="hagaty-sun-rays absolute inset-0 rounded-full opacity-55"
@@ -198,10 +225,10 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
                 />
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Ambient Moving Aurora Orbs */}
+        {/* Ambient Moving Aurora Orb */}
         <div
           aria-hidden="true"
           className={`hagaty-aurora absolute -top-24 -start-20 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
@@ -370,16 +397,11 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
               </div>
             </div>
 
-            {/* Interactive Floating Showcase Cards with Smooth Mouse Parallax */}
-            <div
-              className="lg:col-span-5 grid grid-cols-2 gap-3 relative transition-transform duration-300 ease-out"
-              style={{
-                transform: `translate3d(${parallaxX}px, ${parallaxY}px, 0)`,
-              }}
-            >
+            {/* Stationary Luxury Glass Cards (Fixed & Rock-Solid) */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3 relative">
               <Link
                 href={`/${locale}/ai-concierge`}
-                className="hagaty-float col-span-2 bg-white/10 hover:bg-white/15 backdrop-blur-xl border border-white/20 rounded-3xl p-4 flex items-center gap-3.5 transition-colors shadow-xl"
+                className="col-span-2 bg-white/10 hover:bg-white/15 backdrop-blur-xl border border-white/20 rounded-3xl p-4 flex items-center gap-3.5 transition-colors shadow-xl"
               >
                 <HagatyBrandMark className="w-12 h-12 drop-shadow-md" />
                 <div className="flex-1 min-w-0">
@@ -396,7 +418,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
                 </div>
               </Link>
 
-              <div className="hagaty-float-delayed bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 space-y-1.5 shadow-lg">
+              <div className="bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 space-y-1.5 shadow-lg">
                 <span className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
                   <Truck className="w-4 h-4" />
                 </span>
@@ -408,10 +430,7 @@ export function SeasonalHeroBanner({ locale }: { locale: Locale }) {
                 </div>
               </div>
 
-              <div
-                className="hagaty-float bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 space-y-1.5 shadow-lg"
-                style={{ animationDelay: '0.6s' }}
-              >
+              <div className="bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 space-y-1.5 shadow-lg">
                 <span className="w-8 h-8 rounded-xl bg-teal-400/20 text-teal-200 flex items-center justify-center">
                   <CreditCard className="w-4 h-4" />
                 </span>

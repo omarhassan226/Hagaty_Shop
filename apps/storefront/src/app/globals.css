@@ -102,8 +102,50 @@ img:not([data-no-lightbox='true']) {
   }
 }
 
+@keyframes hagatyFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hagatyModalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes hagatySlideToRight {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes hagatySlideToLeft {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
 .hagaty-backdrop-enter {
   animation: hagatyFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hagaty-backdrop-exit {
+  animation: hagatyFadeOut 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .hagaty-dropdown-enter {
@@ -115,6 +157,10 @@ img:not([data-no-lightbox='true']) {
   animation: hagatyModalIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.hagaty-modal-exit {
+  animation: hagatyModalOut 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Inline-End Drawer (LTR: right edge, RTL: left edge) */
 .hagaty-drawer-end-enter {
   animation: hagatySlideFromRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -123,12 +169,26 @@ img:not([data-no-lightbox='true']) {
   animation: hagatySlideFromLeft 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.hagaty-drawer-end-exit {
+  animation: hagatySlideToRight 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+[dir='rtl'] .hagaty-drawer-end-exit {
+  animation: hagatySlideToLeft 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Inline-Start Drawer (LTR: left edge, RTL: right edge) */
 .hagaty-drawer-start-enter {
   animation: hagatySlideFromLeft 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 [dir='rtl'] .hagaty-drawer-start-enter {
   animation: hagatySlideFromRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hagaty-drawer-start-exit {
+  animation: hagatySlideToLeft 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+[dir='rtl'] .hagaty-drawer-start-exit {
+  animation: hagatySlideToRight 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ==========================================================================

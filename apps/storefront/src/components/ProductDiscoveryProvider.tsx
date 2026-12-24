@@ -41,6 +41,8 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
   const [quickView, setQuickView] = useState<{ product: PublicProductDto; locale: Locale } | null>(
     null,
   );
+  const [qvClosing, setQvClosing] = useState(false);
+  const [compareClosing, setCompareClosing] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(undefined);
   const [addedFeedback, setAddedFeedback] = useState(false);
 
@@ -48,7 +50,26 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
   const [compareLocale, setCompareLocale] = useState<Locale>('ar');
   const [compareModalOpen, setCompareModalOpen] = useState(false);
 
+  function closeQuickView() {
+    if (!quickView || qvClosing) return;
+    setQvClosing(true);
+    window.setTimeout(() => {
+      setQuickView(null);
+      setQvClosing(false);
+    }, 210);
+  }
+
+  function closeCompareModal() {
+    if (!compareModalOpen || compareClosing) return;
+    setCompareClosing(true);
+    window.setTimeout(() => {
+      setCompareModalOpen(false);
+      setCompareClosing(false);
+    }, 210);
+  }
+
   function openQuickView(product: PublicProductDto, locale: Locale) {
+    setQvClosing(false);
     setQuickView({ product, locale });
     setAddedFeedback(false);
     if (product.hasVariants && product.variants.length > 0) {
@@ -124,11 +145,11 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
       {/* Quick-View Modal */}
       {qvProduct && (
         <div
-          className="hagaty-backdrop-enter fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setQuickView(null)}
+          className={`${qvClosing ? 'hagaty-backdrop-exit' : 'hagaty-backdrop-enter'} fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4`}
+          onClick={closeQuickView}
         >
           <div
-            className="hagaty-modal-enter bg-surface border border-line rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6"
+            className={`${qvClosing ? 'hagaty-modal-exit' : 'hagaty-modal-enter'} bg-surface border border-line rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -138,7 +159,7 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
               </span>
               <button
                 type="button"
-                onClick={() => setQuickView(null)}
+                onClick={closeQuickView}
                 className="w-8 h-8 rounded-full border border-line flex items-center justify-center hover:bg-surface-muted"
               >
                 <X className="w-4 h-4" />
@@ -286,12 +307,12 @@ export function ProductDiscoveryProvider({ children }: { children: React.ReactNo
       {/* Side-by-Side Comparison Matrix Modal */}
       {compareModalOpen && compareList.length > 0 && (
         <div
-          className="hagaty-backdrop-enter fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setCompareModalOpen(false)}
+          className={`${compareClosing ? 'hagaty-backdrop-exit' : 'hagaty-backdrop-enter'} fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4`}
+          onClick={closeCompareModal}
         >
           <div
-            className="hagaty-modal-enter bg-surface border border-line rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-auto shadow-2xl p-5 sm:p-6 space-y-4"
-            onClick={() => setCompareModalOpen(false)}
+            className={`${compareClosing ? 'hagaty-modal-exit' : 'hagaty-modal-enter'} bg-surface border border-line rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-auto shadow-2xl p-5 sm:p-6 space-y-4`}
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
               <h3 className="text-lg font-bold text-ink inline-flex items-center gap-2">
