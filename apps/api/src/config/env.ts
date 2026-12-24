@@ -29,6 +29,19 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().default('gemini-3.5-flash-lite'),
   GEMINI_MODELS: z.string().trim().optional(),
+
+  // Email Delivery (Resend API OR Gmail / Custom SMTP)
+  RESEND_API_KEY: z.string().trim().optional(),
+  EMAIL_FROM: z.string().trim().default('HAGATY <no-reply@hagaty.shop>'),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().default(587),
+  SMTP_SECURE: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().trim().optional(),
+  NEXT_PUBLIC_SITE_URL: z.string().trim().default('https://hagaty.shop'),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -1,7 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 import { AppException } from '../../common/filters/http-exception.filter';
+import { EmailService } from '../email/email.service';
 import { Category, CategoryDocument } from '../../schemas/category.schema';
 import { Product, ProductDocument } from '../../schemas/product.schema';
 import { Bundle, BundleDocument } from '../../schemas/bundle.schema';
@@ -64,6 +65,7 @@ export class CatalogService {
     @InjectModel(NewsletterSubscriber.name)
     private readonly newsletterModel: Model<NewsletterSubscriberDocument>,
     @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
 
   // ==================== PUBLIC STOREFRONT ====================
@@ -462,6 +464,18 @@ export class CatalogService {
         publishedAt: data.status === 'published' ? new Date() : undefined,
       };
       const created = await this.productModel.create(payload);
+      if (created.status === 'published' && this.emailService) {
+        void this.emailService.notifySubscribersNewProduct({
+          id: created._id.toString(),
+          nameAr: created.name.ar,
+          shortDescriptionAr: created.shortDescription?.ar,
+          slug: created.slug,
+          basePrice: created.basePrice,
+          compareAtPrice: created.compareAtPrice,
+          imageUrl: created.images?.[0]?.url,
+          badgeAr: created.badge?.ar,
+        });
+      }
       return toAdminProduct(created);
     } catch (err: unknown) {
       if ((err as { code?: number })?.code === 11000) {
@@ -493,6 +507,7 @@ export class CatalogService {
       );
     }
 
+    const wasPublished = existing.status === 'published';
     if (Array.isArray(data.categoryIds)) {
       data.categoryIds = data.categoryIds.map((c) => new Types.ObjectId(String(c)));
     }
@@ -502,6 +517,19 @@ export class CatalogService {
 
     Object.assign(existing, data);
     await existing.save();
+
+    if (!wasPublished && existing.status === 'published' && this.emailService) {
+      void this.emailService.notifySubscribersNewProduct({
+        id: existing._id.toString(),
+        nameAr: existing.name.ar,
+        shortDescriptionAr: existing.shortDescription?.ar,
+        slug: existing.slug,
+        basePrice: existing.basePrice,
+        compareAtPrice: existing.compareAtPrice,
+        imageUrl: existing.images?.[0]?.url,
+        badgeAr: existing.badge?.ar,
+      });
+    }
     return toAdminProduct(existing);
   }
 
@@ -531,6 +559,17 @@ export class CatalogService {
         }))
       : [];
     const created = await this.bundleModel.create({ ...data, items });
+    if (created.status === 'published' && this.emailService) {
+      void this.emailService.notifySubscribersNewBundle({
+        id: created._id.toString(),
+        nameAr: created.name.ar,
+        descriptionAr: created.description?.ar,
+        slug: created.slug,
+        bundlePrice: created.bundlePrice,
+        compareAtPrice: created.compareAtPrice,
+        imageUrl: created.image?.url,
+      });
+    }
     const products = await this.productModel
       .find({ _id: { $in: items.map((i) => i.productId) } })
       .exec();
@@ -545,6 +584,7 @@ export class CatalogService {
     if (!existing) {
       throw new AppException('NOT_FOUND', 'الباقة غير موجودة', HttpStatus.NOT_FOUND);
     }
+    const wasPublished = existing.status === 'published';
     if (Array.isArray(data.items)) {
       data.items = data.items.map((i: { productId: string; quantity: number }) => ({
         productId: new Types.ObjectId(i.productId),
@@ -553,6 +593,17 @@ export class CatalogService {
     }
     Object.assign(existing, data);
     await existing.save();
+    if (!wasPublished && existing.status === 'published' && this.emailService) {
+      void this.emailService.notifySubscribersNewBundle({
+        id: existing._id.toString(),
+        nameAr: existing.name.ar,
+        descriptionAr: existing.description?.ar,
+        slug: existing.slug,
+        bundlePrice: existing.bundlePrice,
+        compareAtPrice: existing.compareAtPrice,
+        imageUrl: existing.image?.url,
+      });
+    }
     const products = await this.productModel
       .find({ _id: { $in: existing.items.map((i) => i.productId) } })
       .exec();
@@ -872,14 +923,20 @@ export class CatalogService {
   // ==================== CONTACT US & GMAIL UPDATES ====================
 
   async subscribeNewsletter(email: string, source = 'footer') {
-    await this.newsletterModel
+    const normalized = email.toLowerCase().trim();
+    const existing = await this.newsletterModel.findOne({ email: normalized }).exec();
+    const doc = await this.newsletterModel
       .findOneAndUpdate(
-        { email: email.toLowerCase().trim() },
+        { email: normalized },
         { $set: { source, isActive: true } },
         { upsert: true, new: true },
       )
       .exec();
-    return { subscribed: true, email: email.toLowerCase().trim() };
+
+    if ((!existing || !existing.isActive) && this.emailService && doc) {
+      void this.emailService.sendWelcomeEmail(doc.email, doc.unsubscribeToken);
+    }
+    return { subscribed: true, email: normalized };
   }
 
   async createContactMessage(input: {
