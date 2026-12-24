@@ -183,6 +183,7 @@ export class OrdersService {
     items: CartItemInput[],
     governorate: CanalGovernorate,
     couponCode?: string,
+    shareCount = 0,
   ): Promise<CheckoutQuoteDto> {
     const validated = await this.validateCart(items);
     const settings = await this.settingsModel.findOne({ singletonKey: 'default' }).exec();
@@ -206,6 +207,8 @@ export class OrdersService {
       const evaluated = computeCouponDiscount(
         Math.max(0, validated.subtotal - bundleDiscount),
         coupon,
+        new Date(),
+        shareCount,
       );
       couponDiscount = evaluated.discountTotal;
       appliedCouponCode = evaluated.appliedCode;
@@ -257,6 +260,7 @@ export class OrdersService {
       customerNotes?: string;
       customerAttachmentUrl?: string;
       couponCode?: string;
+      shareCount?: number;
       isGiftBox?: boolean;
       giftWrap?: boolean;
       giftRecipientName?: string;
@@ -544,6 +548,8 @@ export class OrdersService {
       const evaluated = computeCouponDiscount(
         Math.max(0, subtotal - bundleDiscount),
         coupon,
+        new Date(),
+        input.shareCount ?? 0,
       );
       if (evaluated.appliedCode) {
         couponDiscount = evaluated.discountTotal;
@@ -919,6 +925,26 @@ export class OrdersService {
       before: { paymentStatus: before },
       after: { paymentStatus },
     });
+
+    const payArMap: Record<PaymentStatus, string> = {
+      pending: 'الدفع قيد الانتظار (عند الاستلام)',
+      paid: 'تم تأكيد استلام الدفع بنجاح',
+      failed: 'تعذر إتمام الدفع',
+      refunded: 'تم استرداد المبلغ بنجاح',
+    };
+    try {
+      await this.realtimeService.notifyCustomerByUserOrPhone({
+        userId: order.userId?.toString(),
+        phone: order.customer.phone,
+        type: 'order_status',
+        title: `تحديث حالة الدفع للطلب #${order.orderNumber}`,
+        body: payArMap[paymentStatus] || paymentStatus,
+        route: `/track?order=${encodeURIComponent(order.orderNumber)}`,
+        data: { orderNumber: order.orderNumber, paymentStatus },
+      });
+    } catch {
+      // non-blocking
+    }
     return this.toAdminOrderDto(order);
   }
 

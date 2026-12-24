@@ -1,8 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -48,14 +49,18 @@ export function useStoreDrawers() {
 
 export function StoreDrawersProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { items, totalCount, updateQuantity, removeItem, addItem } = useCart();
   const { wishlist, toggleWishlist } = useWishlist();
-  const { user, refreshAuth } = useCustomerAuth();
+  const { user, notifications, refreshNotifications, requestOpenChat } = useCustomerAuth();
 
   const [active, setActive] = useState<ActiveDrawer>(null);
   const [locale, setLocale] = useState<Locale>('ar');
-  const [notifs, setNotifs] = useState<CustomerNotificationDto[]>([]);
-  const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Close drawer automatically on route navigation
   useEffect(() => {
@@ -91,15 +96,7 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
     setLocale(loc);
     setActive('notifications');
     if (user) {
-      setLoadingNotifs(true);
-      fetch(`${API_URL}/auth/me/notifications?limit=15`, { credentials: 'include' })
-        .then((r) => r.json())
-        .then((json) => {
-          if (json?.success && Array.isArray(json.data?.items)) {
-            setNotifs(json.data.items);
-          }
-        })
-        .finally(() => setLoadingNotifs(false));
+      void refreshNotifications();
     }
   }
 
@@ -107,13 +104,21 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
     setActive(null);
   }
 
-  async function markNotifRead(id: string) {
-    await fetch(`${API_URL}/auth/me/notifications/${id}/read`, {
-      method: 'PATCH',
-      credentials: 'include',
-    }).catch(() => {});
-    setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-    void refreshAuth();
+  async function handleOpenNotif(n: CustomerNotificationDto) {
+    if (user && !n.isRead && !n.id.startsWith('live_')) {
+      await fetch(`${API_URL}/me/notifications/${n.id}/read`, {
+        method: 'PATCH',
+        credentials: 'include',
+      }).catch(() => {});
+      void refreshNotifications();
+    }
+    closeDrawer();
+    if (n.type === 'new_message') {
+      requestOpenChat();
+      return;
+    }
+    const target = n.route.startsWith('/') ? `/${locale}${n.route}` : `/${locale}/${n.route}`;
+    router.push(target);
   }
 
   const cartSubtotal = items.reduce((s, i) => s + i.unitPriceHint * i.quantity, 0);
@@ -134,10 +139,10 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
     >
       {children}
 
-      {active && (
+      {mounted && active && createPortal(
         <div
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
-          className="hagaty-backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
+          className="hagaty-backdrop-enter fixed inset-0 z-[999] flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
           onClick={closeDrawer}
         >
           <aside
@@ -514,28 +519,20 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
                         {locale === 'ar' ? 'تسجيل الدخول' : 'Sign In'}
                       </Link>
                     </div>
-                  ) : loadingNotifs ? (
-                    <div className="py-10 flex items-center justify-center gap-2 text-xs text-ink-muted">
-                      <Spinner className="w-4 h-4 text-brand-primary" />
-                      <span>{locale === 'ar' ? 'جاري التحميل...' : 'Loading...'}</span>
-                    </div>
-                  ) : notifs.length === 0 ? (
+                  ) : notifications.length === 0 ? (
                     <div className="py-12 text-center text-xs text-ink-muted">
                       {locale === 'ar' ? 'لا توجد إشعارات جديدة حاليًا.' : 'No notifications yet.'}
                     </div>
                   ) : (
-                    notifs.map((n) => (
-                      <Link
+                    notifications.map((n) => (
+                      <button
                         key={n.id}
-                        href={n.route || `/${locale}/notifications`}
-                        onClick={() => {
-                          if (!n.isRead) void markNotifRead(n.id);
-                          closeDrawer();
-                        }}
-                        className={`block p-3.5 rounded-2xl border transition-colors ${
+                        type="button"
+                        onClick={() => void handleOpenNotif(n)}
+                        className={`w-full text-start block p-3.5 rounded-2xl border transition-colors ${
                           n.isRead
-                            ? 'bg-surface border-line'
-                            : 'bg-brand-soft/60 border-brand-primary/30'
+                            ? 'bg-surface border-line hover:border-brand-primary/40'
+                            : 'bg-brand-soft/60 border-brand-primary/30 hover:border-brand-primary'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -545,7 +542,7 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
                           )}
                         </div>
                         <p className="text-xs text-ink-muted mt-1 leading-relaxed">{n.body}</p>
-                      </Link>
+                      </button>
                     ))
                   )}
                 </div>
@@ -562,7 +559,8 @@ export function StoreDrawersProvider({ children }: { children: React.ReactNode }
               </>
             )}
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </StoreDrawersContext.Provider>
   );

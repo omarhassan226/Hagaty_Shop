@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { io } from 'socket.io-client';
-import type { ChatMessageDto, ConversationDto } from '@hagaty/shared-types';
+import { Reply, Smile, X } from 'lucide-react';
+import type { ChatMessageDto, ChatMessageReplyDto, ConversationDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -15,8 +16,14 @@ export default function AdminInboxPage() {
   const [selected, setSelected] = useState<ConversationDto | null>(null);
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [replyText, setReplyText] = useState('');
+  const [replyTo, setReplyTo] = useState<ChatMessageReplyDto | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [sending, setSending] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+  const sendingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const EMOJIS = ['😊', '❤️', '👍', '🙏', '🎉', '🎁', '✨', '🔥', '😍', '👏', '👌', '💯', '📦', '🚚', '💬', '😅'];
 
   async function loadConversations() {
     const qs = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
@@ -86,19 +93,36 @@ export default function AdminInboxPage() {
 
   async function handleReply(e: FormEvent) {
     e.preventDefault();
-    if (!selected || !replyText.trim()) return;
-    const res = await adminFetch<ChatMessageDto>(
-      `/admin/conversations/${selected.id}/messages`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ text: replyText.trim() }),
-      },
-    );
-    if (res.ok && res.data) {
-      setMessages((prev) =>
-        prev.some((m) => m.id === res.data!.id) ? prev : [...prev, res.data!],
+    const trimmed = replyText.trim();
+    if (!selected || !trimmed || sendingRef.current) return;
+    sendingRef.current = true;
+    const activeReply = replyTo;
+    setReplyText('');
+    setReplyTo(null);
+    setEmojiOpen(false);
+    setSending(true);
+    try {
+      const res = await adminFetch<ChatMessageDto>(
+        `/admin/conversations/${selected.id}/messages`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            text: trimmed,
+            replyTo: activeReply || undefined,
+          }),
+        },
       );
-      setReplyText('');
+      if (res.ok && res.data) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === res.data!.id) ? prev : [...prev, res.data!],
+        );
+      } else {
+        setReplyText(trimmed);
+        setReplyTo(activeReply);
+      }
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
     }
   }
 
@@ -235,8 +259,24 @@ export default function AdminInboxPage() {
                       return (
                         <div
                           key={m.id}
-                          className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}
+                          className={`flex items-end gap-1.5 ${isAdmin ? 'justify-end' : 'justify-start'}`}
                         >
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              title={locale === 'ar' ? 'رد' : 'Reply'}
+                              onClick={() =>
+                                setReplyTo({
+                                  messageId: m.id,
+                                  text: m.text.slice(0, 140),
+                                  senderType: m.senderType,
+                                })
+                              }
+                              className="text-slate-400 hover:text-teal-700 p-1"
+                            >
+                              <Reply className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <div
                             className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
                               isAdmin
@@ -244,6 +284,17 @@ export default function AdminInboxPage() {
                                 : 'bg-white border border-slate-200 text-slate-900'
                             }`}
                           >
+                            {m.replyTo && (
+                              <div
+                                className={`mb-1.5 px-2 py-1 rounded-lg border-s-2 text-xs truncate ${
+                                  isAdmin
+                                    ? 'bg-white/15 border-amber-300 text-teal-50'
+                                    : 'bg-slate-100 border-teal-700 text-slate-600'
+                                }`}
+                              >
+                                {m.replyTo.text}
+                              </div>
+                            )}
                             <div>{m.text}</div>
                             <div
                               className={`text-[10px] mt-1 ${
@@ -256,16 +307,72 @@ export default function AdminInboxPage() {
                               })}
                             </div>
                           </div>
+                          {!isAdmin && (
+                            <button
+                              type="button"
+                              title={locale === 'ar' ? 'رد' : 'Reply'}
+                              onClick={() =>
+                                setReplyTo({
+                                  messageId: m.id,
+                                  text: m.text.slice(0, 140),
+                                  senderType: m.senderType,
+                                })
+                              }
+                              className="text-slate-400 hover:text-teal-700 p-1"
+                            >
+                              <Reply className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       );
                     })}
                     <div ref={bottomRef} />
                   </div>
 
+                  {replyTo && (
+                    <div className="px-3.5 py-2 bg-teal-50 border-t border-teal-200 flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-bold text-teal-900">
+                          {locale === 'ar' ? 'الرد على:' : 'Replying to:'}
+                        </div>
+                        <div className="text-slate-600 truncate">{replyTo.text}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReplyTo(null)}
+                        className="text-slate-400 hover:text-rose-600 p-1"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  {emojiOpen && (
+                    <div className="px-3.5 py-2 bg-white border-t border-slate-200 flex flex-wrap gap-1.5">
+                      {EMOJIS.map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => setReplyText((t) => t + em)}
+                          className="w-8 h-8 rounded-lg hover:bg-slate-100 text-base flex items-center justify-center"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <form
                     onSubmit={handleReply}
-                    className="p-3 border-t border-slate-200 flex gap-2"
+                    className="p-3 border-t border-slate-200 flex items-center gap-2"
                   >
+                    <button
+                      type="button"
+                      onClick={() => setEmojiOpen((o) => !o)}
+                      className="w-9 h-9 rounded-xl border border-slate-300 hover:border-teal-600 text-slate-600 hover:text-amber-500 flex items-center justify-center shrink-0"
+                    >
+                      <Smile className="w-4 h-4" />
+                    </button>
                     <input
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
@@ -274,7 +381,8 @@ export default function AdminInboxPage() {
                     />
                     <button
                       type="submit"
-                      className="bg-teal-700 hover:bg-teal-800 text-white font-bold px-5 py-2 rounded-xl text-sm"
+                      disabled={sending || !replyText.trim()}
+                      className="bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-bold px-5 py-2 rounded-xl text-sm"
                     >
                       {locale === 'ar' ? 'إرسال' : 'Send'}
                     </button>

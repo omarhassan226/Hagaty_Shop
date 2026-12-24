@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Gift, TicketPercent, Truck } from 'lucide-react';
+import { CheckCircle2, Gift, Share2, TicketPercent, Truck } from 'lucide-react';
 import {
   CANAL_GOVERNORATE_LABELS_AR,
   type CanalGovernorate,
@@ -59,7 +59,56 @@ export default function CheckoutPage() {
   const [acceptedPolicies, setAcceptedPolicies] = useState(true);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [shareCount, setShareCount] = useState(0);
+  const [shareToast, setShareToast] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('hagaty_promo_shares_v1') || '0');
+      if (Number.isFinite(saved) && saved > 0) setShareCount(Math.min(5, saved));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function recordSocialShare(platform: 'whatsapp' | 'facebook' | 'telegram' | 'x' | 'copy') {
+    const siteUrl = typeof window !== 'undefined' ? `${window.location.origin}/${locale}` : 'https://hagaty.shop/ar';
+    const msg =
+      locale === 'ar'
+        ? `اكتشفت متجر حاجاتي HAGATY لمنتجات الجمال والبيت والهدايا في مدن القناة — جربوه!`
+        : `Check out HAGATY curated store for Canal Cities!`;
+    if (platform === 'whatsapp') {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${msg} ${siteUrl}`)}`, '_blank', 'noopener');
+    } else if (platform === 'facebook') {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`, '_blank', 'noopener');
+    } else if (platform === 'telegram') {
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(siteUrl)}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    } else if (platform === 'x') {
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}&url=${encodeURIComponent(siteUrl)}`, '_blank', 'noopener');
+    } else if (navigator.clipboard) {
+      void navigator.clipboard.writeText(`${msg} ${siteUrl}`);
+    }
+    setShareCount((prev) => {
+      const next = Math.min(5, prev + 1);
+      try {
+        window.localStorage.setItem('hagaty_promo_shares_v1', String(next));
+      } catch {
+        // ignore
+      }
+      setShareToast(
+        next >= 5
+          ? locale === 'ar'
+            ? '🎉 تم فتح كود الخصم! تقدر تفعّل الكود الآن.'
+            : '🎉 Promo code unlocked! You can apply your code now.'
+          : locale === 'ar'
+            ? `تم تسجيل المشاركة (${next}/5) — شارك مع ${5 - next} أصدقاء آخرين`
+            : `Share recorded (${next}/5) — share with ${5 - next} more friend(s)`,
+      );
+      window.setTimeout(() => setShareToast(null), 3500);
+      return next;
+    });
+  }
 
   const checkoutErrors = validateCheckoutFields({ name, phone, area, street });
   const hasCheckoutErrors = Object.keys(checkoutErrors).length > 0;
@@ -124,6 +173,7 @@ export default function CheckoutPage() {
       body: JSON.stringify({
         governorate,
         couponCode: appliedCoupon || undefined,
+        shareCount,
         items: items.map((i) => ({
           itemType: i.itemType,
           productId: i.productId,
@@ -138,7 +188,8 @@ export default function CheckoutPage() {
         if (json?.success) setQuote(json.data);
       })
       .catch(() => {});
-  }, [items, governorate, appliedCoupon]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, governorate, appliedCoupon, shareCount]);
 
   const currentZone = zones.find((z) => z.governorate === governorate);
 
@@ -179,6 +230,7 @@ export default function CheckoutPage() {
           },
           acceptedPolicies,
           couponCode: quote?.appliedCouponCode || undefined,
+          shareCount,
           customerAttachmentUrl: customerAttachmentUrl || undefined,
           giftWrap: giftCard.giftWrap || undefined,
           giftRecipientName: giftCard.giftWrap ? giftCard.giftRecipientName || undefined : undefined,
@@ -642,24 +694,83 @@ export default function CheckoutPage() {
                   </div>
                 ))}
               </div>
-              {/* Promo Coupon Box */}
-              <div className="space-y-1.5 border-b border-slate-100 pb-3">
+              {/* Promo Coupon Box with 5-Friend Social Share Unlock */}
+              <div className="space-y-2.5 border-b border-slate-100 pb-3">
                 <label className="text-xs font-bold text-slate-700 inline-flex items-center gap-1.5">
                   <TicketPercent className="w-3.5 h-3.5 text-brand-primary" />
                   <span>{locale === 'ar' ? 'لديك كود خصم؟' : 'Have a promo code?'}</span>
                 </label>
+
+                {shareCount < 5 ? (
+                  <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-amber-950">
+                      <span className="inline-flex items-center gap-1">
+                        <Share2 className="w-3.5 h-3.5 text-amber-600" />
+                        <span>
+                          {locale === 'ar'
+                            ? 'شارك رابط حاجاتي مع 5 أصدقاء لفتح كود الخصم'
+                            : 'Share HAGATY with 5 friends to unlock promo codes'}
+                        </span>
+                      </span>
+                      <span className="font-mono bg-amber-200/70 px-2 py-0.5 rounded-full">
+                        {shareCount}/5
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-amber-200/60 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-amber-500 transition-all duration-300"
+                        style={{ width: `${(shareCount / 5) * 100}%` }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'whatsapp', label: 'WhatsApp', cls: 'bg-emerald-600 text-white' },
+                          { id: 'facebook', label: 'Facebook', cls: 'bg-blue-600 text-white' },
+                          { id: 'telegram', label: 'Telegram', cls: 'bg-sky-500 text-white' },
+                          { id: 'x', label: 'X', cls: 'bg-slate-900 text-white' },
+                          { id: 'copy', label: locale === 'ar' ? 'نسخ الرابط' : 'Copy Link', cls: 'bg-surface border border-line text-ink' },
+                        ] as const
+                      ).map((btn) => (
+                        <button
+                          key={btn.id}
+                          type="button"
+                          onClick={() => recordSocialShare(btn.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${btn.cls} hover:opacity-90`}
+                        >
+                          {btn.label}
+                        </button>
+                      ))}
+                    </div>
+                    {shareToast && (
+                      <p className="text-[11px] font-semibold text-amber-900">{shareToast}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5 inline-flex items-center gap-1.5 w-full">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {locale === 'ar'
+                        ? 'تمت المشاركة مع 5 أصدقاء ✓ كود الخصم متاح للتفعيل الآن!'
+                        : 'Shared with 5 friends ✓ Promo codes unlocked!'}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex gap-2">
                   <input
                     dir="ltr"
                     placeholder="WELCOME10"
+                    disabled={shareCount < 5}
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    className="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono"
+                    className="flex-1 border border-slate-300 disabled:bg-slate-100 rounded-xl px-3 py-1.5 text-xs font-mono"
                   />
                   <button
                     type="button"
+                    disabled={shareCount < 5 || !couponInput.trim()}
                     onClick={() => setAppliedCoupon(couponInput.trim())}
-                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"
+                    className="bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"
                   >
                     {locale === 'ar' ? 'تطبيق' : 'Apply'}
                   </button>

@@ -5,6 +5,7 @@ import { pickLocalized, type PublicCategoryDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
 import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
+import { AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 import { inputBorderClass, validateCategoryFields } from '../../lib/live-validation';
@@ -12,6 +13,7 @@ import { inputBorderClass, validateCategoryFields } from '../../lib/live-validat
 export default function AdminCategoriesPage() {
   const { locale, t } = useAdminLocale();
   const [categories, setCategories] = useState<PublicCategoryDto[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [slug, setSlug] = useState('');
@@ -19,6 +21,8 @@ export default function AdminCategoriesPage() {
   const [sortOrder, setSortOrder] = useState('1');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PublicCategoryDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const catErrors = validateCategoryFields({ nameAr, slug, sortOrder });
   const showCatErr = (k: keyof typeof catErrors, val: string) =>
@@ -33,27 +37,61 @@ export default function AdminCategoriesPage() {
     load();
   }, []);
 
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault();
+  function startEdit(c: PublicCategoryDto) {
+    setEditingId(c.id);
+    setNameAr(c.name.ar);
+    setNameEn(c.name.en ?? '');
+    setSlug(c.slug);
+    setImageUrl(c.imageUrl ?? '');
+    setSortOrder(String(c.sortOrder));
     setError(null);
-    const res = await adminFetch('/admin/categories', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: { ar: nameAr, en: nameEn || undefined },
-        slug,
-        imageUrl: imageUrl || undefined,
-        sortOrder: Number(sortOrder),
-        isActive: true,
-      }),
-    });
-    if (!res.ok) {
-      setError(res.error || 'Error');
-      return;
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    setEditingId(null);
     setNameAr('');
     setNameEn('');
     setSlug('');
     setImageUrl('');
+    setSortOrder('1');
+    setTouched({});
+    setError(null);
+  }
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const payload = {
+      name: { ar: nameAr, en: nameEn || undefined },
+      slug,
+      imageUrl: imageUrl || undefined,
+      sortOrder: Number(sortOrder),
+      isActive: true,
+    };
+    const res = editingId
+      ? await adminFetch(`/admin/categories/${editingId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      : await adminFetch('/admin/categories', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+    if (!res.ok) {
+      setError(res.error || 'Error');
+      return;
+    }
+    resetForm();
+    await load();
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    await adminFetch(`/admin/categories/${deleteTarget.id}`, { method: 'DELETE' });
+    setDeleting(false);
+    setDeleteTarget(null);
     await load();
   }
 
@@ -141,12 +179,23 @@ export default function AdminCategoriesPage() {
                 className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <button
-              type="submit"
-              className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold"
-            >
-              + {t.add}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="flex-1 bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold"
+              >
+                {editingId ? t.save : `+ ${t.add}`}
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="border border-slate-300 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600"
+                >
+                  {locale === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+              )}
+            </div>
             <div className="md:col-span-5">
               <AdminImageUploader
                 folder="categories"
@@ -201,20 +250,49 @@ export default function AdminCategoriesPage() {
                       </span>
                     </td>
                     <td className="p-3">
-                      <button
-                        onClick={() => toggleActive(c)}
-                        className="text-teal-700 hover:underline font-semibold text-xs"
-                      >
-                        {c.isActive
-                          ? locale === 'ar' ? 'تعطيل' : 'Disable'
-                          : locale === 'ar' ? 'تفعيل' : 'Enable'}
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => startEdit(c)}
+                          className="text-teal-700 hover:underline font-semibold text-xs"
+                        >
+                          {t.edit}
+                        </button>
+                        <button
+                          onClick={() => toggleActive(c)}
+                          className="text-slate-600 hover:underline font-semibold text-xs"
+                        >
+                          {c.isActive
+                            ? locale === 'ar' ? 'تعطيل' : 'Disable'
+                            : locale === 'ar' ? 'تفعيل' : 'Enable'}
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(c)}
+                          className="text-red-600 hover:underline font-semibold text-xs"
+                        >
+                          {t.delete}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          <AdminConfirmModal
+            open={Boolean(deleteTarget)}
+            title={locale === 'ar' ? 'تأكيد حذف القسم' : 'Confirm Delete Category'}
+            description={
+              locale === 'ar'
+                ? `هل أنت متأكد من حذف قسم "${deleteTarget?.name.ar ?? ''}"؟`
+                : `Are you sure you want to delete category "${deleteTarget?.name.en || deleteTarget?.name.ar || ''}"?`
+            }
+            confirmLabel={locale === 'ar' ? 'نعم، احذف القسم' : 'Delete Category'}
+            cancelLabel={locale === 'ar' ? 'إلغاء' : 'Cancel'}
+            loading={deleting}
+            onConfirm={confirmDelete}
+            onCancel={() => setDeleteTarget(null)}
+          />
         </div>
       )}
     </AdminShell>

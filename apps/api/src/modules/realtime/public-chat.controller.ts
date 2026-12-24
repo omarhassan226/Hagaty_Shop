@@ -115,7 +115,12 @@ export class PublicChatController {
         HttpStatus.BAD_REQUEST,
       );
     }
-    return this.realtimeService.sendCustomerMessage(id, auth, parsed.data.text);
+    return this.realtimeService.sendCustomerMessage(
+      id,
+      auth,
+      parsed.data.text,
+      parsed.data.replyTo,
+    );
   }
 
   @Patch(':id/read')

@@ -9,6 +9,7 @@ import {
 import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
 import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
+import { AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -58,6 +59,8 @@ export default function AdminProductsPage() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AdminProductDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fieldErrors = validateProductFields(form);
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
@@ -163,11 +166,12 @@ export default function AdminProductsPage() {
     await loadAll();
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm(locale === 'ar' ? 'هل أنت متأكد من حذف المنتج؟' : 'Delete this product?')) {
-      return;
-    }
-    await adminFetch(`/admin/products/${id}`, { method: 'DELETE' });
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    await adminFetch(`/admin/products/${deleteTarget.id}`, { method: 'DELETE' });
+    setDeleting(false);
+    setDeleteTarget(null);
     await loadAll();
   }
 
@@ -547,7 +551,7 @@ export default function AdminProductsPage() {
                           {t.edit}
                         </button>
                         <button
-                          onClick={() => handleDelete(p.id)}
+                          onClick={() => setDeleteTarget(p)}
                           className="text-red-600 hover:underline font-semibold"
                         >
                           {t.delete}
@@ -559,6 +563,20 @@ export default function AdminProductsPage() {
               </tbody>
             </table>
           </div>
+          <AdminConfirmModal
+            open={Boolean(deleteTarget)}
+            title={locale === 'ar' ? 'تأكيد حذف المنتج' : 'Confirm Delete Product'}
+            description={
+              locale === 'ar'
+                ? `هل أنت متأكد من حذف "${deleteTarget?.name.ar ?? ''}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`
+                : `Are you sure you want to permanently delete "${deleteTarget?.name.en || deleteTarget?.name.ar || ''}"?`
+            }
+            confirmLabel={locale === 'ar' ? 'نعم، احذف المنتج' : 'Delete Product'}
+            cancelLabel={locale === 'ar' ? 'إلغاء' : 'Cancel'}
+            loading={deleting}
+            onConfirm={confirmDelete}
+            onCancel={() => setDeleteTarget(null)}
+          />
         </div>
       )}
     </AdminShell>

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/shared-types';
 import { useCart } from './CartProvider';
+import { useStoreDrawers } from './StoreDrawersProvider';
 import { BackInStockAlert } from './BackInStockAlert';
 
 interface DiscoveryContextValue {
@@ -470,5 +471,65 @@ export function ProductCardDiscoveryButtons({
         <Scale className="w-3.5 h-3.5" />
       </button>
     </div>
+  );
+}
+
+export function ProductCardQuickAddButton({
+  product,
+  locale,
+}: {
+  product: PublicProductDto;
+  locale: Locale;
+}) {
+  const { addItem } = useCart();
+  const { openCartDrawer } = useStoreDrawers();
+  const [added, setAdded] = useState(false);
+
+  if (!product.inStock) {
+    return (
+      <div className="w-full py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold text-center">
+        {locale === 'ar' ? 'نفذت الكمية' : 'Sold Out'}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const firstVar =
+          product.hasVariants && product.variants.length > 0
+            ? product.variants.find((v) => v.inStock) ?? product.variants[0]
+            : undefined;
+        addItem({
+          itemType: 'product',
+          productId: product.id,
+          variantId: firstVar?.id,
+          quantity: 1,
+          nameAr: product.name.ar,
+          nameEn: product.name.en,
+          variantLabel: firstVar?.labelAr,
+          unitPriceHint: firstVar?.priceOverride ?? product.basePrice,
+          imageUrl: firstVar?.imageUrl || product.images[0]?.url,
+        });
+        setAdded(true);
+        openCartDrawer(locale);
+        window.setTimeout(() => setAdded(false), 1500);
+      }}
+      className={`w-full py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all ${
+        added
+          ? 'bg-emerald-600 text-white'
+          : 'bg-brand-soft hover:bg-brand-primary text-brand-dark hover:text-white border border-brand-primary/20'
+      }`}
+    >
+      {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
+      <span>
+        {added
+          ? locale === 'ar' ? 'تمت الإضافة ✓' : 'Added ✓'
+          : locale === 'ar' ? 'أضف للسلة فورًا' : 'Quick Add'}
+      </span>
+    </button>
   );
 }

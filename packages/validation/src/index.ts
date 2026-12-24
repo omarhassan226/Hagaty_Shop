@@ -227,6 +227,7 @@ export const checkoutQuoteSchema = z.object({
   items: z.array(cartItemInputSchema).min(1, 'السلة فارغة'),
   governorate: canalGovernorateSchema,
   couponCode: z.string().trim().max(40).optional(),
+  shareCount: z.coerce.number().int().min(0).max(50).optional(),
   isGiftBox: z.boolean().optional(),
 });
 
@@ -250,6 +251,7 @@ export const createOrderSchema = z.object({
   customerNotes: z.string().trim().max(300).optional(),
   customerAttachmentUrl: z.string().trim().url().optional().or(z.literal('')),
   couponCode: z.string().trim().max(40).optional(),
+  shareCount: z.coerce.number().int().min(0).max(50).optional(),
   isGiftBox: z.boolean().optional(),
   giftWrap: z.boolean().optional(),
   giftRecipientName: z.string().trim().max(80).optional(),
@@ -367,6 +369,13 @@ export const startConversationSchema = z.object({
 
 export const sendChatMessageSchema = z.object({
   text: z.string().trim().min(1, 'الرسالة فارغة').max(1200, 'الرسالة طويلة جدًا (الحد الأقصى 1200 حرف)'),
+  replyTo: z
+    .object({
+      messageId: z.string().trim().min(1).max(64),
+      text: z.string().trim().min(1).max(300),
+      senderType: z.enum(['customer', 'admin', 'support']),
+    })
+    .optional(),
 });
 
 export const updateConversationStatusSchema = z.object({
@@ -423,6 +432,7 @@ export const upsertCouponSchema = z.object({
   usageLimit: z.coerce.number().int().min(0).default(0),
   expiresAt: z.string().optional(),
   isActive: z.boolean().default(true),
+  requiresShareUnlock: z.boolean().default(true),
 });
 
 export const createStockAlertSchema = z.object({

@@ -20,6 +20,20 @@ export class Message {
   @Prop({ type: String, required: true, trim: true, maxlength: 1500 })
   text: string;
 
+  @Prop({
+    type: {
+      messageId: { type: String },
+      text: { type: String },
+      senderType: { type: String, enum: ['customer', 'admin', 'support'] },
+    },
+    _id: false,
+  })
+  replyTo?: {
+    messageId: string;
+    text: string;
+    senderType: 'customer' | 'admin' | 'support';
+  };
+
   @Prop({ type: Date })
   readAt?: Date;
 }

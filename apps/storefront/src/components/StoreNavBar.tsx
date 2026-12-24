@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -28,7 +29,12 @@ export function StoreNavBar({
   const pathname = usePathname();
   const [openDropdown, setOpenDropdown] = useState<'categories' | 'smart' | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setOpenDropdown(null);
@@ -296,9 +302,10 @@ export function StoreNavBar({
       </div>
 
       {/* Full-Height Mobile Navigation Slide-Over Drawer */}
-      {mobileDrawerOpen && (
+      {mounted && mobileDrawerOpen && createPortal(
         <div
-          className="hagaty-backdrop-enter fixed inset-0 z-50 md:hidden flex justify-start bg-slate-950/50 backdrop-blur-[3px]"
+          dir={locale === 'ar' ? 'rtl' : 'ltr'}
+          className="hagaty-backdrop-enter fixed inset-0 z-[999] md:hidden flex justify-start bg-slate-950/50 backdrop-blur-[3px]"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <aside
@@ -403,7 +410,8 @@ export function StoreNavBar({
               </div>
             </div>
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </nav>
   );

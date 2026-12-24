@@ -128,8 +128,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  function persist(next: StoredCartItem[]) {
-    setItems(next);
+  function writeStorage(next: StoredCartItem[]) {
     try {
       window.localStorage.setItem(CART_KEY, JSON.stringify(next));
     } catch {
@@ -139,28 +138,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   function addItem(input: Omit<StoredCartItem, 'key'>) {
     const key = buildCartKey(input);
-    const existing = items.find((i) => i.key === key);
-    if (existing) {
-      persist(
-        items.map((i) =>
-          i.key === key ? { ...i, quantity: Math.min(50, i.quantity + input.quantity) } : i,
-        ),
-      );
-    } else {
-      persist([...items, { ...input, key }]);
-    }
+    setItems((prev) => {
+      const existing = prev.find((i) => i.key === key);
+      const next = existing
+        ? prev.map((i) =>
+            i.key === key
+              ? { ...i, quantity: Math.min(50, i.quantity + input.quantity) }
+              : i,
+          )
+        : [...prev, { ...input, key }];
+      writeStorage(next);
+      return next;
+    });
   }
 
   function updateQuantity(key: string, quantity: number) {
-    if (quantity <= 0) {
-      persist(items.filter((i) => i.key !== key));
-    } else {
-      persist(items.map((i) => (i.key === key ? { ...i, quantity: Math.min(50, quantity) } : i)));
-    }
+    setItems((prev) => {
+      const next =
+        quantity <= 0
+          ? prev.filter((i) => i.key !== key)
+          : prev.map((i) =>
+              i.key === key ? { ...i, quantity: Math.min(50, quantity) } : i,
+            );
+      writeStorage(next);
+      return next;
+    });
   }
 
   function removeItem(key: string) {
-    persist(items.filter((i) => i.key !== key));
+    setItems((prev) => {
+      const next = prev.filter((i) => i.key !== key);
+      writeStorage(next);
+      return next;
+    });
   }
 
   function setGiftCard(next: GiftCardDraft) {
@@ -173,8 +183,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   function clearCart() {
-    persist([]);
-    setGiftCard(DEFAULT_GIFT_CARD);
+    setItems([]);
+    setGiftCardState(DEFAULT_GIFT_CARD);
+    try {
+      window.localStorage.removeItem(CART_KEY);
+      window.localStorage.removeItem(GIFT_KEY);
+    } catch {
+      // ignore
+    }
   }
 
   const totalCount = items.reduce((sum, i) => sum + i.quantity, 0);

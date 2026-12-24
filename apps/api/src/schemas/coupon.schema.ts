@@ -28,6 +28,9 @@ export class Coupon {
 
   @Prop({ type: Boolean, default: true })
   isActive: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  requiresShareUnlock: boolean;
 }
 
 export const CouponSchema = SchemaFactory.createForClass(Coupon);

@@ -9,6 +9,7 @@ import {
 import { AdminShell } from '../../components/AdminShell';
 import { AdminImageUploader } from '../../components/ImageUploader';
 import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
+import { AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -18,6 +19,9 @@ export default function AdminBundlesPage() {
   const [bundles, setBundles] = useState<PublicBundleDto[]>([]);
   const [products, setProducts] = useState<AdminProductDto[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PublicBundleDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -53,6 +57,22 @@ export default function AdminBundlesPage() {
   const selectedProducts = products.filter((p) => selectedProductIds.includes(p.id));
   const itemsSumPrice = selectedProducts.reduce((s, p) => s + p.basePrice, 0);
 
+  function startEditBundle(b: PublicBundleDto) {
+    setEditingId(b.id);
+    setNameAr(b.name.ar);
+    setNameEn(b.name.en ?? '');
+    setSlug(b.slug);
+    setDescAr(b.description?.ar ?? '');
+    setDescEn(b.description?.en ?? '');
+    setBundlePrice(String(b.bundlePrice));
+    setCompareAtPrice(b.compareAtPrice ? String(b.compareAtPrice) : '');
+    setImageUrl(b.image?.url ?? '');
+    setSelectedProductIds(b.items.map((i) => i.productId));
+    setShowForm(true);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     if (selectedProductIds.length === 0) {
@@ -61,26 +81,33 @@ export default function AdminBundlesPage() {
     }
     setSaving(true);
     setError(null);
-    const res = await adminFetch('/admin/bundles', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: { ar: nameAr, en: nameEn || undefined },
-        slug,
-        description: descAr ? { ar: descAr, en: descEn || undefined } : undefined,
-        items: selectedProductIds.map((productId) => ({ productId, quantity: 1 })),
-        bundlePrice: Number(bundlePrice),
-        compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
-        image: imageUrl ? { url: imageUrl, altAr: nameAr } : undefined,
-        status: 'published',
-        stockPolicy: 'derived',
-      }),
-    });
+    const payload = {
+      name: { ar: nameAr, en: nameEn || undefined },
+      slug,
+      description: descAr ? { ar: descAr, en: descEn || undefined } : undefined,
+      items: selectedProductIds.map((productId) => ({ productId, quantity: 1 })),
+      bundlePrice: Number(bundlePrice),
+      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
+      image: imageUrl ? { url: imageUrl, altAr: nameAr } : undefined,
+      status: 'published',
+      stockPolicy: 'derived',
+    };
+    const res = editingId
+      ? await adminFetch(`/admin/bundles/${editingId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      : await adminFetch('/admin/bundles', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
     setSaving(false);
     if (!res.ok) {
-      setError(res.error || 'Error creating bundle');
+      setError(res.error || 'Error saving bundle');
       return;
     }
     setShowForm(false);
+    setEditingId(null);
     setNameAr('');
     setNameEn('');
     setSlug('');
@@ -90,6 +117,15 @@ export default function AdminBundlesPage() {
     setCompareAtPrice('');
     setImageUrl('');
     setSelectedProductIds([]);
+    await loadAll();
+  }
+
+  async function confirmDeleteBundle() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    await adminFetch(`/admin/bundles/${deleteTarget.id}`, { method: 'DELETE' });
+    setDeleting(false);
+    setDeleteTarget(null);
     await loadAll();
   }
 
@@ -281,9 +317,40 @@ export default function AdminBundlesPage() {
                     {locale === 'ar' ? `المتاح من المخزون: ${b.availableStock}` : `Derived stock: ${b.availableStock}`}
                   </span>
                 </div>
+                <div className="flex items-center gap-3 pt-2 border-t border-slate-100 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => startEditBundle(b)}
+                    className="text-teal-700 hover:underline font-bold"
+                  >
+                    {t.edit}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(b)}
+                    className="text-red-600 hover:underline font-bold"
+                  >
+                    {t.delete}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
+
+          <AdminConfirmModal
+            open={Boolean(deleteTarget)}
+            title={locale === 'ar' ? 'تأكيد حذف الباقة' : 'Confirm Delete Bundle'}
+            description={
+              locale === 'ar'
+                ? `هل أنت متأكد من حذف باقة "${deleteTarget?.name.ar ?? ''}" نهائيًا؟`
+                : `Are you sure you want to delete bundle "${deleteTarget?.name.en || deleteTarget?.name.ar || ''}"?`
+            }
+            confirmLabel={locale === 'ar' ? 'نعم، احذف الباقة' : 'Delete Bundle'}
+            cancelLabel={locale === 'ar' ? 'إلغاء' : 'Cancel'}
+            loading={deleting}
+            onConfirm={confirmDeleteBundle}
+            onCancel={() => setDeleteTarget(null)}
+          />
         </div>
       )}
     </AdminShell>

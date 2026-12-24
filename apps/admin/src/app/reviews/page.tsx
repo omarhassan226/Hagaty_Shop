@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Mail, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import type { ContactMessageDto, ProductReviewDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
+import { AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
 
@@ -12,6 +13,8 @@ export default function AdminReviewsContactPage() {
   const [reviews, setReviews] = useState<ProductReviewDto[]>([]);
   const [messages, setMessages] = useState<ContactMessageDto[]>([]);
   const [tab, setTab] = useState<'reviews' | 'contact'>('reviews');
+  const [deleteTarget, setDeleteTarget] = useState<ProductReviewDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function loadAll() {
     const [rRes, cRes] = await Promise.all([
@@ -26,9 +29,12 @@ export default function AdminReviewsContactPage() {
     void loadAll();
   }, []);
 
-  async function deleteReview(id: string) {
-    if (!window.confirm(locale === 'ar' ? 'حذف هذا التقييم؟' : 'Delete this review?')) return;
-    await adminFetch(`/admin/reviews/${id}`, { method: 'DELETE' });
+  async function confirmDeleteReview() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    await adminFetch(`/admin/reviews/${deleteTarget.id}`, { method: 'DELETE' });
+    setDeleting(false);
+    setDeleteTarget(null);
     await loadAll();
   }
 
@@ -104,7 +110,7 @@ export default function AdminReviewsContactPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteReview(rev.id)}
+                      onClick={() => setDeleteTarget(rev)}
                       className="text-rose-500 hover:text-rose-700 p-2 rounded-xl hover:bg-rose-50"
                       title="Delete"
                     >
@@ -151,6 +157,20 @@ export default function AdminReviewsContactPage() {
               )}
             </div>
           )}
+          <AdminConfirmModal
+            open={Boolean(deleteTarget)}
+            title={locale === 'ar' ? 'تأكيد حذف التقييم' : 'Confirm Delete Review'}
+            description={
+              locale === 'ar'
+                ? `هل أنت متأكد من حذف تقييم "${deleteTarget?.customerName ?? ''}"؟`
+                : `Are you sure you want to delete the review by "${deleteTarget?.customerName ?? ''}"?`
+            }
+            confirmLabel={locale === 'ar' ? 'نعم، احذف التقييم' : 'Delete Review'}
+            cancelLabel={locale === 'ar' ? 'إلغاء' : 'Cancel'}
+            loading={deleting}
+            onConfirm={confirmDeleteReview}
+            onCancel={() => setDeleteTarget(null)}
+          />
         </div>
       )}
     </AdminShell>

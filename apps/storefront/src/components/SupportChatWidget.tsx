@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { io, type Socket } from 'socket.io-client';
-import { Headphones, MessageCircle, Send, X } from 'lucide-react';
-import type { ChatMessageDto, ConversationDto } from '@hagaty/shared-types';
+import { Headphones, MessageCircle, Reply, Send, Smile, X } from 'lucide-react';
+import type { ChatMessageDto, ChatMessageReplyDto, ConversationDto } from '@hagaty/shared-types';
 import { trackEvent } from '../lib/tracker';
 import { useCustomerAuth } from './CustomerAuthProvider';
 import { Spinner } from './Spinner';
@@ -44,12 +44,17 @@ export function SupportChatWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
   const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState<ChatMessageReplyDto | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [connected, setConnected] = useState(false);
 
+  const sendingRef = useRef(false);
   const socketRef = useRef<Socket | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const EMOJIS = ['😊', '❤️', '👍', '🙏', '🎉', '🎁', '✨', '🔥', '😍', '👏', '👌', '💯', '📦', '🚚', '💬', '😅'];
 
   async function fetchCurrent() {
     try {
@@ -145,7 +150,13 @@ export function SupportChatWidget() {
 
   async function handleSend(e: FormEvent) {
     e.preventDefault();
-    if (!conversation || !text.trim()) return;
+    const trimmed = text.trim();
+    if (!conversation || !trimmed || sendingRef.current) return;
+    sendingRef.current = true;
+    const activeReply = replyTo;
+    setText('');
+    setReplyTo(null);
+    setEmojiOpen(false);
     setError(null);
     setSending(true);
     try {
@@ -153,20 +164,27 @@ export function SupportChatWidget() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ text: text.trim() }),
+        body: JSON.stringify({
+          text: trimmed,
+          replyTo: activeReply || undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
+        setText(trimmed);
+        setReplyTo(activeReply);
         setError(json?.error?.message || 'تعذر إرسال الرسالة');
         return;
       }
       setMessages((prev) =>
         prev.some((m) => m.id === json.data.id) ? prev : [...prev, json.data],
       );
-      setText('');
     } catch {
+      setText(trimmed);
+      setReplyTo(activeReply);
       setError('تعذر إرسال الرسالة');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -266,15 +284,42 @@ export function SupportChatWidget() {
                   return (
                     <div
                       key={m.id}
-                      className={`flex ${isCust ? 'justify-end' : 'justify-start'}`}
+                      className={`group flex items-end gap-1.5 ${isCust ? 'justify-end' : 'justify-start'}`}
                     >
+                      {isCust && (
+                        <button
+                          type="button"
+                          title={isEn ? 'Reply' : 'رد على الرسالة'}
+                          onClick={() =>
+                            setReplyTo({
+                              messageId: m.id,
+                              text: m.text.slice(0, 140),
+                              senderType: m.senderType,
+                            })
+                          }
+                          className="opacity-60 hover:opacity-100 text-slate-400 hover:text-brand-primary p-1"
+                        >
+                          <Reply className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <div
-                        className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                        className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
                           isCust
                             ? 'bg-brand-primary text-white'
                             : 'bg-white border border-slate-200 text-slate-800'
                         }`}
                       >
+                        {m.replyTo && (
+                          <div
+                            className={`mb-1.5 px-2 py-1 rounded-lg border-s-2 text-[11px] truncate ${
+                              isCust
+                                ? 'bg-white/15 border-amber-300 text-teal-50'
+                                : 'bg-slate-100 border-brand-primary text-slate-600'
+                            }`}
+                          >
+                            {m.replyTo.text}
+                          </div>
+                        )}
                         <div>{m.text}</div>
                         <div
                           className={`text-[10px] mt-1 ${
@@ -287,26 +332,83 @@ export function SupportChatWidget() {
                           })}
                         </div>
                       </div>
+                      {!isCust && (
+                        <button
+                          type="button"
+                          title={isEn ? 'Reply' : 'رد على الرسالة'}
+                          onClick={() =>
+                            setReplyTo({
+                              messageId: m.id,
+                              text: m.text.slice(0, 140),
+                              senderType: m.senderType,
+                            })
+                          }
+                          className="opacity-60 hover:opacity-100 text-slate-400 hover:text-brand-primary p-1"
+                        >
+                          <Reply className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   );
                 })}
                 <div ref={bottomRef} />
               </div>
 
+              {replyTo && (
+                <div className="px-3 py-2 bg-brand-soft border-t border-teal-200 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-bold text-brand-dark text-[11px]">
+                      {isEn ? 'Replying to:' : 'الرد على:'}
+                    </div>
+                    <div className="text-slate-600 truncate">{replyTo.text}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTo(null)}
+                    className="text-slate-400 hover:text-rose-600 p-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {emojiOpen && (
+                <div className="px-3 py-2 bg-surface border-t border-slate-200 flex flex-wrap gap-1.5">
+                  {EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setText((t) => t + em)}
+                      className="w-7 h-7 rounded-lg hover:bg-slate-100 text-base flex items-center justify-center"
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <form
                 onSubmit={handleSend}
-                className="p-3 border-t border-slate-200 bg-white flex gap-2"
+                className="p-3 border-t border-slate-200 bg-white flex items-center gap-1.5"
               >
+                <button
+                  type="button"
+                  onClick={() => setEmojiOpen((o) => !o)}
+                  title={isEn ? 'Emojis' : 'إيموجي'}
+                  className="w-9 h-9 rounded-xl border border-slate-200 hover:border-brand-primary text-slate-600 hover:text-amber-500 flex items-center justify-center shrink-0"
+                >
+                  <Smile className="w-4 h-4" />
+                </button>
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={isEn ? 'Type a message...' : 'اكتب رسالتك...'}
-                  className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm min-w-0"
                 />
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}
-                  className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
+                  className="bg-brand-primary hover:bg-brand-dark disabled:opacity-50 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0"
                 >
                   {sending ? <Spinner size="sm" /> : <Send className="w-3.5 h-3.5" />}
                   <span>{isEn ? 'Send' : 'إرسال'}</span>

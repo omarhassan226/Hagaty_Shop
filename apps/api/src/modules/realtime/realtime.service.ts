@@ -292,6 +292,7 @@ export class RealtimeService {
     conversationId: string,
     auth: { guestSessionId?: string; customerId?: string; customerPhone?: string },
     text: string,
+    replyTo?: { messageId: string; text: string; senderType: 'customer' | 'admin' | 'support' },
   ) {
     const ownerOr: Record<string, unknown>[] = [];
     if (auth.customerId) ownerOr.push({ customerId: new Types.ObjectId(auth.customerId) });
@@ -315,6 +316,7 @@ export class RealtimeService {
       senderType: 'customer',
       messageType: 'text',
       text,
+      replyTo: replyTo || undefined,
     });
 
     conv.status = 'open';
@@ -390,6 +392,7 @@ export class RealtimeService {
     id: string,
     text: string,
     admin: { id: string; role: string },
+    replyTo?: { messageId: string; text: string; senderType: 'customer' | 'admin' | 'support' },
   ) {
     const conv = await this.convModel.findById(id).exec();
     if (!conv) {
@@ -403,6 +406,7 @@ export class RealtimeService {
       senderId: new Types.ObjectId(admin.id),
       messageType: 'text',
       text,
+      replyTo: replyTo || undefined,
     });
 
     conv.lastMessageAt = new Date();
@@ -475,6 +479,13 @@ export class RealtimeService {
       conversationId: doc.conversationId.toString(),
       senderType: doc.senderType,
       text: doc.text,
+      replyTo: doc.replyTo
+        ? {
+            messageId: doc.replyTo.messageId,
+            text: doc.replyTo.text,
+            senderType: doc.replyTo.senderType,
+          }
+        : undefined,
       readAt: doc.readAt?.toISOString(),
       createdAt: (timestamps.createdAt ?? new Date()).toISOString(),
     };

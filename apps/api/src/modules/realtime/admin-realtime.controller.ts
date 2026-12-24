@@ -78,10 +78,15 @@ export class AdminRealtimeController {
     if (!parsed.success) {
       throw new AppException('VALIDATION_ERROR', 'الرسالة غير صالحة', HttpStatus.BAD_REQUEST);
     }
-    return this.realtimeService.sendAdminReply(id, parsed.data.text, {
-      id: req.adminUser!.id,
-      role: req.adminUser!.role,
-    });
+    return this.realtimeService.sendAdminReply(
+      id,
+      parsed.data.text,
+      {
+        id: req.adminUser!.id,
+        role: req.adminUser!.role,
+      },
+      parsed.data.replyTo,
+    );
   }
 
   @Patch('conversations/:id/status')

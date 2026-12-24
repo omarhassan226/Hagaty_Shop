@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -39,6 +40,11 @@ export function CartBadgeLink({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const otherLocale: Locale = locale === 'ar' ? 'en' : 'ar';
   const langHref =
@@ -222,9 +228,10 @@ export function CartBadgeLink({
           )}
         </button>
 
-        {menuOpen && (
+        {mounted && menuOpen && createPortal(
           <div
-            className="hagaty-backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
+            dir={locale === 'ar' ? 'rtl' : 'ltr'}
+            className="hagaty-backdrop-enter fixed inset-0 z-[999] flex justify-end bg-slate-950/50 backdrop-blur-[3px]"
             onClick={() => setMenuOpen(false)}
           >
             <aside
@@ -329,7 +336,8 @@ export function CartBadgeLink({
                 </div>
               )}
             </aside>
-          </div>
+          </div>,
+          document.body,
         )}
       </div>
     </div>

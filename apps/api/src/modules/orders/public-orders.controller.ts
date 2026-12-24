@@ -51,6 +51,7 @@ export class PublicOrdersController {
       parsed.data.items,
       parsed.data.governorate,
       parsed.data.couponCode,
+      parsed.data.shareCount ?? 0,
     );
   }
 

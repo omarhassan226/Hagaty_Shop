@@ -5,7 +5,10 @@ import { pickLocalized, type Locale, type PublicProductDto } from '@hagaty/share
 import { getStoreText } from '../lib/i18n';
 import { QuickZoomButton } from './QuickZoomButton';
 import { WishlistCardButton } from './CompetitiveFeatures';
-import { ProductCardDiscoveryButtons } from './ProductDiscoveryProvider';
+import {
+  ProductCardDiscoveryButtons,
+  ProductCardQuickAddButton,
+} from './ProductDiscoveryProvider';
 
 export function ProductCard({
   product,
@@ -58,14 +61,20 @@ export function ProductCard({
             {pickLocalized(product.badge, locale)}
           </span>
         )}
-        {!product.inStock && (
-          <span className="absolute bottom-2.5 start-2.5 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
+        {!product.inStock ? (
+          <span className="absolute bottom-2.5 start-2.5 bg-slate-900/85 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
             {t.outOfStock}
           </span>
-        )}
+        ) : product.stockQuantity <= 5 ? (
+          <span className="absolute bottom-2.5 start-2.5 bg-rose-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+            {locale === 'ar'
+              ? `متبقي ${product.stockQuantity} قطع فقط!`
+              : `Only ${product.stockQuantity} left!`}
+          </span>
+        ) : null}
       </div>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
         <div className="space-y-1">
           <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-2 group-hover:text-brand-primary">
             {title}
@@ -78,24 +87,35 @@ export function ProductCard({
             </div>
           ) : null}
         </div>
-        <div className="flex items-baseline justify-between gap-2 pt-1">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold text-brand-primary">
-              {product.basePrice} <span className="text-xs">{t.egp}</span>
-            </span>
-            {product.compareAtPrice && (
-              <span className="text-xs line-through text-slate-400">
-                {product.compareAtPrice} {t.egp}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-bold text-brand-primary">
+                {product.basePrice} <span className="text-xs">{t.egp}</span>
               </span>
-            )}
+              {product.compareAtPrice && (
+                <span className="text-xs line-through text-slate-400">
+                  {product.compareAtPrice} {t.egp}
+                </span>
+              )}
+            </div>
+            <span
+              className={`text-[11px] font-bold ${
+                !product.inStock
+                  ? 'text-slate-400'
+                  : product.stockQuantity <= 5
+                    ? 'text-rose-600'
+                    : 'text-emerald-700'
+              }`}
+            >
+              {product.inStock
+                ? locale === 'ar'
+                  ? `متوفر (${product.stockQuantity})`
+                  : `In Stock (${product.stockQuantity})`
+                : t.outOfStock}
+            </span>
           </div>
-          <span
-            className={`text-xs font-semibold ${
-              product.inStock ? 'text-emerald-700' : 'text-slate-400'
-            }`}
-          >
-            {product.inStock ? t.inStock : t.outOfStock}
-          </span>
+          <ProductCardQuickAddButton product={product} locale={locale} />
         </div>
       </div>
     </Link>

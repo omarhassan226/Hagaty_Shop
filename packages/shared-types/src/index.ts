@@ -379,6 +379,7 @@ export interface AdminCouponDto {
   usageCount: number;
   expiresAt?: string;
   isActive: boolean;
+  requiresShareUnlock?: boolean;
 }
 
 export interface PublicOrderTrackDto {
@@ -643,11 +644,18 @@ export interface ConversationDto {
   unreadCountAdmin: number;
 }
 
+export interface ChatMessageReplyDto {
+  messageId: string;
+  text: string;
+  senderType: 'customer' | 'admin' | 'support';
+}
+
 export interface ChatMessageDto {
   id: string;
   conversationId: string;
   senderType: 'customer' | 'admin' | 'support';
   text: string;
+  replyTo?: ChatMessageReplyDto;
   readAt?: string;
   createdAt: string;
 }

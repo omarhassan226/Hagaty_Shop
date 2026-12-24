@@ -5,6 +5,7 @@ import { TicketPercent, Trash2 } from 'lucide-react';
 import type { AdminCouponDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { AdminAiAutofillBar } from '../../components/AdminAiAutofillBar';
+import { AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { Spinner } from '../../components/Spinner';
 import { adminFetch } from '../../lib/api';
 import { useAdminLocale } from '../../lib/i18n';
@@ -12,13 +13,17 @@ import { useAdminLocale } from '../../lib/i18n';
 export default function AdminCouponsPage() {
   const { locale, t } = useAdminLocale();
   const [coupons, setCoupons] = useState<AdminCouponDto[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   const [discountValue, setDiscountValue] = useState('10');
   const [minimumOrderValue, setMinimumOrderValue] = useState('200');
   const [usageLimit, setUsageLimit] = useState('100');
+  const [requiresShareUnlock, setRequiresShareUnlock] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminCouponDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     const res = await adminFetch<AdminCouponDto[]>('/admin/coupons');
@@ -29,27 +34,56 @@ export default function AdminCouponsPage() {
     load();
   }, []);
 
+  function startEdit(c: AdminCouponDto) {
+    setEditingId(c.id);
+    setCode(c.code);
+    setDiscountType(c.discountType);
+    setDiscountValue(String(c.discountValue));
+    setMinimumOrderValue(String(c.minimumOrderValue));
+    setUsageLimit(String(c.usageLimit));
+    setRequiresShareUnlock(c.requiresShareUnlock !== false);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setCode('');
+    setDiscountType('percentage');
+    setDiscountValue('10');
+    setMinimumOrderValue('200');
+    setUsageLimit('100');
+    setRequiresShareUnlock(true);
+  }
+
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSaving(true);
-    const res = await adminFetch('/admin/coupons', {
-      method: 'POST',
-      body: JSON.stringify({
-        code,
-        discountType,
-        discountValue: Number(discountValue),
-        minimumOrderValue: Number(minimumOrderValue),
-        usageLimit: Number(usageLimit),
-        isActive: true,
-      }),
-    });
+    const payload = {
+      code,
+      discountType,
+      discountValue: Number(discountValue),
+      minimumOrderValue: Number(minimumOrderValue),
+      usageLimit: Number(usageLimit),
+      requiresShareUnlock,
+      isActive: true,
+    };
+    const res = editingId
+      ? await adminFetch(`/admin/coupons/${editingId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      : await adminFetch('/admin/coupons', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
     setSaving(false);
     if (!res.ok) {
       setError(res.error || 'Error');
       return;
     }
-    setCode('');
+    resetForm();
     await load();
   }
 
@@ -61,8 +95,12 @@ export default function AdminCouponsPage() {
     await load();
   }
 
-  async function handleDelete(id: string) {
-    await adminFetch(`/admin/coupons/${id}`, { method: 'DELETE' });
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    await adminFetch(`/admin/coupons/${deleteTarget.id}`, { method: 'DELETE' });
+    setDeleting(false);
+    setDeleteTarget(null);
     await load();
   }
 
@@ -161,14 +199,37 @@ export default function AdminCouponsPage() {
                 className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5"
-            >
-              {saving && <Spinner size="sm" />}
-              <span>+ {t.add}</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex-1 bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                {saving && <Spinner size="sm" />}
+                <span>{editingId ? t.save : `+ ${t.add}`}</span>
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="border border-slate-300 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600"
+                >
+                  {locale === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+              )}
+            </div>
+            <label className="sm:col-span-6 flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={requiresShareUnlock}
+                onChange={(e) => setRequiresShareUnlock(e.target.checked)}
+              />
+              <span>
+                {locale === 'ar'
+                  ? 'يتطلب مشاركة رابط حاجاتي مع 5 أصدقاء على السوشيال ميديا لفتح الكود'
+                  : 'Require sharing HAGATY with 5 friends on social media to unlock'}
+              </span>
+            </label>
             {error && <p className="sm:col-span-6 text-xs text-red-600">{error}</p>}
           </form>
 
@@ -217,13 +278,23 @@ export default function AdminCouponsPage() {
                         </button>
                       </td>
                       <td className="p-3">
-                        <button
-                          onClick={() => handleDelete(c.id)}
-                          className="text-red-600 hover:text-red-700 p-1"
-                          aria-label="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(c)}
+                            className="text-teal-700 hover:underline text-xs font-bold"
+                          >
+                            {t.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(c)}
+                            className="text-red-600 hover:text-red-700 p-1"
+                            aria-label="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -231,6 +302,21 @@ export default function AdminCouponsPage() {
               </tbody>
             </table>
           </div>
+
+          <AdminConfirmModal
+            open={Boolean(deleteTarget)}
+            title={locale === 'ar' ? 'تأكيد حذف كود الخصم' : 'Confirm Delete Coupon'}
+            description={
+              locale === 'ar'
+                ? `هل أنت متأكد من حذف كود الخصم "${deleteTarget?.code ?? ''}" نهائيًا؟`
+                : `Are you sure you want to permanently delete coupon "${deleteTarget?.code ?? ''}"?`
+            }
+            confirmLabel={locale === 'ar' ? 'نعم، احذف الكود' : 'Delete Coupon'}
+            cancelLabel={locale === 'ar' ? 'إلغاء' : 'Cancel'}
+            loading={deleting}
+            onConfirm={confirmDelete}
+            onCancel={() => setDeleteTarget(null)}
+          />
         </div>
       )}
     </AdminShell>

@@ -22,6 +22,8 @@ async function bootstrap(): Promise<void> {
     }),
   );
   app.use(cookieParser());
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   // Serve local dev uploaded images safely with nosniff header
   app.use(

@@ -89,31 +89,58 @@ export default function AiConciergePage() {
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!file.type.startsWith('image/')) {
       setError(
         locale === 'ar'
-          ? 'يرجى اختيار صورة بصيغة JPG أو PNG أو WebP فقط'
-          : 'Please select a JPG, PNG, or WebP image',
-      );
-      return;
-    }
-    if (file.size > 3.5 * 1024 * 1024) {
-      setError(
-        locale === 'ar'
-          ? 'الحد الأقصى لحجم الصورة 3.5 ميجابايت'
-          : 'Max image size is 3.5 MB',
+          ? 'يرجى اختيار ملف صورة صالح'
+          : 'Please select a valid image file',
       );
       return;
     }
     setError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageBase64(reader.result);
-        setImageMimeType(file.type as 'image/jpeg' | 'image/png' | 'image/webp');
+    // Compress & resize mobile camera photos on canvas (max 1024px JPEG ~120KB)
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const maxDim = 1024;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
+          setImageBase64(compressed);
+          setImageMimeType('image/jpeg');
+        }
+      } finally {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      // Fallback to raw FileReader if browser can't draw image on canvas
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setImageBase64(reader.result);
+          setImageMimeType('image/jpeg');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    img.src = objectUrl;
   }
 
   async function sendPrompt(overrideText?: string) {

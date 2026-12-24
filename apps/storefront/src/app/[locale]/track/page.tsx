@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import type { Locale, OrderStatus, PublicOrderTrackDto } from '@hagaty/shared-types';
 import { ClientPageShell } from '../../../components/ClientPageShell';
+import { useCustomerAuth } from '../../../components/CustomerAuthProvider';
 import { Spinner } from '../../../components/Spinner';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -24,6 +25,7 @@ export default function TrackOrderPage() {
   const params = useParams<{ locale: string }>();
   const searchParams = useSearchParams();
   const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
+  const { user } = useCustomerAuth();
 
   const [orderNumber, setOrderNumber] = useState(searchParams.get('order') ?? '');
   const [phone, setPhone] = useState('');
@@ -55,12 +57,18 @@ export default function TrackOrderPage() {
   }
 
   useEffect(() => {
+    if (user?.phone && !phone) {
+      setPhone(user.phone);
+    }
     const qOrder = searchParams.get('order');
     const qToken = searchParams.get('token');
     if (qOrder && qToken) {
       lookup({ orderNumber: qOrder, token: qToken });
+    } else if (qOrder && user?.phone) {
+      lookup({ orderNumber: qOrder, phone: user.phone });
     }
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, user?.phone]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();

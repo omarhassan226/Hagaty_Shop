@@ -67,8 +67,10 @@ export function computeCouponDiscount(
     usageCount: number;
     expiresAt?: Date;
     isActive: boolean;
+    requiresShareUnlock?: boolean;
   } | null,
   now = new Date(),
+  shareCount?: number,
 ): { discountTotal: number; appliedCode?: string; error?: string } {
   if (!coupon) {
     return { discountTotal: 0, error: 'كود الخصم غير صحيح' };
@@ -81,6 +83,12 @@ export function computeCouponDiscount(
   }
   if (coupon.usageLimit > 0 && coupon.usageCount >= coupon.usageLimit) {
     return { discountTotal: 0, error: 'تم استنفاد الحد الأقصى لاستخدام هذا الكود' };
+  }
+  if (coupon.requiresShareUnlock !== false && shareCount !== undefined && shareCount < 5) {
+    return {
+      discountTotal: 0,
+      error: `يجب مشاركة رابط حاجاتي مع 5 أصدقاء على السوشيال ميديا أولًا لتفعيل كود الخصم (تمت مشاركة ${shareCount}/5)`,
+    };
   }
   if (subtotal < coupon.minimumOrderValue) {
     return {
