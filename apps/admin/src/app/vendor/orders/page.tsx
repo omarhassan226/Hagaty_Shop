@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, MapPin, Package, Phone, Truck, XCircle } from 'lucide-react';
+import { CheckCircle2, MapPin, Package, Phone, Truck, XCircle } from 'lucide-react';
 import {
   EGYPT_GOVERNORATE_LABELS_AR,
   type OrderStatus,
   type VendorOrderDto,
 } from '@hagaty/shared-types';
+import { VendorShell } from '../../../components/VendorShell';
 import { adminFetch } from '../../../lib/api';
 
 const STATUS_AR: Record<OrderStatus, string> = {
@@ -102,28 +103,12 @@ export default function VendorOrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="bg-slate-950 text-white h-16 px-4 sm:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/vendor/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>لوحة التاجر</span>
-          </Link>
-          <span className="text-slate-600">/</span>
-          <h1 className="font-bold text-sm sm:text-base">طلبات متجري</h1>
-        </div>
-        <Link
-          href="/vendor/products"
-          className="text-xs font-bold bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded-lg transition-colors"
-        >
-          إدارة منتجاتي
-        </Link>
-      </header>
-
-      <main className="max-w-5xl mx-auto p-4 sm:p-8 space-y-5">
+    <VendorShell
+      title="طلبات متجري"
+      subtitle="تابع الطلبات الواردة لمتجرك وحدّث حالتها أو قم بالإلغاء الجزئي مع استرجاع تلقائي للمخزون"
+    >
+      {() => (
+        <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {(
@@ -294,7 +279,8 @@ export default function VendorOrdersPage() {
             })}
           </div>
         )}
-      </main>
-    </div>
+        </div>
+      )}
+    </VendorShell>
   );
 }

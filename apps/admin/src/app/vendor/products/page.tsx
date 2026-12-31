@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Package, Plus, Trash2 } from 'lucide-react';
-import { HagatyBrandMark } from '../../../components/HagatyBrandMark';
+import { Package, Plus, Trash2 } from 'lucide-react';
+import { VendorShell } from '../../../components/VendorShell';
 import { adminFetch } from '../../../lib/api';
 import {
   fieldBorderClass,
@@ -133,22 +133,12 @@ export default function VendorProductsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="bg-slate-950 text-white h-16 px-4 sm:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 font-bold">
-          <HagatyBrandMark className="w-8 h-8" />
-          <span>منتجاتي (جملة وقطاعي)</span>
-        </div>
-        <Link
-          href="/vendor/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-800 hover:bg-teal-700 px-3 py-1.5 rounded-lg"
-        >
-          <ArrowRight className="w-3.5 h-3.5" />
-          <span>العودة للوحة التاجر</span>
-        </Link>
-      </header>
-
-      <main className="max-w-5xl mx-auto p-4 sm:p-8 space-y-6">
+    <VendorShell
+      title="إدارة منتجاتي (جملة وقطاعي)"
+      subtitle="أضف منتجاتك بشرائح جملة مرنة — تحديث المخزون فوري والتعديلات الحساسة تُراجع بدون توقف"
+    >
+      {() => (
+        <div className="space-y-6">
         {msg && (
           <div
             className={`rounded-xl px-4 py-3 text-sm font-semibold border ${
@@ -417,7 +407,8 @@ export default function VendorProductsPage() {
             </div>
           )}
         </div>
-      </main>
-    </div>
+        </div>
+      )}
+    </VendorShell>
   );
 }

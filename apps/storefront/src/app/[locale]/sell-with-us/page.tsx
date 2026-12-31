@@ -35,6 +35,19 @@ export default function SellWithUsPage() {
 
   const [plans, setPlans] = useState<SubscriptionPlanDto[]>([]);
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>('early_vendor');
+  const [paymentConfig, setPaymentConfig] = useState<{
+    vodafoneCashNumber: string;
+    instapayNumber: string;
+    instapayPaymentLink?: string;
+  }>({
+    vodafoneCashNumber: '01066035716',
+    instapayNumber: '01066035716',
+  });
+  const [planPaymentMethod, setPlanPaymentMethod] = useState<'vodafone_cash' | 'instapay'>(
+    'vodafone_cash',
+  );
+  const [planPaymentReference, setPlanPaymentReference] = useState('');
+  const [planPaymentProofUrl, setPlanPaymentProofUrl] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -75,11 +88,30 @@ export default function SellWithUsPage() {
   const showField = (k: keyof typeof formErrors, val: string) =>
     Boolean(touched[k] || val.trim().length > 0);
 
+  const selectedPlan = plans.find((p) => p.code === selectedPlanCode);
+  const isPaidPlan = Boolean(selectedPlan && selectedPlan.monthlyPriceEgp > 0);
+  const planPaymentRefError =
+    isPaidPlan && planPaymentReference.trim().length < 4
+      ? 'يرجى إدخال رقم عملية التحويل أو آخر 4 أرقام من رقم المحول'
+      : undefined;
+
   useEffect(() => {
     fetch(`${API_URL}/subscription-plans/public`)
       .then((r) => r.json())
       .then((j) => {
         if (j?.success && Array.isArray(j.data)) setPlans(j.data);
+      })
+      .catch(() => {});
+    fetch(`${API_URL}/store-settings/public`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.success && j.data?.paymentConfig) {
+          setPaymentConfig({
+            vodafoneCashNumber: j.data.paymentConfig.vodafoneCashNumber || '01066035716',
+            instapayNumber: j.data.paymentConfig.instapayNumber || '01066035716',
+            instapayPaymentLink: j.data.paymentConfig.instapayPaymentLink,
+          });
+        }
       })
       .catch(() => {});
   }, []);
@@ -99,10 +131,12 @@ export default function SellWithUsPage() {
       estimatedDeliveryTextAr: true,
       docUrl: true,
       acceptedTerms: true,
+      planPaymentReference: true,
     });
-    if (hasErrors) {
+    if (hasErrors || planPaymentRefError) {
       setError(
         Object.values(formErrors)[0] ||
+          planPaymentRefError ||
           (locale === 'ar'
             ? 'يرجى مراجعة الحقول المطلوبة باللون الأحمر'
             : 'Please fix the highlighted fields'),
@@ -138,6 +172,13 @@ export default function SellWithUsPage() {
           estimatedDeliveryTextAr,
           returnPolicyAr: returnPolicyAr.trim() || undefined,
           requestedPlanCode: selectedPlanCode,
+          ...(isPaidPlan
+            ? {
+                planPaymentMethod,
+                planPaymentReference: planPaymentReference.trim(),
+                planPaymentProofUrl: planPaymentProofUrl.trim() || undefined,
+              }
+            : {}),
           businessDocuments,
           acceptedTerms: true,
         }),
@@ -616,6 +657,117 @@ export default function SellWithUsPage() {
                 )}
               </div>
             </div>
+
+            {/* Paid Subscription Payment Box (shown only for paid plans) */}
+            {isPaidPlan && selectedPlan && (
+              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-extrabold text-sm text-amber-950">
+                      {locale === 'ar'
+                        ? `دفع اشتراك الباقة المختارة (${selectedPlan.monthlyPriceEgp} ج.م / شهريًا)`
+                        : `Pay for Selected Plan (${selectedPlan.monthlyPriceEgp} EGP / mo)`}
+                    </h3>
+                    <p className="text-xs text-amber-900 mt-0.5">
+                      {locale === 'ar'
+                        ? 'يرجى تحويل قيمة الباقة أولًا ثم إدخال رقم العملية ليتم مراجعة طلبك وتفعيل الباقة فورًا.'
+                        : 'Transfer the plan amount first and enter your transfer reference so admin can verify and activate your plan.'}
+                    </p>
+                  </div>
+                  <span className="text-lg font-extrabold text-amber-900 bg-white border border-amber-200 px-3 py-1 rounded-xl">
+                    {selectedPlan.monthlyPriceEgp} {locale === 'ar' ? 'ج.م' : 'EGP'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPlanPaymentMethod('vodafone_cash')}
+                    className={`rounded-xl border p-3 text-start transition-all ${
+                      planPaymentMethod === 'vodafone_cash'
+                        ? 'border-red-500 bg-white ring-2 ring-red-500/20'
+                        : 'border-amber-200 bg-white/70 hover:bg-white'
+                    }`}
+                  >
+                    <div className="font-extrabold text-xs text-red-700">فودافون كاش (Vodafone Cash)</div>
+                    <div className="font-mono font-bold text-sm text-slate-900 mt-1" dir="ltr">
+                      {paymentConfig.vodafoneCashNumber}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanPaymentMethod('instapay')}
+                    className={`rounded-xl border p-3 text-start transition-all ${
+                      planPaymentMethod === 'instapay'
+                        ? 'border-purple-600 bg-white ring-2 ring-purple-600/20'
+                        : 'border-amber-200 bg-white/70 hover:bg-white'
+                    }`}
+                  >
+                    <div className="font-extrabold text-xs text-purple-800">إنستاباي (InstaPay)</div>
+                    <div className="font-mono font-bold text-sm text-slate-900 mt-1" dir="ltr">
+                      {paymentConfig.instapayNumber}
+                    </div>
+                    {paymentConfig.instapayPaymentLink && (
+                      <a
+                        href={paymentConfig.instapayPaymentLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-bold text-purple-700 underline mt-1 inline-block"
+                      >
+                        {locale === 'ar' ? 'افتح رابط الدفع السريع ↗' : 'Open InstaPay Link ↗'}
+                      </a>
+                    )}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-amber-950 mb-1">
+                      {locale === 'ar'
+                        ? 'رقم عملية التحويل / رقم المحول منه *'
+                        : 'Transfer Reference / Sender Phone *'}
+                    </label>
+                    <input
+                      required
+                      dir="ltr"
+                      value={planPaymentReference}
+                      onBlur={() => markTouched('planPaymentReference')}
+                      onChange={(e) => {
+                        markTouched('planPaymentReference');
+                        setPlanPaymentReference(e.target.value);
+                      }}
+                      placeholder="مثال: 010... أو رقم العملية"
+                      className={fieldBorderClass(
+                        Boolean(planPaymentRefError),
+                        Boolean(touched.planPaymentReference || planPaymentReference.trim()),
+                        'w-full bg-white border rounded-xl px-3.5 py-2 text-sm focus:outline-none transition-colors',
+                      )}
+                    />
+                    {(touched.planPaymentReference || planPaymentReference.trim()) &&
+                      planPaymentRefError && (
+                        <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                          {planPaymentRefError}
+                        </p>
+                      )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-amber-950 mb-1">
+                      {locale === 'ar'
+                        ? 'رابط صورة إيصال التحويل (اختياري)'
+                        : 'Transfer Receipt URL (Optional)'}
+                    </label>
+                    <input
+                      dir="ltr"
+                      type="url"
+                      value={planPaymentProofUrl}
+                      onChange={(e) => setPlanPaymentProofUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Terms Acceptance */}
             <div>

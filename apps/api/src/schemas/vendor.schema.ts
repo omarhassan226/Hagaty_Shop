@@ -92,6 +92,15 @@ export class Vendor {
   @Prop({ type: String, default: 'early_vendor' })
   requestedPlanCode?: string;
 
+  @Prop({ type: String, enum: ['vodafone_cash', 'instapay'] })
+  planPaymentMethod?: 'vodafone_cash' | 'instapay';
+
+  @Prop({ type: String, trim: true })
+  planPaymentReference?: string;
+
+  @Prop({ type: String, trim: true })
+  planPaymentProofUrl?: string;
+
   @Prop({
     type: String,
     enum: ['pending', 'approved', 'rejected', 'suspended'],

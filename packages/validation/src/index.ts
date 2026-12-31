@@ -563,6 +563,15 @@ export const vendorRegisterSchema = z.object({
   estimatedDeliveryTextAr: z.string().trim().min(2).max(120).default('خلال 1 إلى 3 أيام عمل'),
   returnPolicyAr: z.string().trim().max(500).optional(),
   requestedPlanCode: z.string().trim().max(40).default('early_vendor'),
+  planPaymentMethod: z.enum(['vodafone_cash', 'instapay']).optional(),
+  planPaymentReference: z.string().trim().max(120).optional(),
+  planPaymentProofUrl: z
+    .string()
+    .trim()
+    .url('رابط إيصال التحويل غير صالح')
+    .max(1000)
+    .optional()
+    .or(z.literal('')),
   businessDocuments: z.array(vendorDocumentSchema).max(5).default([]),
   acceptedTerms: z.literal(true, {
     errorMap: () => ({ message: 'يجب الموافقة على شروط الاستخدام وسياسة البيع على منصة حاجاتي' }),

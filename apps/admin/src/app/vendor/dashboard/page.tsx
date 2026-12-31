@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  BarChart3,
   CheckCircle2,
   Clock,
-  LogOut,
+  Package,
   Save,
   ShieldCheck,
+  ShoppingBag,
   Store,
   Truck,
 } from 'lucide-react';
@@ -19,7 +21,7 @@ import {
   type EgyptGovernorate,
   type VendorProfileDto,
 } from '@hagaty/shared-types';
-import { HagatyBrandMark } from '../../../components/HagatyBrandMark';
+import { VendorShell } from '../../../components/VendorShell';
 import { adminFetch } from '../../../lib/api';
 
 export default function VendorDashboardPage() {
@@ -74,57 +76,64 @@ export default function VendorDashboardPage() {
     }
   }
 
-  async function handleLogout() {
-    await adminFetch('/vendor/auth/logout', { method: 'POST' });
-    router.replace('/vendor/login');
-  }
-
   if (loading || !profile) {
     return (
-      <main className="min-h-screen flex items-center justify-center text-slate-500 text-sm" dir="rtl">
-        جاري تحميل بوابة التاجر...
-      </main>
+      <VendorShell title="لوحة التاجر">
+        {() => (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+            جاري تحميل بيانات المتجر...
+          </div>
+        )}
+      </VendorShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="bg-slate-950 text-white h-16 px-4 sm:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 font-bold">
-          <HagatyBrandMark className="w-8 h-8" />
-          <span>بوابة التاجر — {profile.storeName.ar}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/vendor/finance"
-            className="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            التحليلات والمحاسبة
-          </Link>
-          <Link
-            href="/vendor/orders"
-            className="text-xs font-bold bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            طلباتي
-          </Link>
-          <Link
-            href="/vendor/products"
-            className="text-xs font-bold bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            إدارة منتجاتي
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-800 hover:bg-rose-700 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>تسجيل الخروج</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto p-4 sm:p-8 space-y-6">
+    <VendorShell
+      title={`مرحبًا بك في متجر ${profile.storeName.ar}`}
+      subtitle="إدارة ملف المتجر وسياسة الشحن والوصول السريع لمنتجاتك وطلباتك"
+    >
+      {() => (
+        <div className="space-y-6">
+          {/* Quick Action Shortcut Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <Link
+              href="/vendor/products"
+              className="group bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-4 flex items-center gap-3.5 shadow-xs transition-all"
+            >
+              <span className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                <Package className="w-5 h-5" />
+              </span>
+              <div>
+                <div className="font-extrabold text-sm text-slate-900">إدارة منتجاتي</div>
+                <div className="text-[11px] text-slate-500">أضف منتجات وحدد أسعار الجملة والمخزون</div>
+              </div>
+            </Link>
+            <Link
+              href="/vendor/orders"
+              className="group bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-4 flex items-center gap-3.5 shadow-xs transition-all"
+            >
+              <span className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                <ShoppingBag className="w-5 h-5" />
+              </span>
+              <div>
+                <div className="font-extrabold text-sm text-slate-900">طلبات متجري</div>
+                <div className="text-[11px] text-slate-500">أكد الطلبات وتابع التوصيل والشحن</div>
+              </div>
+            </Link>
+            <Link
+              href="/vendor/finance"
+              className="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-4 flex items-center gap-3.5 shadow-xs transition-all"
+            >
+              <span className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                <BarChart3 className="w-5 h-5" />
+              </span>
+              <div>
+                <div className="font-extrabold text-sm text-slate-900">التحليلات والمحاسبة</div>
+                <div className="text-[11px] text-slate-500">المشاهدات، ضغطات واتساب، وكشف الحساب</div>
+              </div>
+            </Link>
+          </div>
         {/* Approval Status Banner */}
         {profile.approvalStatus === 'pending' && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
@@ -307,7 +316,8 @@ export default function VendorDashboardPage() {
             </button>
           </div>
         </div>
-      </main>
-    </div>
+        </div>
+      )}
+    </VendorShell>
   );
 }

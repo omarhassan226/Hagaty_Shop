@@ -174,6 +174,9 @@ export class VendorsService {
       estimatedDeliveryTextAr: string;
       returnPolicyAr?: string;
       requestedPlanCode?: string;
+      planPaymentMethod?: 'vodafone_cash' | 'instapay';
+      planPaymentReference?: string;
+      planPaymentProofUrl?: string;
       businessDocuments: Array<{ label: string; url: string }>;
       acceptedTerms: true;
     },
@@ -207,6 +210,18 @@ export class VendorsService {
     const existingSlug = await this.vendorModel.findOne({ slug }).exec();
     if (existingSlug) {
       slug = `${slug}-${randomBytes(2).toString('hex')}`;
+    }
+
+    const plans = await this.ensureDefaultPlans();
+    const requestedPlan = plans.find((p) => p.code === (input.requestedPlanCode?.trim() || 'early_vendor'));
+    if (requestedPlan && requestedPlan.monthlyPriceEgp > 0) {
+      if (!input.planPaymentMethod || !input.planPaymentReference?.trim()) {
+        throw new AppException(
+          'VALIDATION_ERROR',
+          `هذه الباقة مدفوعة (${requestedPlan.monthlyPriceEgp} ج.م). يرجى اختيار طريقة الدفع (فودافون كاش أو إنستاباي) وإدخال رقم عملية التحويل أولًا.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
     }
 
     const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
@@ -248,6 +263,9 @@ export class VendorsService {
           returnPolicyAr: input.returnPolicyAr?.trim() || undefined,
         },
         requestedPlanCode: input.requestedPlanCode?.trim() || 'early_vendor',
+        planPaymentMethod: input.planPaymentMethod,
+        planPaymentReference: input.planPaymentReference?.trim() || undefined,
+        planPaymentProofUrl: input.planPaymentProofUrl?.trim() || undefined,
         approvalStatus: 'pending',
         storeStatus: 'draft',
         acceptedTermsAt: new Date(),
