@@ -21,6 +21,10 @@ import {
 } from '@hagaty/shared-types';
 import { ClientPageShell } from '../../../components/ClientPageShell';
 import { Spinner } from '../../../components/Spinner';
+import {
+  fieldBorderClass,
+  validateVendorRegisterFields,
+} from '../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001';
@@ -51,6 +55,25 @@ export default function SellWithUsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successStore, setSuccessStore] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const formErrors = validateVendorRegisterFields({
+    name,
+    email,
+    phone,
+    password,
+    storeNameAr,
+    whatsappNumber: whatsappNumber || phone,
+    address,
+    customShippingFee,
+    estimatedDeliveryTextAr,
+    docUrl,
+    acceptedTerms,
+  });
+  const hasErrors = Object.keys(formErrors).length > 0;
+  const markTouched = (k: string) => setTouched((prev) => ({ ...prev, [k]: true }));
+  const showField = (k: keyof typeof formErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   useEffect(() => {
     fetch(`${API_URL}/subscription-plans/public`)
@@ -64,11 +87,25 @@ export default function SellWithUsPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!acceptedTerms) {
+    setTouched({
+      name: true,
+      email: true,
+      phone: true,
+      password: true,
+      storeNameAr: true,
+      whatsappNumber: true,
+      address: true,
+      customShippingFee: true,
+      estimatedDeliveryTextAr: true,
+      docUrl: true,
+      acceptedTerms: true,
+    });
+    if (hasErrors) {
       setError(
-        locale === 'ar'
-          ? 'يجب الموافقة على شروط الاستخدام وسياسة البيع على منصة حاجاتي'
-          : 'You must accept the terms and selling policy',
+        Object.values(formErrors)[0] ||
+          (locale === 'ar'
+            ? 'يرجى مراجعة الحقول المطلوبة باللون الأحمر'
+            : 'Please fix the highlighted fields'),
       );
       return;
     }
@@ -245,6 +282,7 @@ export default function SellWithUsPage() {
           </div>
         ) : (
           <form
+            noValidate
             onSubmit={handleSubmit}
             className="bg-surface border border-line rounded-3xl p-6 sm:p-8 space-y-6"
           >
@@ -281,9 +319,16 @@ export default function SellWithUsPage() {
                 <input
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('name')}
+                  onChange={(e) => {
+                    markTouched('name');
+                    setName(e.target.value);
+                  }}
+                  className={fieldBorderClass(Boolean(formErrors.name), showField('name', name))}
                 />
+                {showField('name', name) && formErrors.name && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.name}</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -294,9 +339,16 @@ export default function SellWithUsPage() {
                   type="email"
                   dir="ltr"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('email')}
+                  onChange={(e) => {
+                    markTouched('email');
+                    setEmail(e.target.value);
+                  }}
+                  className={fieldBorderClass(Boolean(formErrors.email), showField('email', email))}
                 />
+                {showField('email', email) && formErrors.email && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.email}</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -307,9 +359,16 @@ export default function SellWithUsPage() {
                   dir="ltr"
                   placeholder="01012345678"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('phone')}
+                  onChange={(e) => {
+                    markTouched('phone');
+                    setPhone(e.target.value);
+                  }}
+                  className={fieldBorderClass(Boolean(formErrors.phone), showField('phone', phone))}
                 />
+                {showField('phone', phone) && formErrors.phone && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.phone}</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -321,9 +380,19 @@ export default function SellWithUsPage() {
                   minLength={8}
                   dir="ltr"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('password')}
+                  onChange={(e) => {
+                    markTouched('password');
+                    setPassword(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.password),
+                    showField('password', password),
+                  )}
                 />
+                {showField('password', password) && formErrors.password && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.password}</p>
+                )}
               </div>
             </div>
 
@@ -336,9 +405,21 @@ export default function SellWithUsPage() {
                 <input
                   required
                   value={storeNameAr}
-                  onChange={(e) => setStoreNameAr(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('storeNameAr')}
+                  onChange={(e) => {
+                    markTouched('storeNameAr');
+                    setStoreNameAr(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.storeNameAr),
+                    showField('storeNameAr', storeNameAr),
+                  )}
                 />
+                {showField('storeNameAr', storeNameAr) && formErrors.storeNameAr && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                    {formErrors.storeNameAr}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -360,9 +441,21 @@ export default function SellWithUsPage() {
                   dir="ltr"
                   placeholder="01012345678"
                   value={whatsappNumber}
-                  onChange={(e) => setWhatsappNumber(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('whatsappNumber')}
+                  onChange={(e) => {
+                    markTouched('whatsappNumber');
+                    setWhatsappNumber(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.whatsappNumber),
+                    showField('whatsappNumber', whatsappNumber),
+                  )}
                 />
+                {showField('whatsappNumber', whatsappNumber) && formErrors.whatsappNumber && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                    {formErrors.whatsappNumber}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -387,9 +480,19 @@ export default function SellWithUsPage() {
                 <input
                   required
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('address')}
+                  onChange={(e) => {
+                    markTouched('address');
+                    setAddress(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.address),
+                    showField('address', address),
+                  )}
                 />
+                {showField('address', address) && formErrors.address && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.address}</p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold mb-1">
@@ -423,9 +526,21 @@ export default function SellWithUsPage() {
                   min={0}
                   required
                   value={customShippingFee}
-                  onChange={(e) => setCustomShippingFee(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('customShippingFee')}
+                  onChange={(e) => {
+                    markTouched('customShippingFee');
+                    setCustomShippingFee(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.customShippingFee),
+                    Boolean(touched.customShippingFee),
+                  )}
                 />
+                {touched.customShippingFee && formErrors.customShippingFee && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                    {formErrors.customShippingFee}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -434,9 +549,21 @@ export default function SellWithUsPage() {
                 <input
                   required
                   value={estimatedDeliveryTextAr}
-                  onChange={(e) => setEstimatedDeliveryTextAr(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                  onBlur={() => markTouched('estimatedDeliveryTextAr')}
+                  onChange={(e) => {
+                    markTouched('estimatedDeliveryTextAr');
+                    setEstimatedDeliveryTextAr(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.estimatedDeliveryTextAr),
+                    Boolean(touched.estimatedDeliveryTextAr),
+                  )}
                 />
+                {touched.estimatedDeliveryTextAr && formErrors.estimatedDeliveryTextAr && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                    {formErrors.estimatedDeliveryTextAr}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
@@ -467,31 +594,60 @@ export default function SellWithUsPage() {
                 onChange={(e) => setDocLabel(e.target.value)}
                 className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
               />
-              <input
-                dir="ltr"
-                type="url"
-                placeholder="https://..."
-                value={docUrl}
-                onChange={(e) => setDocUrl(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
-              />
+              <div>
+                <input
+                  dir="ltr"
+                  type="url"
+                  placeholder="https://..."
+                  value={docUrl}
+                  onBlur={() => markTouched('docUrl')}
+                  onChange={(e) => {
+                    markTouched('docUrl');
+                    setDocUrl(e.target.value);
+                  }}
+                  className={fieldBorderClass(
+                    Boolean(formErrors.docUrl),
+                    Boolean(docUrl.trim() && touched.docUrl),
+                    'w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none transition-colors',
+                  )}
+                />
+                {docUrl.trim() && touched.docUrl && formErrors.docUrl && (
+                  <p className="text-[11px] text-red-600 mt-1 font-semibold">{formErrors.docUrl}</p>
+                )}
+              </div>
             </div>
 
             {/* Terms Acceptance */}
-            <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="mt-1 w-4 h-4 accent-teal-700"
-              />
-              <span className="text-xs text-slate-700 leading-relaxed">
-                <ShieldCheck className="w-3.5 h-3.5 inline text-brand-primary me-1" />
-                {locale === 'ar'
-                  ? 'أوافق على شروط الاستخدام وسياسة البيع على منصة حاجاتي، وأقر بأن جميع بيانات المتجر صحيحة وأن نشر المنتجات يخضع لمراجعة وموافقة الإدارة.'
-                  : 'I accept the HAGATY Terms of Use & Selling Policy and acknowledge that store visibility and product publishing require admin approval.'}
-              </span>
-            </label>
+            <div>
+              <label
+                className={`flex items-start gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-colors ${
+                  touched.acceptedTerms && formErrors.acceptedTerms
+                    ? 'bg-red-50/50 border-red-400'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => {
+                    markTouched('acceptedTerms');
+                    setAcceptedTerms(e.target.checked);
+                  }}
+                  className="mt-1 w-4 h-4 accent-teal-700"
+                />
+                <span className="text-xs text-slate-700 leading-relaxed">
+                  <ShieldCheck className="w-3.5 h-3.5 inline text-brand-primary me-1" />
+                  {locale === 'ar'
+                    ? 'أوافق على شروط الاستخدام وسياسة البيع على منصة حاجاتي، وأقر بأن جميع بيانات المتجر صحيحة وأن نشر المنتجات يخضع لمراجعة وموافقة الإدارة.'
+                    : 'I accept the HAGATY Terms of Use & Selling Policy and acknowledge that store visibility and product publishing require admin approval.'}
+                </span>
+              </label>
+              {touched.acceptedTerms && formErrors.acceptedTerms && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                  {formErrors.acceptedTerms}
+                </p>
+              )}
+            </div>
 
             {error && (
               <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-sm font-semibold">

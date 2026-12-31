@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Store } from 'lucide-react';
 import { HagatyBrandMark } from '../../../components/HagatyBrandMark';
 import { Spinner } from '../../../components/Spinner';
+import {
+  fieldBorderClass,
+  validateVendorLoginFields,
+} from '../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -14,9 +18,21 @@ export default function VendorLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const loginErrors = validateVendorLoginFields({ identifier, password });
+  const hasLoginErrors = Object.keys(loginErrors).length > 0;
+  const markTouched = (k: string) => setTouched((prev) => ({ ...prev, [k]: true }));
+  const showField = (k: keyof typeof loginErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({ identifier: true, password: true });
+    if (hasLoginErrors) {
+      setError(Object.values(loginErrors)[0] || 'يرجى مراجعة بيانات الدخول');
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -51,7 +67,7 @@ export default function VendorLoginPage() {
           <p className="text-sm text-slate-500">HAGATY Isolated Vendor Portal</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1">
               البريد الإلكتروني أو رقم الموبايل
@@ -60,10 +76,22 @@ export default function VendorLoginPage() {
               required
               dir="ltr"
               value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
+              onBlur={() => markTouched('identifier')}
+              onChange={(e) => {
+                markTouched('identifier');
+                setIdentifier(e.target.value);
+              }}
               placeholder="vendor@example.com / 010..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              className={fieldBorderClass(
+                Boolean(loginErrors.identifier),
+                showField('identifier', identifier),
+              )}
             />
+            {showField('identifier', identifier) && loginErrors.identifier && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {loginErrors.identifier}
+              </p>
+            )}
           </div>
 
           <div>
@@ -75,9 +103,21 @@ export default function VendorLoginPage() {
               required
               dir="ltr"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              onBlur={() => markTouched('password')}
+              onChange={(e) => {
+                markTouched('password');
+                setPassword(e.target.value);
+              }}
+              className={fieldBorderClass(
+                Boolean(loginErrors.password),
+                showField('password', password),
+              )}
             />
+            {showField('password', password) && loginErrors.password && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {loginErrors.password}
+              </p>
+            )}
           </div>
 
           {error && (

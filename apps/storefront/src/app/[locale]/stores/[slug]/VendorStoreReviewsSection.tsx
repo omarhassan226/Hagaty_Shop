@@ -3,6 +3,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Flag, MessageCircle, Star } from 'lucide-react';
 import type { Locale, PublicVendorReviewDto } from '@hagaty/shared-types';
+import {
+  fieldBorderClass,
+  validateVendorReviewFields,
+} from '../../../../lib/live-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -47,6 +51,13 @@ export function VendorStoreReviewsSection({
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const revErrors = validateVendorReviewFields({ reviewerName, reviewerPhone, comment });
+  const hasRevErrors = Object.keys(revErrors).length > 0;
+  const markTouched = (k: string) => setTouched((prev) => ({ ...prev, [k]: true }));
+  const showField = (k: keyof typeof revErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   async function loadReviews() {
     try {
@@ -67,6 +78,14 @@ export function VendorStoreReviewsSection({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setTouched({ reviewerName: true, reviewerPhone: true, comment: true });
+    if (hasRevErrors) {
+      setMsg({
+        type: 'err',
+        text: Object.values(revErrors)[0] || 'يرجى استكمال الحقول المطلوبة',
+      });
+      return;
+    }
     setSubmitting(true);
     setMsg(null);
     try {
@@ -143,6 +162,7 @@ export function VendorStoreReviewsSection({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="lg:col-span-5 bg-surface border border-line rounded-2xl p-5 space-y-3 h-fit"
         >
@@ -166,29 +186,72 @@ export function VendorStoreReviewsSection({
               </button>
             ))}
           </div>
-          <input
-            required
-            value={reviewerName}
-            onChange={(e) => setReviewerName(e.target.value)}
-            placeholder={locale === 'ar' ? 'اسمك' : 'Your name'}
-            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"
-          />
-          <input
-            required
-            dir="ltr"
-            value={reviewerPhone}
-            onChange={(e) => setReviewerPhone(e.target.value)}
-            placeholder="01012345678"
-            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"
-          />
-          <textarea
-            required
-            rows={3}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={locale === 'ar' ? 'شارك تجربتك مع هذا المتجر...' : 'Share your experience...'}
-            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"
-          />
+          <div>
+            <input
+              required
+              value={reviewerName}
+              onBlur={() => markTouched('reviewerName')}
+              onChange={(e) => {
+                markTouched('reviewerName');
+                setReviewerName(e.target.value);
+              }}
+              placeholder={locale === 'ar' ? 'اسمك' : 'Your name'}
+              className={fieldBorderClass(
+                Boolean(revErrors.reviewerName),
+                showField('reviewerName', reviewerName),
+                'w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors',
+              )}
+            />
+            {showField('reviewerName', reviewerName) && revErrors.reviewerName && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {revErrors.reviewerName}
+              </p>
+            )}
+          </div>
+          <div>
+            <input
+              required
+              dir="ltr"
+              value={reviewerPhone}
+              onBlur={() => markTouched('reviewerPhone')}
+              onChange={(e) => {
+                markTouched('reviewerPhone');
+                setReviewerPhone(e.target.value);
+              }}
+              placeholder="01012345678"
+              className={fieldBorderClass(
+                Boolean(revErrors.reviewerPhone),
+                showField('reviewerPhone', reviewerPhone),
+                'w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors',
+              )}
+            />
+            {showField('reviewerPhone', reviewerPhone) && revErrors.reviewerPhone && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {revErrors.reviewerPhone}
+              </p>
+            )}
+          </div>
+          <div>
+            <textarea
+              required
+              rows={3}
+              value={comment}
+              onBlur={() => markTouched('comment')}
+              onChange={(e) => {
+                markTouched('comment');
+                setComment(e.target.value);
+              }}
+              placeholder={locale === 'ar' ? 'شارك تجربتك مع هذا المتجر...' : 'Share your experience...'}
+              className={fieldBorderClass(
+                Boolean(revErrors.comment),
+                showField('comment', comment),
+                'w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors',
+              )}
+            />
+            {showField('comment', comment) && revErrors.comment && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">{revErrors.comment}</p>
+            )}
+          </div>
           <button
             type="submit"
             disabled={submitting}

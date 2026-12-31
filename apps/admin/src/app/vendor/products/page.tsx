@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Package, Plus, Trash2 } from 'lucide-react';
 import { HagatyBrandMark } from '../../../components/HagatyBrandMark';
 import { adminFetch } from '../../../lib/api';
+import {
+  fieldBorderClass,
+  validateVendorProductFields,
+} from '../../../lib/live-validation';
 
 interface VendorProductRow {
   id: string;
@@ -38,6 +42,18 @@ export default function VendorProductsPage() {
     { minQty: '12', unitPrice: '' },
   ]);
   const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const prodErrors = validateVendorProductFields({
+    nameAr,
+    basePrice,
+    stockQuantity,
+    imageUrl,
+  });
+  const hasProdErrors = Object.keys(prodErrors).length > 0;
+  const markTouched = (k: string) => setTouched((prev) => ({ ...prev, [k]: true }));
+  const showField = (k: keyof typeof prodErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -57,6 +73,11 @@ export default function VendorProductsPage() {
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     if (submitting) return;
+    setTouched({ nameAr: true, basePrice: true, stockQuantity: true, imageUrl: true });
+    if (hasProdErrors) {
+      setMsg({ ok: false, text: Object.values(prodErrors)[0] || 'يرجى مراجعة الحقول المطلوبة' });
+      return;
+    }
     setSubmitting(true);
     setMsg(null);
 
@@ -142,6 +163,7 @@ export default function VendorProductsPage() {
 
         {/* Create Vendor Product Form with Tiered Wholesale Pricing */}
         <form
+          noValidate
           onSubmit={handleCreate}
           className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
         >
@@ -155,9 +177,20 @@ export default function VendorProductsPage() {
               <input
                 required
                 value={nameAr}
-                onChange={(e) => setNameAr(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => markTouched('nameAr')}
+                onChange={(e) => {
+                  markTouched('nameAr');
+                  setNameAr(e.target.value);
+                }}
+                className={fieldBorderClass(
+                  Boolean(prodErrors.nameAr),
+                  showField('nameAr', nameAr),
+                  'w-full border rounded-xl px-3 py-2 text-sm focus:outline-none transition-colors',
+                )}
               />
+              {showField('nameAr', nameAr) && prodErrors.nameAr && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">{prodErrors.nameAr}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-bold mb-1">سعر القطاعي (ج.م) *</label>
@@ -166,9 +199,22 @@ export default function VendorProductsPage() {
                 type="number"
                 min={1}
                 value={basePrice}
-                onChange={(e) => setBasePrice(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => markTouched('basePrice')}
+                onChange={(e) => {
+                  markTouched('basePrice');
+                  setBasePrice(e.target.value);
+                }}
+                className={fieldBorderClass(
+                  Boolean(prodErrors.basePrice),
+                  showField('basePrice', basePrice),
+                  'w-full border rounded-xl px-3 py-2 text-sm focus:outline-none transition-colors',
+                )}
               />
+              {showField('basePrice', basePrice) && prodErrors.basePrice && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                  {prodErrors.basePrice}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-bold mb-1">الكمية بالمخزون *</label>
@@ -177,9 +223,22 @@ export default function VendorProductsPage() {
                 type="number"
                 min={0}
                 value={stockQuantity}
-                onChange={(e) => setStockQuantity(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => markTouched('stockQuantity')}
+                onChange={(e) => {
+                  markTouched('stockQuantity');
+                  setStockQuantity(e.target.value);
+                }}
+                className={fieldBorderClass(
+                  Boolean(prodErrors.stockQuantity),
+                  Boolean(touched.stockQuantity),
+                  'w-full border rounded-xl px-3 py-2 text-sm focus:outline-none transition-colors',
+                )}
               />
+              {touched.stockQuantity && prodErrors.stockQuantity && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                  {prodErrors.stockQuantity}
+                </p>
+              )}
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold mb-1">رابط صورة المنتج *</label>
@@ -189,9 +248,22 @@ export default function VendorProductsPage() {
                 dir="ltr"
                 placeholder="https://..."
                 value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                onBlur={() => markTouched('imageUrl')}
+                onChange={(e) => {
+                  markTouched('imageUrl');
+                  setImageUrl(e.target.value);
+                }}
+                className={fieldBorderClass(
+                  Boolean(prodErrors.imageUrl),
+                  showField('imageUrl', imageUrl),
+                  'w-full border rounded-xl px-3 py-2 text-sm focus:outline-none transition-colors',
+                )}
               />
+              {showField('imageUrl', imageUrl) && prodErrors.imageUrl && (
+                <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                  {prodErrors.imageUrl}
+                </p>
+              )}
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold mb-1">وصف مختصر</label>

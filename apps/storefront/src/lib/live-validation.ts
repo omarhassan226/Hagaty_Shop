@@ -7,6 +7,85 @@ export function isValidEmail(input: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.trim());
 }
 
+export function isValidHttpUrl(input: string): boolean {
+  if (!input.trim()) return true;
+  try {
+    const u = new URL(input.trim());
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function validateVendorRegisterFields(form: {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  storeNameAr: string;
+  whatsappNumber: string;
+  address: string;
+  customShippingFee: string;
+  estimatedDeliveryTextAr: string;
+  docUrl: string;
+  acceptedTerms: boolean;
+}) {
+  const errors: Partial<Record<keyof typeof form, string>> = {};
+  if (form.name.trim().length < 2) {
+    errors.name = 'يرجى إدخال اسم صاحب المتجر (حرفان على الأقل)';
+  }
+  if (!isValidEmail(form.email)) {
+    errors.email = 'يرجى إدخال بريد إلكتروني صحيح (مثال: name@example.com)';
+  }
+  if (!isValidEgyptPhone(form.phone)) {
+    errors.phone = 'أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010/011/012/015)';
+  }
+  if (form.password.length < 8) {
+    errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+  }
+  if (form.storeNameAr.trim().length < 2) {
+    errors.storeNameAr = 'يرجى إدخال اسم المتجر بالعربية (حرفان على الأقل)';
+  }
+  if (!isValidEgyptPhone(form.whatsappNumber)) {
+    errors.whatsappNumber = 'أدخل رقم واتساب مصري صحيح (مثال: 01012345678)';
+  }
+  if (form.address.trim().length < 4) {
+    errors.address = 'يرجى كتابة عنوان النشاط أو المخزن (4 أحرف على الأقل)';
+  }
+  const fee = Number(form.customShippingFee);
+  if (form.customShippingFee.trim() === '' || Number.isNaN(fee) || fee < 0 || fee > 2000) {
+    errors.customShippingFee = 'أدخل سعر شحن صحيح (من 0 إلى 2000 ج.م)';
+  }
+  if (form.estimatedDeliveryTextAr.trim().length < 2) {
+    errors.estimatedDeliveryTextAr = 'يرجى كتابة مدة التوصيل المتوقعة';
+  }
+  if (form.docUrl.trim() && !isValidHttpUrl(form.docUrl)) {
+    errors.docUrl = 'الرابط غير صالح (يجب أن يبدأ بـ https://)';
+  }
+  if (!form.acceptedTerms) {
+    errors.acceptedTerms = 'يجب الموافقة على شروط الاستخدام وسياسة البيع';
+  }
+  return errors;
+}
+
+export function validateVendorReviewFields(form: {
+  reviewerName: string;
+  reviewerPhone: string;
+  comment: string;
+}) {
+  const errors: Partial<Record<keyof typeof form, string>> = {};
+  if (form.reviewerName.trim().length < 2) {
+    errors.reviewerName = 'يرجى كتابة اسمك (حرفان على الأقل)';
+  }
+  if (!isValidEgyptPhone(form.reviewerPhone)) {
+    errors.reviewerPhone = 'أدخل رقم موبايل مصري صحيح (11 رقم)';
+  }
+  if (form.comment.trim().length < 5) {
+    errors.comment = 'يرجى كتابة تقييم لا يقل عن 5 أحرف';
+  }
+  return errors;
+}
+
 export function validateCheckoutFields(form: {
   name: string;
   phone: string;

@@ -5,6 +5,10 @@ import { CheckCircle2, Flag, Plus, Receipt, ShieldAlert, XCircle } from 'lucide-
 import type { VendorLedgerEntryDto, VendorProfileDto } from '@hagaty/shared-types';
 import { AdminShell } from '../../components/AdminShell';
 import { adminFetch } from '../../lib/api';
+import {
+  fieldBorderClass,
+  validateLedgerEntryFields,
+} from '../../lib/live-validation';
 
 interface FlaggedReviewItem {
   id: string;
@@ -42,6 +46,13 @@ function MarketplaceFinanceContent() {
   const [descriptionAr, setDescriptionAr] = useState('');
   const [paymentReference, setPaymentReference] = useState('');
   const [saving, setSaving] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const ledgerErrors = validateLedgerEntryFields({ amountEgp, descriptionAr });
+  const hasLedgerErrors = Object.keys(ledgerErrors).length > 0;
+  const markTouched = (k: string) => setTouched((prev) => ({ ...prev, [k]: true }));
+  const showField = (k: keyof typeof ledgerErrors, val: string) =>
+    Boolean(touched[k] || val.trim().length > 0);
 
   async function loadAll() {
     setLoading(true);
@@ -71,7 +82,11 @@ function MarketplaceFinanceContent() {
 
   async function handleCreateEntry(e: FormEvent) {
     e.preventDefault();
-    if (!vendorId || !amountEgp || !descriptionAr.trim()) return;
+    setTouched({ amountEgp: true, descriptionAr: true });
+    if (!vendorId || hasLedgerErrors) {
+      setFeedback(Object.values(ledgerErrors)[0] || 'يرجى استكمال الحقول المطلوبة');
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     const res = await adminFetch<VendorLedgerEntryDto>('/admin/marketplace/ledger', {
@@ -127,6 +142,7 @@ function MarketplaceFinanceContent() {
 
       {/* Record Ledger Entry / Subscription Invoice */}
       <form
+        noValidate
         onSubmit={handleCreateEntry}
         className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
       >
@@ -181,20 +197,46 @@ function MarketplaceFinanceContent() {
               type="number"
               required
               value={amountEgp}
-              onChange={(e) => setAmountEgp(e.target.value)}
+              onBlur={() => markTouched('amountEgp')}
+              onChange={(e) => {
+                markTouched('amountEgp');
+                setAmountEgp(e.target.value);
+              }}
               placeholder="مثال: 250"
-              className="w-full border border-slate-300 rounded-xl px-3 py-2"
+              className={fieldBorderClass(
+                Boolean(ledgerErrors.amountEgp),
+                showField('amountEgp', amountEgp),
+                'w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors',
+              )}
             />
+            {showField('amountEgp', amountEgp) && ledgerErrors.amountEgp && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {ledgerErrors.amountEgp}
+              </p>
+            )}
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">الوصف</label>
             <input
               required
               value={descriptionAr}
-              onChange={(e) => setDescriptionAr(e.target.value)}
+              onBlur={() => markTouched('descriptionAr')}
+              onChange={(e) => {
+                markTouched('descriptionAr');
+                setDescriptionAr(e.target.value);
+              }}
               placeholder="مثال: اشتراك الباقة الاحترافية - شهر يناير"
-              className="w-full border border-slate-300 rounded-xl px-3 py-2"
+              className={fieldBorderClass(
+                Boolean(ledgerErrors.descriptionAr),
+                showField('descriptionAr', descriptionAr),
+                'w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors',
+              )}
             />
+            {showField('descriptionAr', descriptionAr) && ledgerErrors.descriptionAr && (
+              <p className="text-[11px] text-red-600 mt-1 font-semibold">
+                {ledgerErrors.descriptionAr}
+              </p>
+            )}
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">مرجع التحويل (اختياري)</label>
