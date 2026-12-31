@@ -139,6 +139,19 @@ export default function SellWithUsPage() {
               ? 'سجّل بيانات متجرك بسهولة، حدّد أسعار القطاعي والجملة وسعر الشحن الخاص بك. بعد مراجعة وموافقة إدارة حاجاتي، تبدأ فورًا في عرض منتجاتك واستقبال الطلبات.'
               : 'Register your store, configure your own shipping & wholesale/retail pricing. Once approved by HAGATY admin, publish products and receive orders immediately.'}
           </p>
+          <div className="pt-1">
+            <a
+              href={`${ADMIN_URL.replace(/\/$/, '')}/vendor/login`}
+              className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition-colors"
+            >
+              <Store className="w-4 h-4 text-amber-300" />
+              <span>
+                {locale === 'ar'
+                  ? 'لديك حساب تاجر بالفعل؟ دخول بوابة التجار'
+                  : 'Already a vendor? Sign in to Vendor Portal'}
+              </span>
+            </a>
+          </div>
         </section>
 
         {/* Subscription Plans */}
