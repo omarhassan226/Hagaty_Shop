@@ -17,6 +17,8 @@ const envSchema = z.object({
   JWT_ADMIN_REFRESH_SECRET: z.string().min(32, 'JWT_ADMIN_REFRESH_SECRET must be >= 32 chars'),
   JWT_CUSTOMER_ACCESS_SECRET: z.string().min(32).default('dev_customer_access_placeholder_32_chars_min'),
   JWT_CUSTOMER_REFRESH_SECRET: z.string().min(32).default('dev_customer_refresh_placeholder_32_chars_min'),
+  JWT_VENDOR_ACCESS_SECRET: z.string().min(32).optional(),
+  JWT_VENDOR_REFRESH_SECRET: z.string().min(32).optional(),
   ORDER_TRACKING_HMAC_SECRET: z.string().min(32).default('dev_order_tracking_hmac_placeholder_32_chars'),
   CHAT_TOKEN_SECRET: z.string().min(32).default('dev_chat_token_secret_placeholder_32_chars_0'),
 
@@ -59,4 +61,39 @@ export function getEnv(): AppEnv {
   }
   cachedEnv = parsed.data;
   return cachedEnv;
+}
+
+/**
+ * Strictly isolated Vendor JWT secret resolver.
+ * - NEVER falls back to Admin or Customer JWT secrets.
+ * - In production, explicitly rejects Vendor Auth if dedicated secrets are not configured.
+ * - In development/test, uses dedicated dev-only vendor secrets if omitted.
+ */
+export function getVendorJwtSecrets(): { accessSecret: string; refreshSecret: string } {
+  const env = getEnv();
+  const accessSecret = env.JWT_VENDOR_ACCESS_SECRET;
+  const refreshSecret = env.JWT_VENDOR_REFRESH_SECRET;
+
+  if (accessSecret && refreshSecret) {
+    if (
+      accessSecret === env.JWT_ADMIN_ACCESS_SECRET ||
+      refreshSecret === env.JWT_ADMIN_REFRESH_SECRET
+    ) {
+      throw new Error(
+        'Security misconfiguration: JWT_VENDOR_* secrets must NEVER equal JWT_ADMIN_* secrets',
+      );
+    }
+    return { accessSecret, refreshSecret };
+  }
+
+  if (env.NODE_ENV === 'production') {
+    throw new Error(
+      'Vendor Auth disabled: JWT_VENDOR_ACCESS_SECRET and JWT_VENDOR_REFRESH_SECRET must be explicitly set in production .env',
+    );
+  }
+
+  return {
+    accessSecret: accessSecret || 'dev_isolated_vendor_access_secret_32_chars_min_01',
+    refreshSecret: refreshSecret || 'dev_isolated_vendor_refresh_secret_32_chars_min_02',
+  };
 }

@@ -175,12 +175,13 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 
 export type UserRole =
   | 'customer'
+  | 'vendor'
   | 'super_admin'
   | 'operations_manager'
   | 'support_agent'
   | 'analyst';
 
-export type AdminRole = Exclude<UserRole, 'customer'>;
+export type AdminRole = Exclude<UserRole, 'customer' | 'vendor'>;
 
 export const ADMIN_ROLES: readonly AdminRole[] = [
   'super_admin',
@@ -207,7 +208,11 @@ export type Permission =
   | 'content:write'
   | 'settings:write'
   | 'users:manage'
-  | 'audit:read';
+  | 'audit:read'
+  | 'vendors:read'
+  | 'vendors:write'
+  | 'vendors:approve'
+  | 'subscriptions:manage';
 
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   super_admin: [
@@ -229,6 +234,10 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'settings:write',
     'users:manage',
     'audit:read',
+    'vendors:read',
+    'vendors:write',
+    'vendors:approve',
+    'subscriptions:manage',
   ],
   operations_manager: [
     'dashboard:read',
@@ -244,6 +253,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'chat:write',
     'analytics:read',
     'content:write',
+    'vendors:read',
   ],
   support_agent: [
     'dashboard:read',
@@ -260,6 +270,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'customers:read',
     'analytics:read',
     'finance:read',
+    'vendors:read',
   ],
 };
 
@@ -722,7 +733,16 @@ export interface ChatMessageDto {
 
 export interface AdminNotificationDto {
   id: string;
-  type: 'new_order' | 'order_status' | 'new_message' | 'low_stock' | 'system';
+  type:
+    | 'new_order'
+    | 'order_status'
+    | 'new_message'
+    | 'low_stock'
+    | 'vendor_application'
+    | 'vendor_approved'
+    | 'vendor_rejected'
+    | 'vendor_suspended'
+    | 'system';
   title: string;
   body: string;
   data: Record<string, string>;
@@ -885,4 +905,99 @@ export interface ContactMessageDto {
   message: string;
   emailUpdatesOptIn: boolean;
   createdAt: string;
+}
+
+// --- Phase 6 (Hybrid Multi-Vendor Marketplace — Phase 1: Vendor Foundation) ---
+
+export type VendorApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+export type VendorStoreStatus = 'draft' | 'active' | 'hidden';
+export type VendorShippingMode = 'vendor_managed' | 'platform_managed';
+
+export interface VendorDocumentDto {
+  label: string;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface VendorShippingPolicyDto {
+  mode: VendorShippingMode;
+  customShippingFee: number;
+  estimatedDeliveryTextAr: string;
+  returnPolicyAr?: string;
+}
+
+export interface SubscriptionPlanDto {
+  id: string;
+  code: string;
+  name: LocalizedText;
+  description?: LocalizedText;
+  monthlyPriceEgp: number;
+  maxProducts: number;
+  featuredSlots: number;
+  defaultCommissionRate: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface VendorSubscriptionDto {
+  id: string;
+  vendorId: string;
+  planId: string;
+  planCode: string;
+  planName: LocalizedText;
+  priceEgpSnapshot: number;
+  maxProductsSnapshot: number;
+  status: 'active' | 'expired' | 'cancelled' | 'pending_payment';
+  startDate: string;
+  endDate: string;
+  renewedAt?: string;
+  paymentReference?: string;
+  invoiceNumber?: string;
+}
+
+export interface VendorProfileDto {
+  id: string;
+  userId: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  storeName: LocalizedText;
+  slug: string;
+  phone: string;
+  whatsappNumber: string;
+  governorate: EgyptGovernorate;
+  address: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  description?: LocalizedText;
+  businessDocuments: VendorDocumentDto[];
+  shippingPolicy: VendorShippingPolicyDto;
+  approvalStatus: VendorApprovalStatus;
+  storeStatus: VendorStoreStatus;
+  approvedAt?: string;
+  approvedByName?: string;
+  rejectionReason?: string;
+  suspensionReason?: string;
+  acceptedTermsAt: string;
+  acceptedTermsVersion: string;
+  averageRating: number;
+  reviewCount: number;
+  viewsCount: number;
+  whatsappClicksCount: number;
+  activeSubscription?: VendorSubscriptionDto | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthVendorProfile {
+  userId: string;
+  vendorId: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'vendor';
+  storeName: LocalizedText;
+  slug: string;
+  approvalStatus: VendorApprovalStatus;
+  storeStatus: VendorStoreStatus;
 }

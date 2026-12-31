@@ -14,6 +14,7 @@ import { CustomerAuthModule } from './modules/customer-auth/customer-auth.module
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { AiModule } from './modules/ai/ai.module';
 import { EmailModule } from './modules/email/email.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { EmailModule } from './modules/email/email.module';
     UploadsModule,
     AiModule,
     EmailModule,
+    VendorsModule,
   ],
   providers: [
     {

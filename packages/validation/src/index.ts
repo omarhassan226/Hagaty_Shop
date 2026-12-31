@@ -539,3 +539,68 @@ export const newsletterSubscribeSchema = z.object({
   email: z.string().trim().toLowerCase().email('يرجى إدخال بريد إلكتروني صحيح (مثل Gmail)'),
   source: z.string().trim().max(40).default('footer'),
 });
+
+// --- Phase 6 (Hybrid Multi-Vendor Marketplace — Phase 1: Vendor Onboarding & Auth) ---
+
+export const vendorDocumentSchema = z.object({
+  label: z.string().trim().min(2, 'اسم المستند مطلوب').max(120),
+  url: z.string().trim().url('رابط المستند غير صالح').max(1000),
+});
+
+export const vendorRegisterSchema = z.object({
+  name: z.string().trim().min(2, 'يرجى إدخال اسم صاحب المتجر').max(100),
+  email: z.string().trim().toLowerCase().email('يرجى إدخال بريد إلكتروني صحيح'),
+  phone: egyptianPhoneSchema,
+  password: z.string().min(8, 'كلمة المرور يجب أن لا تقل عن 8 أحرف').max(72),
+  storeName: localizedTextSchema,
+  slug: slugSchema.optional(),
+  whatsappNumber: egyptianPhoneSchema,
+  governorate: canalGovernorateSchema,
+  address: z.string().trim().min(4, 'يرجى كتابة عنوان المتجر أو النشاط').max(240),
+  description: optionalLocalizedTextSchema,
+  logoUrl: z.string().trim().url('رابط الشعار غير صالح').max(1000).optional().or(z.literal('')),
+  customShippingFee: z.coerce.number().min(0, 'سعر الشحن لا يمكن أن يكون سالبًا').max(2000).default(55),
+  estimatedDeliveryTextAr: z.string().trim().min(2).max(120).default('خلال 1 إلى 3 أيام عمل'),
+  returnPolicyAr: z.string().trim().max(500).optional(),
+  businessDocuments: z.array(vendorDocumentSchema).max(5).default([]),
+  acceptedTerms: z.literal(true, {
+    errorMap: () => ({ message: 'يجب الموافقة على شروط الاستخدام وسياسة البيع على منصة حاجاتي' }),
+  }),
+});
+
+export const vendorLoginSchema = z.object({
+  identifier: z.string().trim().min(3, 'يرجى إدخال البريد الإلكتروني أو رقم الموبايل'),
+  password: z.string().min(6, 'يرجى إدخال كلمة المرور'),
+});
+
+/**
+ * Strictly whitelisted fields a vendor can update on their own store profile.
+ * NEVER accepts approvalStatus, userId, vendorId, or commissionRateOverride.
+ */
+export const updateVendorStoreSchema = z
+  .object({
+    storeName: localizedTextSchema.optional(),
+    whatsappNumber: egyptianPhoneSchema.optional(),
+    phone: egyptianPhoneSchema.optional(),
+    governorate: canalGovernorateSchema.optional(),
+    address: z.string().trim().min(4).max(240).optional(),
+    description: optionalLocalizedTextSchema,
+    logoUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
+    bannerUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
+    businessDocuments: z.array(vendorDocumentSchema).max(5).optional(),
+    shippingPolicy: z
+      .object({
+        customShippingFee: z.coerce.number().min(0).max(2000),
+        estimatedDeliveryTextAr: z.string().trim().min(2).max(120),
+        returnPolicyAr: z.string().trim().max(500).optional(),
+      })
+      .optional(),
+    storeStatus: z.enum(['draft', 'active', 'hidden']).optional(),
+  })
+  .strict();
+
+export const adminVendorDecisionSchema = z.object({
+  action: z.enum(['approve', 'reject', 'suspend', 'reactivate']),
+  reason: z.string().trim().max(500).optional(),
+  activateStore: z.boolean().optional(),
+});
