@@ -312,6 +312,43 @@ export default async function StoreHomePage({
           </section>
         )}
         <RecentlyViewedShelf locale={locale} />
+
+        {/* Marketplace Vendor CTA Banner */}
+        <section className="hagaty-container pt-12">
+          <ScrollReveal>
+            <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white p-6 sm:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-teal-800/40 shadow-lg">
+              <div className="space-y-2 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full">
+                  <span>{locale === 'ar' ? 'منصة حاجاتي للتجار والمصانع' : 'HAGATY Marketplace for Sellers'}</span>
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold">
+                  {locale === 'ar'
+                    ? 'هل لديك منتجات؟ افتح متجرك وبع جملة وقطاعي لكل محافظات مصر'
+                    : 'Have products to sell? Open your store for Wholesale & Retail across Egypt'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {locale === 'ar'
+                    ? 'لوحة تحكم مستقلة لمنتجاتك وطلباتك، أسعار جملة متدرجة، شحنك الخاص، وتواصل مباشر مع العملاء.'
+                    : 'Dedicated vendor dashboard, tiered wholesale pricing, your own shipping policy, and direct customer reach.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Link
+                  href={`/${locale}/sell-with-us`}
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl transition-colors shadow-md"
+                >
+                  {locale === 'ar' ? 'افتح متجرك الآن' : 'Open Your Store'}
+                </Link>
+                <a
+                  href={`${(process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001').replace(/\/$/, '')}/vendor/login`}
+                  className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl transition-colors"
+                >
+                  {locale === 'ar' ? 'دخول بوابة التجار' : 'Vendor Portal Login'}
+                </a>
+              </div>
+            </div>
+          </ScrollReveal>
+        </section>
       </main>
 
       <StoreFooter locale={locale} />

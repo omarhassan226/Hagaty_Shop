@@ -8,20 +8,37 @@ export type NotificationType =
   | 'order_status'
   | 'new_message'
   | 'low_stock'
+  | 'vendor_application'
+  | 'vendor_approved'
+  | 'vendor_rejected'
+  | 'vendor_suspended'
   | 'system';
 
 @Schema({ timestamps: { createdAt: true, updatedAt: false }, collection: 'notifications' })
 export class Notification {
-  @Prop({ type: String, required: true, enum: ['admin', 'customer'], default: 'admin' })
-  recipientType: 'admin' | 'customer';
+  @Prop({ type: String, required: true, enum: ['admin', 'customer', 'vendor'], default: 'admin' })
+  recipientType: 'admin' | 'customer' | 'vendor';
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
   recipientId?: Types.ObjectId;
 
+  @Prop({ type: Types.ObjectId, ref: 'Vendor', index: true })
+  vendorId?: Types.ObjectId;
+
   @Prop({
     type: String,
     required: true,
-    enum: ['new_order', 'order_status', 'new_message', 'low_stock', 'system'],
+    enum: [
+      'new_order',
+      'order_status',
+      'new_message',
+      'low_stock',
+      'vendor_application',
+      'vendor_approved',
+      'vendor_rejected',
+      'vendor_suspended',
+      'system',
+    ],
   })
   type: NotificationType;
 

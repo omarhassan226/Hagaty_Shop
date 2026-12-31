@@ -288,6 +288,36 @@ export default function TrackOrderPage() {
                 <span>{locale === 'ar' ? 'الإجمالي النهائي' : 'Grand Total'}</span>
                 <span>{order.grandTotal} EGP</span>
               </div>
+              {order.vendorOrders && order.vendorOrders.length > 0 && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="text-xs font-bold text-slate-800">
+                    {locale === 'ar' ? 'حالة شحنات التجار المستقلة:' : 'Independent Vendor Shipments:'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {order.vendorOrders.map((vo) => (
+                      <div
+                        key={vo.subOrderNumber}
+                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-900">{vo.vendorStoreName}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                            {STATUS_LABELS[vo.status][locale]}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono" dir="ltr">
+                          #{vo.subOrderNumber}
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          {locale === 'ar'
+                            ? `${vo.itemsCount} قطعة • الشحن: ${vo.shippingFee} ج.م • الإجمالي: ${vo.totalAmount} ج.م`
+                            : `${vo.itemsCount} pcs • Shipping: ${vo.shippingFee} EGP • Total: ${vo.totalAmount} EGP`}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

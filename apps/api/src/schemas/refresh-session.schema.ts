@@ -8,22 +8,22 @@ export class RefreshSession {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;
 
-  @Prop({ required: true, enum: ['storefront', 'admin'] })
-  appScope: 'storefront' | 'admin';
+  @Prop({ type: String, required: true, enum: ['storefront', 'admin', 'vendor'] })
+  appScope: 'storefront' | 'admin' | 'vendor';
 
-  @Prop({ required: true, unique: true })
+  @Prop({ type: String, required: true, unique: true })
   tokenHash: string;
 
-  @Prop({ required: true, index: true })
+  @Prop({ type: String, required: true, index: true })
   familyId: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   userAgent: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Date, required: true })
   expiresAt: Date;
 
-  @Prop()
+  @Prop({ type: Date })
   revokedAt?: Date;
 }
 

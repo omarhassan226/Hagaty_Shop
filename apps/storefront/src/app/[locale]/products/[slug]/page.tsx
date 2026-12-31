@@ -154,7 +154,70 @@ export default async function ProductDetailPage({
                   {product.compareAtPrice} {t.egp}
                 </span>
               )}
+              <span className="text-xs font-semibold text-slate-500">
+                {locale === 'ar' ? '(سعر القطعة — قطاعي)' : '(Retail / unit)'}
+              </span>
             </div>
+
+            {/* Tiered Wholesale Pricing Table (Retail + Wholesale Transparency) */}
+            {product.pricingTiers && product.pricingTiers.length > 0 && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+                <div className="text-xs font-extrabold text-amber-900">
+                  {locale === 'ar'
+                    ? '📦 أسعار الجملة والتجار (خصم تلقائي حسب الكمية):'
+                    : '📦 Wholesale Tiered Pricing:'}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {product.pricingTiers.map((tier) => (
+                    <div
+                      key={tier.minQty}
+                      className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-center"
+                    >
+                      <div className="text-[11px] font-bold text-slate-600">
+                        {locale === 'ar' ? `${tier.minQty}+ قطعة` : `${tier.minQty}+ pcs`}
+                      </div>
+                      <div className="text-sm font-extrabold text-brand-primary">
+                        {tier.unitPrice} {t.egp}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Verified Vendor Store Card + Direct WhatsApp Contact */}
+            {product.vendor && (
+              <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-[11px] text-slate-500">
+                    {locale === 'ar' ? 'يُباع ويُشحن بواسطة:' : 'Sold & shipped by:'}
+                  </div>
+                  <Link
+                    href={`/${locale}/stores/${product.vendor.slug}`}
+                    className="font-extrabold text-sm text-brand-dark hover:underline"
+                  >
+                    {pickLocalized(product.vendor.storeName, locale)}
+                  </Link>
+                  <div className="text-[11px] text-slate-600">
+                    {locale === 'ar'
+                      ? `شحن التاجر: ${product.vendor.shippingFee} ج.م • ${product.vendor.estimatedDeliveryTextAr}`
+                      : `Vendor shipping: ${product.vendor.shippingFee} EGP`}
+                  </div>
+                </div>
+                <a
+                  href={`https://wa.me/${product.vendor.whatsappNumber.replace(/[^\d]/g, '')}?text=${encodeURIComponent(
+                    locale === 'ar'
+                      ? `أهلاً، أستفسر عن منتج «${title}» المعروض على حاجاتي.`
+                      : `Hello, inquiring about "${title}" on HAGATY.`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors"
+                >
+                  {locale === 'ar' ? 'تواصل مع التاجر (واتساب)' : 'WhatsApp Vendor'}
+                </a>
+              </div>
+            )}
 
             {product.shortDescription && (
               <p className="text-slate-700 text-sm sm:text-base leading-relaxed">

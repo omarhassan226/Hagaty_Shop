@@ -539,3 +539,215 @@ export const newsletterSubscribeSchema = z.object({
   email: z.string().trim().toLowerCase().email('يرجى إدخال بريد إلكتروني صحيح (مثل Gmail)'),
   source: z.string().trim().max(40).default('footer'),
 });
+
+// --- Phase 6 (Hybrid Multi-Vendor Marketplace — Phase 1: Vendor Onboarding & Auth) ---
+
+export const vendorDocumentSchema = z.object({
+  label: z.string().trim().min(2, 'اسم المستند مطلوب').max(120),
+  url: z.string().trim().url('رابط المستند غير صالح').max(1000),
+});
+
+export const vendorRegisterSchema = z.object({
+  name: z.string().trim().min(2, 'يرجى إدخال اسم صاحب المتجر').max(100),
+  email: z.string().trim().toLowerCase().email('يرجى إدخال بريد إلكتروني صحيح'),
+  phone: egyptianPhoneSchema,
+  password: z.string().min(8, 'كلمة المرور يجب أن لا تقل عن 8 أحرف').max(72),
+  storeName: localizedTextSchema,
+  slug: slugSchema.optional(),
+  whatsappNumber: egyptianPhoneSchema,
+  governorate: canalGovernorateSchema,
+  address: z.string().trim().min(4, 'يرجى كتابة عنوان المتجر أو النشاط').max(240),
+  description: optionalLocalizedTextSchema,
+  logoUrl: z.string().trim().url('رابط الشعار غير صالح').max(1000).optional().or(z.literal('')),
+  customShippingFee: z.coerce.number().min(0, 'سعر الشحن لا يمكن أن يكون سالبًا').max(2000).default(55),
+  estimatedDeliveryTextAr: z.string().trim().min(2).max(120).default('خلال 1 إلى 3 أيام عمل'),
+  returnPolicyAr: z.string().trim().max(500).optional(),
+  requestedPlanCode: z.string().trim().max(40).default('early_vendor'),
+  planPaymentMethod: z.enum(['vodafone_cash', 'instapay']).optional(),
+  planPaymentReference: z.string().trim().max(120).optional(),
+  planPaymentProofUrl: z
+    .string()
+    .trim()
+    .url('رابط إيصال التحويل غير صالح')
+    .max(1000)
+    .optional()
+    .or(z.literal('')),
+  businessDocuments: z.array(vendorDocumentSchema).max(5).default([]),
+  acceptedTerms: z.literal(true, {
+    errorMap: () => ({ message: 'يجب الموافقة على شروط الاستخدام وسياسة البيع على منصة حاجاتي' }),
+  }),
+});
+
+export const vendorLoginSchema = z.object({
+  identifier: z.string().trim().min(3, 'يرجى إدخال البريد الإلكتروني أو رقم الموبايل'),
+  password: z.string().min(6, 'يرجى إدخال كلمة المرور'),
+});
+
+/**
+ * Strictly whitelisted fields a vendor can update on their own store profile.
+ * NEVER accepts approvalStatus, userId, vendorId, or commissionRateOverride.
+ */
+export const updateVendorStoreSchema = z
+  .object({
+    storeName: localizedTextSchema.optional(),
+    whatsappNumber: egyptianPhoneSchema.optional(),
+    phone: egyptianPhoneSchema.optional(),
+    governorate: canalGovernorateSchema.optional(),
+    address: z.string().trim().min(4).max(240).optional(),
+    description: optionalLocalizedTextSchema,
+    logoUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
+    bannerUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
+    businessDocuments: z.array(vendorDocumentSchema).max(5).optional(),
+    shippingPolicy: z
+      .object({
+        customShippingFee: z.coerce.number().min(0).max(2000),
+        estimatedDeliveryTextAr: z.string().trim().min(2).max(120),
+        returnPolicyAr: z.string().trim().max(500).optional(),
+      })
+      .optional(),
+    storeStatus: z.enum(['draft', 'active', 'hidden']).optional(),
+  })
+  .strict();
+
+export const adminVendorDecisionSchema = z.object({
+  action: z.enum(['approve', 'reject', 'suspend', 'reactivate']),
+  reason: z.string().trim().max(500).optional(),
+  activateStore: z.boolean().optional(),
+});
+
+// --- Phase 6 (Phase 2: Vendor Products, Tiered Wholesale Pricing & Approval Queue) ---
+
+export const pricingTierSchema = z.object({
+  minQty: z.coerce.number().int().min(2, 'أقل كمية للجملة يجب أن تكون 2 فأكثر').max(10000),
+  unitPrice: z.coerce.number().min(1, 'سعر الوحدة يجب أن يكون أكبر من 0'),
+});
+
+export const vendorCreateProductSchema = z
+  .object({
+    name: localizedTextSchema,
+    sku: z.string().trim().min(2).max(40).toUpperCase().optional(),
+    categoryIds: z.array(z.string().min(1)).default([]),
+    shortDescription: optionalLocalizedTextSchema,
+    description: optionalLocalizedTextSchema,
+    benefitsAr: z.array(z.string().trim().min(1)).default([]),
+    benefitsEn: z.array(z.string().trim().min(1)).default([]),
+    specifications: z
+      .array(
+        z.object({
+          key: localizedTextSchema,
+          value: localizedTextSchema,
+        }),
+      )
+      .default([]),
+    images: z
+      .array(
+        z.object({
+          url: z.string().trim().url('رابط الصورة غير صالح'),
+          altAr: z.string().optional(),
+          altEn: z.string().optional(),
+        }),
+      )
+      .min(1, 'يجب إضافة صورة واحدة على الأقل للمنتج')
+      .max(8),
+    basePrice: z.coerce.number().min(1, 'سعر القطاعي مطلوب'),
+    compareAtPrice: z.coerce.number().min(0).optional(),
+    pricingTiers: z.array(pricingTierSchema).max(6).default([]),
+    wholesaleScope: z.enum(['product', 'variant']).default('product'),
+    stockQuantity: z.coerce.number().int().min(0).default(0),
+    tags: z.array(z.string().trim().min(1)).default([]),
+  })
+  .strict();
+
+export const vendorUpdateProductSchema = z
+  .object({
+    name: localizedTextSchema.optional(),
+    categoryIds: z.array(z.string().min(1)).optional(),
+    shortDescription: optionalLocalizedTextSchema,
+    description: optionalLocalizedTextSchema,
+    benefitsAr: z.array(z.string().trim().min(1)).optional(),
+    benefitsEn: z.array(z.string().trim().min(1)).optional(),
+    specifications: z
+      .array(
+        z.object({
+          key: localizedTextSchema,
+          value: localizedTextSchema,
+        }),
+      )
+      .optional(),
+    images: z
+      .array(
+        z.object({
+          url: z.string().trim().url('رابط الصورة غير صالح'),
+          altAr: z.string().optional(),
+          altEn: z.string().optional(),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .optional(),
+    basePrice: z.coerce.number().min(1).optional(),
+    compareAtPrice: z.coerce.number().min(0).optional(),
+    pricingTiers: z.array(pricingTierSchema).max(6).optional(),
+    wholesaleScope: z.enum(['product', 'variant']).optional(),
+    stockQuantity: z.coerce.number().int().min(0).optional(),
+    tags: z.array(z.string().trim().min(1)).optional(),
+  })
+  .strict();
+
+export const adminProductDecisionSchema = z.object({
+  action: z.enum(['approve', 'reject']),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const vendorUpdateOrderStatusSchema = z
+  .object({
+    status: z.enum([
+      'confirmed',
+      'preparing',
+      'ready_for_dispatch',
+      'out_for_delivery',
+      'delivered',
+      'cancelled',
+      'returned',
+    ]),
+    note: z.string().trim().max(500).optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const createVendorReviewSchema = z
+  .object({
+    reviewerName: z.string().trim().min(2, 'اكتب اسمك').max(80),
+    reviewerPhone: egyptianPhoneSchema,
+    rating: z.coerce.number().int().min(1).max(5),
+    comment: z.string().trim().min(5, 'اكتب تقييمًا لا يقل عن 5 أحرف').max(800),
+  })
+  .strict();
+
+export const reportVendorReviewSchema = z
+  .object({
+    reason: z.string().trim().min(5, 'اكتب سبب الإبلاغ').max(300),
+  })
+  .strict();
+
+export const adminCreateLedgerEntrySchema = z
+  .object({
+    vendorId: z.string().trim().min(1),
+    entryType: z.enum([
+      'subscription_fee',
+      'order_commission',
+      'payout_settlement',
+      'refund_adjustment',
+    ]),
+    status: z.enum(['pending', 'paid', 'settled', 'refunded']).default('paid'),
+    amountEgp: z.coerce.number(),
+    descriptionAr: z.string().trim().min(3).max(300),
+    paymentReference: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+export const adminModerateReviewSchema = z
+  .object({
+    action: z.enum(['approve', 'hide']),
+  })
+  .strict();

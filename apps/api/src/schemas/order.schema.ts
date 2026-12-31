@@ -93,6 +93,18 @@ export class OrderLineItemSubdoc {
 
   @Prop({ type: Number, required: true, min: 0 })
   lineCostTotal: number;
+
+  @Prop({ type: String, enum: ['platform', 'vendor'], default: 'platform' })
+  ownerType?: 'platform' | 'vendor';
+
+  @Prop({ type: Types.ObjectId, ref: 'Vendor' })
+  vendorId?: Types.ObjectId;
+
+  @Prop({ type: String })
+  vendorStoreNameSnapshot?: string;
+
+  @Prop({ type: Number, min: 2 })
+  appliedTierMinQty?: number;
 }
 
 @Schema({ _id: false })
@@ -263,6 +275,26 @@ export class Order {
 
   @Prop({ type: String, unique: true, sparse: true })
   idempotencyKey?: string;
+
+  @Prop({ type: Boolean, default: false })
+  isMultiVendor?: boolean;
+
+  @Prop({ type: Number, default: 0, min: 0 })
+  vendorOrdersCount?: number;
+
+  @Prop({ type: Object })
+  shippingSnapshot?: {
+    mode: 'vendor_managed' | 'platform_managed';
+    totalShippingFee: number;
+    breakdown: Array<{
+      ownerType: 'platform' | 'vendor';
+      vendorId?: string;
+      vendorStoreName: string;
+      shippingFee: number;
+      estimatedDeliveryTextAr: string;
+      responsibility: 'platform' | 'vendor';
+    }>;
+  };
 
   @Prop({ type: Date })
   deliveredAt?: Date;

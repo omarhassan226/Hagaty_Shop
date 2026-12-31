@@ -46,6 +46,40 @@ export interface PublicCategoryDto {
   seoDescription?: LocalizedText;
 }
 
+export interface PricingTierDto {
+  minQty: number;
+  unitPrice: number;
+}
+
+/**
+ * Deterministic server & client tiered wholesale unit-price resolver.
+ * Variant-level tiers override product-level tiers when provided; otherwise inherit product tiers.
+ */
+export function computeTieredUnitPrice(
+  baseUnitPrice: number,
+  quantity: number,
+  productTiers: readonly PricingTierDto[] = [],
+  variantTiers?: readonly PricingTierDto[],
+): { unitPrice: number; appliedTierMinQty?: number } {
+  const activeTiers =
+    variantTiers && variantTiers.length > 0 ? variantTiers : productTiers;
+  if (!activeTiers || activeTiers.length === 0 || quantity <= 0) {
+    return { unitPrice: baseUnitPrice };
+  }
+
+  let best: PricingTierDto | null = null;
+  for (const tier of activeTiers) {
+    if (quantity >= tier.minQty && (!best || tier.minQty > best.minQty)) {
+      best = tier;
+    }
+  }
+
+  if (best && best.unitPrice >= 0 && best.unitPrice < baseUnitPrice) {
+    return { unitPrice: best.unitPrice, appliedTierMinQty: best.minQty };
+  }
+  return { unitPrice: baseUnitPrice };
+}
+
 export interface PublicProductVariantDto {
   id: string;
   sku: string;
@@ -53,10 +87,25 @@ export interface PublicProductVariantDto {
   labelEn?: string;
   attributes: Record<string, string>;
   priceOverride?: number;
+  pricingTiers?: PricingTierDto[];
   stockQuantity: number;
   inStock: boolean;
   imageUrl?: string;
   isActive: boolean;
+}
+
+export interface PublicProductVendorSummaryDto {
+  id: string;
+  storeName: LocalizedText;
+  slug: string;
+  governorate: EgyptGovernorate;
+  logoUrl?: string;
+  whatsappNumber: string;
+  shippingFee: number;
+  estimatedDeliveryTextAr: string;
+  returnPolicyAr?: string;
+  averageRating: number;
+  reviewCount: number;
 }
 
 export interface PublicProductDto {
@@ -64,6 +113,9 @@ export interface PublicProductDto {
   name: LocalizedText;
   slug: string;
   sku: string;
+  ownerType?: 'platform' | 'vendor';
+  vendorId?: string;
+  vendor?: PublicProductVendorSummaryDto | null;
   categoryIds: string[];
   shortDescription?: LocalizedText;
   description?: LocalizedText;
@@ -75,11 +127,16 @@ export interface PublicProductDto {
   variants: PublicProductVariantDto[];
   basePrice: number;
   compareAtPrice?: number;
+  pricingTiers?: PricingTierDto[];
+  wholesaleScope?: 'product' | 'variant';
   currency: string;
   stockQuantity: number;
   inStock: boolean;
   tags: string[];
   status: CatalogStatus;
+  approvalStatus?: 'approved' | 'pending_review' | 'rejected';
+  hasPendingRevision?: boolean;
+  rejectionReason?: string;
   isFeatured: boolean;
   averageRating?: number;
   reviewCount?: number;
@@ -175,12 +232,13 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 
 export type UserRole =
   | 'customer'
+  | 'vendor'
   | 'super_admin'
   | 'operations_manager'
   | 'support_agent'
   | 'analyst';
 
-export type AdminRole = Exclude<UserRole, 'customer'>;
+export type AdminRole = Exclude<UserRole, 'customer' | 'vendor'>;
 
 export const ADMIN_ROLES: readonly AdminRole[] = [
   'super_admin',
@@ -207,7 +265,11 @@ export type Permission =
   | 'content:write'
   | 'settings:write'
   | 'users:manage'
-  | 'audit:read';
+  | 'audit:read'
+  | 'vendors:read'
+  | 'vendors:write'
+  | 'vendors:approve'
+  | 'subscriptions:manage';
 
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   super_admin: [
@@ -229,6 +291,10 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'settings:write',
     'users:manage',
     'audit:read',
+    'vendors:read',
+    'vendors:write',
+    'vendors:approve',
+    'subscriptions:manage',
   ],
   operations_manager: [
     'dashboard:read',
@@ -244,6 +310,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'chat:write',
     'analytics:read',
     'content:write',
+    'vendors:read',
   ],
   support_agent: [
     'dashboard:read',
@@ -260,6 +327,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     'customers:read',
     'analytics:read',
     'finance:read',
+    'vendors:read',
   ],
 };
 
@@ -393,6 +461,18 @@ export interface CartItemInput {
   quantity: number;
 }
 
+export interface VendorShippingBreakdownDto {
+  ownerType: 'platform' | 'vendor';
+  vendorId?: string;
+  vendorStoreName: string;
+  vendorSlug?: string;
+  itemsCount: number;
+  subtotal: number;
+  shippingFee: number;
+  estimatedDeliveryTextAr: string;
+  shippingResponsibility: 'platform' | 'vendor';
+}
+
 export interface ValidatedCartLineDto {
   itemType: 'product' | 'bundle';
   productId?: string;
@@ -403,10 +483,15 @@ export interface ValidatedCartLineDto {
   variantLabel?: string;
   imageUrl?: string;
   unitPrice: number;
+  appliedTierMinQty?: number;
   quantity: number;
   lineTotal: number;
   availableStock: number;
   isAvailable: boolean;
+  ownerType?: 'platform' | 'vendor';
+  vendorId?: string;
+  vendorStoreName?: string;
+  vendorSlug?: string;
 }
 
 export type GiftCardTheme = 'rose_gold' | 'emerald' | 'midnight';
@@ -420,6 +505,7 @@ export interface CheckoutQuoteDto {
   appliedCouponCode?: string;
   couponError?: string;
   shippingFee: number;
+  shippingBreakdown?: VendorShippingBreakdownDto[];
   freeShippingThresholdEgp: number;
   freeShippingUnlocked: boolean;
   grandTotal: number;
@@ -440,6 +526,66 @@ export interface AdminCouponDto {
   requiresShareUnlock?: boolean;
 }
 
+export interface PublicVendorSubOrderDto {
+  subOrderNumber: string;
+  vendorStoreName: string;
+  status: OrderStatus;
+  subtotal: number;
+  shippingFee: number;
+  totalAmount: number;
+  estimatedDeliveryTextAr: string;
+  itemsCount: number;
+}
+
+export interface VendorOrderDto {
+  id: string;
+  parentOrderId: string;
+  parentOrderNumber: string;
+  subOrderNumber: string;
+  vendorId: string;
+  vendorStoreName: string;
+  customer: {
+    name: string;
+    phone: string;
+  };
+  deliveryAddress: {
+    governorate: CanalGovernorate;
+    area: string;
+    street: string;
+    building?: string;
+    floor?: string;
+    apartment?: string;
+    landmark?: string;
+    deliveryNotes?: string;
+  };
+  items: Array<{
+    sku: string;
+    nameSnapshotAr: string;
+    nameSnapshotEn?: string;
+    variantLabelSnapshot?: string;
+    imageSnapshot?: string;
+    unitPriceSnapshot: number;
+    appliedTierMinQty?: number;
+    quantity: number;
+    lineTotal: number;
+  }>;
+  subtotal: number;
+  shippingFee: number;
+  shippingResponsibility: 'vendor' | 'platform';
+  estimatedDeliveryTextAr: string;
+  totalAmount: number;
+  status: OrderStatus;
+  statusHistory: Array<{
+    status: OrderStatus;
+    note?: string;
+    reason?: string;
+    changedAt: string;
+  }>;
+  cancellationOrReturnReason?: string;
+  deliveredAt?: string;
+  createdAt: string;
+}
+
 export interface PublicOrderTrackDto {
   orderNumber: string;
   orderStatus: OrderStatus;
@@ -456,8 +602,11 @@ export interface PublicOrderTrackDto {
     imageSnapshot?: string;
     quantity: number;
     unitPrice: number;
+    appliedTierMinQty?: number;
     lineTotal: number;
+    vendorStoreName?: string;
   }>;
+  vendorOrders?: PublicVendorSubOrderDto[];
   customerAttachmentUrl?: string;
   subtotal: number;
   discountTotal: number;
@@ -722,7 +871,16 @@ export interface ChatMessageDto {
 
 export interface AdminNotificationDto {
   id: string;
-  type: 'new_order' | 'order_status' | 'new_message' | 'low_stock' | 'system';
+  type:
+    | 'new_order'
+    | 'order_status'
+    | 'new_message'
+    | 'low_stock'
+    | 'vendor_application'
+    | 'vendor_approved'
+    | 'vendor_rejected'
+    | 'vendor_suspended'
+    | 'system';
   title: string;
   body: string;
   data: Record<string, string>;
@@ -884,5 +1042,162 @@ export interface ContactMessageDto {
   subject: string;
   message: string;
   emailUpdatesOptIn: boolean;
+  createdAt: string;
+}
+
+// --- Phase 6 (Hybrid Multi-Vendor Marketplace — Phase 1: Vendor Foundation) ---
+
+export type VendorApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+export type VendorStoreStatus = 'draft' | 'active' | 'hidden';
+export type VendorShippingMode = 'vendor_managed' | 'platform_managed';
+
+export interface VendorDocumentDto {
+  label: string;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface VendorShippingPolicyDto {
+  mode: VendorShippingMode;
+  customShippingFee: number;
+  estimatedDeliveryTextAr: string;
+  returnPolicyAr?: string;
+}
+
+export interface SubscriptionPlanDto {
+  id: string;
+  code: string;
+  name: LocalizedText;
+  description?: LocalizedText;
+  monthlyPriceEgp: number;
+  maxProducts: number;
+  featuredSlots: number;
+  defaultCommissionRate: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface VendorSubscriptionDto {
+  id: string;
+  vendorId: string;
+  planId: string;
+  planCode: string;
+  planName: LocalizedText;
+  priceEgpSnapshot: number;
+  maxProductsSnapshot: number;
+  status: 'active' | 'expired' | 'cancelled' | 'pending_payment';
+  startDate: string;
+  endDate: string;
+  renewedAt?: string;
+  paymentReference?: string;
+  invoiceNumber?: string;
+}
+
+export interface VendorProfileDto {
+  id: string;
+  userId: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  storeName: LocalizedText;
+  slug: string;
+  phone: string;
+  whatsappNumber: string;
+  governorate: EgyptGovernorate;
+  address: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  description?: LocalizedText;
+  businessDocuments: VendorDocumentDto[];
+  shippingPolicy: VendorShippingPolicyDto;
+  requestedPlanCode?: string;
+  planPaymentMethod?: 'vodafone_cash' | 'instapay';
+  planPaymentReference?: string;
+  planPaymentProofUrl?: string;
+  approvalStatus: VendorApprovalStatus;
+  storeStatus: VendorStoreStatus;
+  approvedAt?: string;
+  approvedByName?: string;
+  rejectionReason?: string;
+  suspensionReason?: string;
+  acceptedTermsAt: string;
+  acceptedTermsVersion: string;
+  averageRating: number;
+  reviewCount: number;
+  viewsCount: number;
+  whatsappClicksCount: number;
+  activeSubscription?: VendorSubscriptionDto | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthVendorProfile {
+  userId: string;
+  vendorId: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'vendor';
+  storeName: LocalizedText;
+  slug: string;
+  approvalStatus: VendorApprovalStatus;
+  storeStatus: VendorStoreStatus;
+}
+
+export interface VendorLedgerEntryDto {
+  id: string;
+  vendorId: string;
+  vendorStoreName?: string;
+  entryType: 'subscription_fee' | 'order_commission' | 'payout_settlement' | 'refund_adjustment';
+  status: 'pending' | 'paid' | 'settled' | 'refunded';
+  amountEgp: number;
+  currency: string;
+  invoiceNumber?: string;
+  vendorOrderId?: string;
+  subscriptionId?: string;
+  descriptionAr: string;
+  paymentReference?: string;
+  settledAt?: string;
+  createdAt: string;
+}
+
+export interface VendorFinanceSummaryDto {
+  subscriptionTotalPaidEgp: number;
+  subscriptionPendingEgp: number;
+  commissionTotalEgp: number;
+  commissionPendingEgp: number;
+  payoutsSettledEgp: number;
+  refundAdjustmentsEgp: number;
+  entries: VendorLedgerEntryDto[];
+}
+
+export interface VendorAnalyticsDto {
+  viewsCount: number;
+  whatsappClicksCount: number;
+  productsCount: number;
+  publishedProductsCount: number;
+  ordersCount: number;
+  deliveredOrdersCount: number;
+  grossRevenueEgp: number;
+  averageRating: number;
+  reviewCount: number;
+  topProducts: Array<{
+    id: string;
+    nameAr: string;
+    slug: string;
+    viewCount: number;
+    salesCount: number;
+    stockQuantity: number;
+  }>;
+}
+
+export interface PublicVendorReviewDto {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  status: 'published' | 'flagged' | 'hidden';
+  flagCount?: number;
   createdAt: string;
 }

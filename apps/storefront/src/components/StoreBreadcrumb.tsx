@@ -20,6 +20,8 @@ const SEGMENT_LABELS: Record<string, { ar: string; en: string }> = {
   notifications: { ar: 'الإشعارات', en: 'Notifications' },
   search: { ar: 'البحث في المتجر', en: 'Search' },
   contact: { ar: 'تواصل معنا', en: 'Contact Us' },
+  'sell-with-us': { ar: 'بيع معنا كتاجر', en: 'Sell With Us' },
+  stores: { ar: 'المتاجر المعتمدة', en: 'Verified Stores' },
   pages: { ar: 'معلومات المتجر', en: 'Information' },
   login: { ar: 'تسجيل الدخول', en: 'Log In' },
   register: { ar: 'إنشاء حساب جديد', en: 'Register' },

@@ -3,6 +3,7 @@ import {
   MapPin,
   ShieldCheck,
   Sparkles,
+  Store,
   Truck,
 } from 'lucide-react';
 import type { Locale, PublicCategoryDto } from '@hagaty/shared-types';
@@ -13,6 +14,10 @@ import { GmailUpdatesBox } from './GmailUpdatesBox';
 import { StoreNavBar } from './StoreNavBar';
 import { HagatyBrandMark } from './HagatyBrandMark';
 import { StoreBreadcrumb } from './StoreBreadcrumb';
+
+const VENDOR_PORTAL_LOGIN_URL = `${(
+  process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
+).replace(/\/$/, '')}/vendor/login`;
 
 export function StoreHeader({
   locale,
@@ -29,16 +34,34 @@ export function StoreHeader({
   return (
     <header className="bg-surface border-b border-line sticky top-0 z-30 shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
       <div className="bg-slate-950 text-slate-100 text-[11px] sm:text-xs py-1.5 px-4">
-        <div className="hagaty-container flex items-center justify-center gap-3 flex-wrap font-medium">
-          <span className="inline-flex items-center gap-1.5">
-            <Truck className="w-3.5 h-3.5 text-teal-400" />
-            <span>{t.canalBadge}</span>
-          </span>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <span className="hidden sm:inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{t.tagline}</span>
-          </span>
+        <div className="hagaty-container flex items-center justify-between gap-3 flex-wrap font-medium">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5 text-teal-400" />
+              <span>{t.canalBadge}</span>
+            </span>
+            <span className="text-slate-600 hidden md:inline">•</span>
+            <span className="hidden md:inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>{t.tagline}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href={`/${locale}/sell-with-us`}
+              className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 font-bold transition-colors"
+            >
+              <Store className="w-3.5 h-3.5" />
+              <span>{locale === 'ar' ? 'بع معنا / افتح متجرك' : 'Sell on HAGATY'}</span>
+            </Link>
+            <span className="text-slate-600">|</span>
+            <a
+              href={VENDOR_PORTAL_LOGIN_URL}
+              className="text-teal-300 hover:text-teal-200 font-semibold transition-colors"
+            >
+              {locale === 'ar' ? 'بوابة التجار' : 'Vendor Portal'}
+            </a>
+          </div>
         </div>
       </div>
 
@@ -109,6 +132,22 @@ export function StoreFooter({ locale }: { locale: Locale }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={`/${locale}/sell-with-us`}
+                className="text-amber-300 hover:text-amber-200 font-semibold transition-colors"
+              >
+                {locale === 'ar' ? 'افتح متجرك (بع معنا)' : 'Sell With Us'}
+              </Link>
+            </li>
+            <li>
+              <a
+                href={VENDOR_PORTAL_LOGIN_URL}
+                className="text-teal-300 hover:text-teal-200 font-semibold transition-colors"
+              >
+                {locale === 'ar' ? 'دخول بوابة التجار' : 'Vendor Portal Login'}
+              </a>
+            </li>
           </ul>
         </div>
         <div className="space-y-2">

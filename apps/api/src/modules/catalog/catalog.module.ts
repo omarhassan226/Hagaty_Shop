@@ -14,6 +14,7 @@ import {
   NewsletterSubscriberSchema,
 } from '../../schemas/newsletter-subscriber.schema';
 import { Order, OrderSchema } from '../../schemas/order.schema';
+import { Vendor, VendorSchema } from '../../schemas/vendor.schema';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { AdminCatalogController } from './admin-catalog.controller';
 import { CatalogService } from './catalog.service';
@@ -34,6 +35,7 @@ import { PublicCatalogController } from './public-catalog.controller';
       { name: ContactMessage.name, schema: ContactMessageSchema },
       { name: NewsletterSubscriber.name, schema: NewsletterSubscriberSchema },
       { name: Order.name, schema: OrderSchema },
+      { name: Vendor.name, schema: VendorSchema },
     ]),
   ],
   controllers: [PublicCatalogController, AdminCatalogController],

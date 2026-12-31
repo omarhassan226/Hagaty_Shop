@@ -6,24 +6,25 @@ export type UserDocument = HydratedDocument<User>;
 
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
-  @Prop({ required: true, trim: true })
+  @Prop({ type: String, required: true, trim: true })
   name: string;
 
-  @Prop({ trim: true, lowercase: true, unique: true, sparse: true })
+  @Prop({ type: String, trim: true, lowercase: true, unique: true, sparse: true })
   email?: string;
 
-  @Prop({ trim: true, unique: true, sparse: true })
+  @Prop({ type: String, trim: true, unique: true, sparse: true })
   phone?: string;
 
   @Prop({ type: String, trim: true })
   avatarUrl?: string;
 
-  @Prop({ select: false })
+  @Prop({ type: String, select: false })
   passwordHash?: string;
 
   @Prop({
+    type: String,
     required: true,
-    enum: ['customer', 'super_admin', 'operations_manager', 'support_agent', 'analyst'],
+    enum: ['customer', 'vendor', 'super_admin', 'operations_manager', 'support_agent', 'analyst'],
     default: 'customer',
   })
   role: UserRole;
@@ -31,16 +32,16 @@ export class User {
   @Prop({ type: [String], default: [] })
   permissions: Permission[];
 
-  @Prop({ default: true })
+  @Prop({ type: Boolean, default: true })
   isActive: boolean;
 
-  @Prop()
+  @Prop({ type: Date })
   emailVerifiedAt?: Date;
 
-  @Prop()
+  @Prop({ type: Date })
   phoneVerifiedAt?: Date;
 
-  @Prop()
+  @Prop({ type: Date })
   lastLoginAt?: Date;
 }
 

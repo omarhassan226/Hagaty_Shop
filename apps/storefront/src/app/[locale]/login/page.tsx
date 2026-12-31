@@ -144,6 +144,26 @@ export default function CustomerLoginPage() {
             </Link>
           </div>
         </div>
+
+        <div className="border-t border-slate-200 pt-4 text-center space-y-2">
+          <p className="text-xs font-bold text-slate-700">
+            {locale === 'ar' ? 'هل أنت تاجر أو صاحب مصنع؟' : 'Are you a Vendor / Seller?'}
+          </p>
+          <div className="flex items-center justify-center gap-2 text-xs">
+            <a
+              href={`${(process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001').replace(/\/$/, '')}/vendor/login`}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition-colors"
+            >
+              {locale === 'ar' ? 'دخول بوابة التجار' : 'Vendor Portal'}
+            </a>
+            <Link
+              href={`/${locale}/sell-with-us`}
+              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold transition-colors"
+            >
+              {locale === 'ar' ? 'افتح متجرك الآن' : 'Open Your Store'}
+            </Link>
+          </div>
+        </div>
       </div>
     </main>
   );
