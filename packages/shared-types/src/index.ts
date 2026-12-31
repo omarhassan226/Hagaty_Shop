@@ -461,6 +461,18 @@ export interface CartItemInput {
   quantity: number;
 }
 
+export interface VendorShippingBreakdownDto {
+  ownerType: 'platform' | 'vendor';
+  vendorId?: string;
+  vendorStoreName: string;
+  vendorSlug?: string;
+  itemsCount: number;
+  subtotal: number;
+  shippingFee: number;
+  estimatedDeliveryTextAr: string;
+  shippingResponsibility: 'platform' | 'vendor';
+}
+
 export interface ValidatedCartLineDto {
   itemType: 'product' | 'bundle';
   productId?: string;
@@ -471,10 +483,15 @@ export interface ValidatedCartLineDto {
   variantLabel?: string;
   imageUrl?: string;
   unitPrice: number;
+  appliedTierMinQty?: number;
   quantity: number;
   lineTotal: number;
   availableStock: number;
   isAvailable: boolean;
+  ownerType?: 'platform' | 'vendor';
+  vendorId?: string;
+  vendorStoreName?: string;
+  vendorSlug?: string;
 }
 
 export type GiftCardTheme = 'rose_gold' | 'emerald' | 'midnight';
@@ -488,6 +505,7 @@ export interface CheckoutQuoteDto {
   appliedCouponCode?: string;
   couponError?: string;
   shippingFee: number;
+  shippingBreakdown?: VendorShippingBreakdownDto[];
   freeShippingThresholdEgp: number;
   freeShippingUnlocked: boolean;
   grandTotal: number;
@@ -508,6 +526,66 @@ export interface AdminCouponDto {
   requiresShareUnlock?: boolean;
 }
 
+export interface PublicVendorSubOrderDto {
+  subOrderNumber: string;
+  vendorStoreName: string;
+  status: OrderStatus;
+  subtotal: number;
+  shippingFee: number;
+  totalAmount: number;
+  estimatedDeliveryTextAr: string;
+  itemsCount: number;
+}
+
+export interface VendorOrderDto {
+  id: string;
+  parentOrderId: string;
+  parentOrderNumber: string;
+  subOrderNumber: string;
+  vendorId: string;
+  vendorStoreName: string;
+  customer: {
+    name: string;
+    phone: string;
+  };
+  deliveryAddress: {
+    governorate: CanalGovernorate;
+    area: string;
+    street: string;
+    building?: string;
+    floor?: string;
+    apartment?: string;
+    landmark?: string;
+    deliveryNotes?: string;
+  };
+  items: Array<{
+    sku: string;
+    nameSnapshotAr: string;
+    nameSnapshotEn?: string;
+    variantLabelSnapshot?: string;
+    imageSnapshot?: string;
+    unitPriceSnapshot: number;
+    appliedTierMinQty?: number;
+    quantity: number;
+    lineTotal: number;
+  }>;
+  subtotal: number;
+  shippingFee: number;
+  shippingResponsibility: 'vendor' | 'platform';
+  estimatedDeliveryTextAr: string;
+  totalAmount: number;
+  status: OrderStatus;
+  statusHistory: Array<{
+    status: OrderStatus;
+    note?: string;
+    reason?: string;
+    changedAt: string;
+  }>;
+  cancellationOrReturnReason?: string;
+  deliveredAt?: string;
+  createdAt: string;
+}
+
 export interface PublicOrderTrackDto {
   orderNumber: string;
   orderStatus: OrderStatus;
@@ -524,8 +602,11 @@ export interface PublicOrderTrackDto {
     imageSnapshot?: string;
     quantity: number;
     unitPrice: number;
+    appliedTierMinQty?: number;
     lineTotal: number;
+    vendorStoreName?: string;
   }>;
+  vendorOrders?: PublicVendorSubOrderDto[];
   customerAttachmentUrl?: string;
   subtotal: number;
   discountTotal: number;

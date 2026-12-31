@@ -16,6 +16,7 @@ import {
   adminVendorDecisionSchema,
   updateVendorStoreSchema,
   vendorCreateProductSchema,
+  vendorUpdateOrderStatusSchema,
   vendorUpdateProductSchema,
 } from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
@@ -31,12 +32,14 @@ import {
 } from './vendor-auth.guard';
 import { VendorsService } from './vendors.service';
 import { VendorProductsService } from './vendor-products.service';
+import { VendorOrdersService } from './vendor-orders.service';
 
 @Controller()
 export class VendorsController {
   constructor(
     private readonly vendorsService: VendorsService,
     private readonly vendorProductsService: VendorProductsService,
+    private readonly vendorOrdersService: VendorOrdersService,
   ) {}
 
   // ==================== VENDOR PORTAL ENDPOINTS (STRICT TENANT ISOLATION) ====================
@@ -149,6 +152,41 @@ export class VendorsController {
       req.vendorUser!.vendorId,
       req.vendorUser!.userId,
       id,
+    );
+  }
+
+  // --- Vendor Orders (Strict Tenant Isolation + Data Minimization) ---
+
+  @Get('vendor/orders')
+  @UseGuards(VendorAuthGuard)
+  listVendorOrders(
+    @Req() req: VendorAuthenticatedRequest,
+    @Query('status') status?: string,
+  ) {
+    return this.vendorOrdersService.listVendorOrders(req.vendorUser!.vendorId, status);
+  }
+
+  @Patch('vendor/orders/:id/status')
+  @UseGuards(VendorAuthGuard)
+  @RequireApprovedVendor()
+  updateVendorOrderStatus(
+    @Req() req: VendorAuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = vendorUpdateOrderStatusSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'بيانات تحديث حالة الطلب غير صالحة',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorOrdersService.updateVendorOrderStatus(
+      req.vendorUser!.vendorId,
+      req.vendorUser!.userId,
+      id,
+      parsed.data,
     );
   }
 

@@ -906,16 +906,40 @@ export default function CheckoutPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-600 inline-flex items-center gap-1">
                     <Truck className="w-3.5 h-3.5" />
-                    <span>{locale === 'ar' ? 'الشحن' : 'Delivery'}</span>
+                    <span>{locale === 'ar' ? 'إجمالي الشحن' : 'Total Delivery'}</span>
                   </span>
                   <span className="font-semibold">
                     {quote
-                      ? quote.freeShippingUnlocked
+                      ? quote.shippingFee === 0 && quote.freeShippingUnlocked
                         ? locale === 'ar' ? 'مجاني 🎉' : 'FREE 🎉'
                         : `${quote.shippingFee} EGP`
                       : '...'}
                   </span>
                 </div>
+                {quote?.shippingBreakdown && quote.shippingBreakdown.length > 0 && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5 text-[11px]">
+                    <div className="font-bold text-slate-700">
+                      {locale === 'ar' ? 'تفصيل الشحن حسب البائع:' : 'Shipping Breakdown by Seller:'}
+                    </div>
+                    {quote.shippingBreakdown.map((sb, idx) => (
+                      <div key={`${sb.vendorId || 'platform'}-${idx}`} className="flex items-center justify-between gap-2 text-slate-600">
+                        <span className="truncate">
+                          {sb.vendorStoreName} ({sb.itemsCount} {locale === 'ar' ? 'قطعة' : 'pcs'})
+                          {sb.shippingResponsibility === 'vendor' && (
+                            <span className="ms-1 text-[10px] text-teal-700 font-semibold">
+                              • {locale === 'ar' ? 'شحن التاجر' : 'Vendor shipping'}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-bold text-slate-900 shrink-0">
+                          {sb.shippingFee === 0
+                            ? locale === 'ar' ? 'مجاني' : 'Free'
+                            : `${sb.shippingFee} EGP`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex justify-between text-base font-bold text-slate-900">
                 <span>{locale === 'ar' ? 'الإجمالي عند الاستلام' : 'Total (COD)'}</span>

@@ -1,16 +1,18 @@
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
-import type {
-  AdminCustomerProfileDto,
-  AdminOrderDto,
-  CanalGovernorate,
-  CartItemInput,
-  CheckoutQuoteDto,
-  OrderStatus,
-  PaymentStatus,
-  PublicOrderTrackDto,
-  ValidatedCartLineDto,
+import {
+  computeTieredUnitPrice,
+  type AdminCustomerProfileDto,
+  type AdminOrderDto,
+  type CanalGovernorate,
+  type CartItemInput,
+  type CheckoutQuoteDto,
+  type OrderStatus,
+  type PaymentStatus,
+  type PublicOrderTrackDto,
+  type ValidatedCartLineDto,
+  type VendorShippingBreakdownDto,
 } from '@hagaty/shared-types';
 import { AppException } from '../../common/filters/http-exception.filter';
 import { getEnv } from '../../config/env';
@@ -18,6 +20,8 @@ import { Product, ProductDocument } from '../../schemas/product.schema';
 import { Bundle, BundleDocument } from '../../schemas/bundle.schema';
 import { StoreSettings, StoreSettingsDocument } from '../../schemas/store-settings.schema';
 import { Order, OrderDocument, OrderLineItemSubdoc } from '../../schemas/order.schema';
+import { Vendor, VendorDocument } from '../../schemas/vendor.schema';
+import { VendorOrder, VendorOrderDocument } from '../../schemas/vendor-order.schema';
 import {
   CustomerProfile,
   CustomerProfileDocument,
@@ -71,6 +75,10 @@ export class OrdersService {
     private readonly referralModel: Model<ReferralInviteDocument>,
     private readonly realtimeService: RealtimeService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() @InjectModel(Vendor.name) private readonly vendorModel?: Model<VendorDocument>,
+    @Optional()
+    @InjectModel(VendorOrder.name)
+    private readonly vendorOrderModel?: Model<VendorOrderDocument>,
   ) {}
 
   // ==================== VERIFIED REFERRAL SHARE-TO-UNLOCK ====================
@@ -223,11 +231,44 @@ export class OrdersService {
           throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح حاليًا', HttpStatus.BAD_REQUEST);
         }
 
-        let unitPrice = product.basePrice;
+        const ownerType: 'platform' | 'vendor' =
+          product.ownerType === 'vendor' ? 'vendor' : 'platform';
+        let vendorStoreName: string | undefined;
+        let vendorSlug: string | undefined;
+        let resolvedVendorId: string | undefined;
+
+        if (ownerType === 'vendor') {
+          if (product.approvalStatus && product.approvalStatus !== 'approved') {
+            throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح حاليًا', HttpStatus.BAD_REQUEST);
+          }
+          if (!product.vendorId || !this.vendorModel) {
+            throw new AppException('NOT_FOUND', 'متجر هذا المنتج غير متاح حاليًا', HttpStatus.BAD_REQUEST);
+          }
+          const vendor = await this.vendorModel
+            .findOne({
+              _id: product.vendorId,
+              approvalStatus: 'approved',
+              storeStatus: 'active',
+            })
+            .exec();
+          if (!vendor) {
+            throw new AppException(
+              'NOT_FOUND',
+              `متجر المنتج (${product.name.ar}) غير متاح حاليًا`,
+              HttpStatus.BAD_REQUEST,
+            );
+          }
+          resolvedVendorId = vendor._id.toString();
+          vendorStoreName = vendor.storeName.ar;
+          vendorSlug = vendor.slug;
+        }
+
+        let baseUnitPrice = product.basePrice;
         let availableStock = product.stockQuantity;
         let sku = product.sku;
         let variantLabel: string | undefined;
         let resolvedVariantId: string | undefined;
+        let variantTiers = undefined;
 
         if (product.hasVariants && product.variants.length > 0) {
           const variant = product.variants.find(
@@ -242,12 +283,22 @@ export class OrdersService {
               HttpStatus.BAD_REQUEST,
             );
           }
-          unitPrice = variant.priceOverride ?? product.basePrice;
+          baseUnitPrice = variant.priceOverride ?? product.basePrice;
           availableStock = variant.stockQuantity;
           sku = variant.sku;
           variantLabel = variant.labelAr;
           resolvedVariantId = variant._id?.toString();
+          variantTiers = variant.pricingTiers;
         }
+
+        // Authoritative server-side tiered wholesale pricing
+        const tiered = computeTieredUnitPrice(
+          baseUnitPrice,
+          item.quantity,
+          product.pricingTiers,
+          variantTiers,
+        );
+        const unitPrice = tiered.unitPrice;
 
         const isAvailable = availableStock >= item.quantity;
         if (!isAvailable) allAvailable = false;
@@ -263,15 +314,114 @@ export class OrdersService {
           variantLabel,
           imageUrl: product.images?.[0]?.url,
           unitPrice,
+          appliedTierMinQty: tiered.appliedTierMinQty,
           quantity: item.quantity,
           lineTotal,
           availableStock,
           isAvailable,
+          ownerType,
+          vendorId: resolvedVendorId,
+          vendorStoreName,
+          vendorSlug,
         });
       }
     }
 
     return { items: lines, subtotal, allAvailable };
+  }
+
+  private async computeSellerShippingBreakdown(
+    lines: Array<{
+      ownerType?: 'platform' | 'vendor';
+      vendorId?: string;
+      vendorStoreName?: string;
+      vendorSlug?: string;
+      quantity: number;
+      lineTotal: number;
+    }>,
+    zone: { customerShippingFee: number; estimatedDeliveryTextAr: string },
+    freeThreshold: number,
+    discountTotal: number,
+  ): Promise<{
+    breakdown: VendorShippingBreakdownDto[];
+    totalShippingFee: number;
+    freeShippingUnlocked: boolean;
+  }> {
+    let platformSubtotal = 0;
+    let platformUnits = 0;
+    const vendorGroups = new Map<
+      string,
+      { vendorId: string; vendorStoreName: string; vendorSlug?: string; subtotal: number; itemsCount: number }
+    >();
+
+    for (const line of lines) {
+      if (line.ownerType === 'vendor' && line.vendorId) {
+        const existing = vendorGroups.get(line.vendorId);
+        if (existing) {
+          existing.subtotal += line.lineTotal;
+          existing.itemsCount += line.quantity;
+        } else {
+          vendorGroups.set(line.vendorId, {
+            vendorId: line.vendorId,
+            vendorStoreName: line.vendorStoreName || 'متجر تاجر',
+            vendorSlug: line.vendorSlug,
+            subtotal: line.lineTotal,
+            itemsCount: line.quantity,
+          });
+        }
+      } else {
+        platformSubtotal += line.lineTotal;
+        platformUnits += line.quantity;
+      }
+    }
+
+    const breakdown: VendorShippingBreakdownDto[] = [];
+    let freeShippingUnlocked = false;
+
+    if (platformUnits > 0) {
+      const platformAfterDiscount = Math.max(0, platformSubtotal - discountTotal);
+      const eff = computeEffectiveShipping(
+        platformAfterDiscount,
+        zone.customerShippingFee,
+        freeThreshold,
+      );
+      freeShippingUnlocked = eff.freeShippingUnlocked;
+      breakdown.push({
+        ownerType: 'platform',
+        vendorStoreName: 'حاجاتي HAGATY',
+        itemsCount: platformUnits,
+        subtotal: platformSubtotal,
+        shippingFee: eff.shippingFee,
+        estimatedDeliveryTextAr: zone.estimatedDeliveryTextAr,
+        shippingResponsibility: 'platform',
+      });
+    }
+
+    if (vendorGroups.size > 0 && this.vendorModel) {
+      const vendorIds = Array.from(vendorGroups.keys()).map((id) => new Types.ObjectId(id));
+      const vendors = await this.vendorModel.find({ _id: { $in: vendorIds } }).exec();
+      const vendorMap = new Map(vendors.map((v) => [v._id.toString(), v]));
+
+      for (const [vid, grp] of vendorGroups.entries()) {
+        const v = vendorMap.get(vid);
+        const fee = Math.max(0, v?.shippingPolicy?.customShippingFee ?? 50);
+        const eta = v?.shippingPolicy?.estimatedDeliveryTextAr || 'خلال 1-3 أيام عمل';
+        breakdown.push({
+          ownerType: 'vendor',
+          vendorId: vid,
+          vendorStoreName: v?.storeName.ar || grp.vendorStoreName,
+          vendorSlug: v?.slug || grp.vendorSlug,
+          itemsCount: grp.itemsCount,
+          subtotal: grp.subtotal,
+          shippingFee: fee,
+          estimatedDeliveryTextAr: eta,
+          shippingResponsibility: 'vendor',
+        });
+      }
+    }
+
+    const totalShippingFee = breakdown.reduce((sum, b) => sum + b.shippingFee, 0);
+    return { breakdown, totalShippingFee, freeShippingUnlocked };
   }
 
   async quoteCheckout(
@@ -313,12 +463,14 @@ export class OrdersService {
 
     const discountTotal = Math.min(validated.subtotal, bundleDiscount + couponDiscount);
     const subtotalAfterDiscount = Math.max(0, validated.subtotal - discountTotal);
-    const { shippingFee, freeShippingUnlocked } = computeEffectiveShipping(
-      subtotalAfterDiscount,
-      zone.customerShippingFee,
-      freeThreshold,
-    );
-    const grandTotal = subtotalAfterDiscount + shippingFee;
+    const { breakdown, totalShippingFee, freeShippingUnlocked } =
+      await this.computeSellerShippingBreakdown(
+        validated.items,
+        zone,
+        freeThreshold,
+        discountTotal,
+      );
+    const grandTotal = subtotalAfterDiscount + totalShippingFee;
 
     return {
       items: validated.items,
@@ -328,7 +480,8 @@ export class OrdersService {
       discountTotal,
       appliedCouponCode,
       couponError,
-      shippingFee,
+      shippingFee: totalShippingFee,
+      shippingBreakdown: breakdown,
       freeShippingThresholdEgp: freeThreshold,
       freeShippingUnlocked,
       grandTotal,
@@ -452,6 +605,7 @@ export class OrdersService {
             quantity: item.quantity,
             lineTotal,
             lineCostTotal,
+            ownerType: 'platform',
           });
         } else if (item.productId) {
           const prodCheck = await this.productModel
@@ -460,6 +614,36 @@ export class OrdersService {
             .exec();
           if (!prodCheck) {
             throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح', HttpStatus.BAD_REQUEST);
+          }
+
+          const ownerType: 'platform' | 'vendor' =
+            prodCheck.ownerType === 'vendor' ? 'vendor' : 'platform';
+          let resolvedVendorId: Types.ObjectId | undefined;
+          let vendorStoreNameSnapshot: string | undefined;
+
+          if (ownerType === 'vendor') {
+            if (prodCheck.approvalStatus && prodCheck.approvalStatus !== 'approved') {
+              throw new AppException('NOT_FOUND', 'أحد المنتجات غير متاح', HttpStatus.BAD_REQUEST);
+            }
+            if (!prodCheck.vendorId || !this.vendorModel) {
+              throw new AppException('NOT_FOUND', 'متجر هذا المنتج غير متاح حاليًا', HttpStatus.BAD_REQUEST);
+            }
+            const vendorDoc = await this.vendorModel
+              .findOne({
+                _id: prodCheck.vendorId,
+                approvalStatus: 'approved',
+                storeStatus: 'active',
+              })
+              .exec();
+            if (!vendorDoc) {
+              throw new AppException(
+                'NOT_FOUND',
+                `متجر المنتج (${prodCheck.name.ar}) غير متاح حاليًا`,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+            resolvedVendorId = vendorDoc._id;
+            vendorStoreNameSnapshot = vendorDoc.storeName.ar;
           }
 
           if (prodCheck.hasVariants && prodCheck.variants.length > 0) {
@@ -510,7 +694,14 @@ export class OrdersService {
             const updatedVar = updated.variants.find(
               (v) => v._id?.toString() === targetVariant._id?.toString(),
             );
-            const unitPrice = targetVariant.priceOverride ?? prodCheck.basePrice;
+            const baseUnitPrice = targetVariant.priceOverride ?? prodCheck.basePrice;
+            const tiered = computeTieredUnitPrice(
+              baseUnitPrice,
+              item.quantity,
+              prodCheck.pricingTiers,
+              targetVariant.pricingTiers,
+            );
+            const unitPrice = tiered.unitPrice;
             const unitCost = targetVariant.costPriceOverride ?? prodCheck.costPrice ?? 0;
             const lineTotal = unitPrice * item.quantity;
             const lineCostTotal = unitCost * item.quantity;
@@ -540,6 +731,10 @@ export class OrdersService {
               quantity: item.quantity,
               lineTotal,
               lineCostTotal,
+              ownerType,
+              vendorId: resolvedVendorId,
+              vendorStoreNameSnapshot,
+              appliedTierMinQty: tiered.appliedTierMinQty,
             });
           } else {
             const updated = await this.productModel
@@ -562,7 +757,12 @@ export class OrdersService {
               );
             }
 
-            const unitPrice = prodCheck.basePrice;
+            const tiered = computeTieredUnitPrice(
+              prodCheck.basePrice,
+              item.quantity,
+              prodCheck.pricingTiers,
+            );
+            const unitPrice = tiered.unitPrice;
             const unitCost = prodCheck.costPrice ?? 0;
             const lineTotal = unitPrice * item.quantity;
             const lineCostTotal = unitCost * item.quantity;
@@ -589,6 +789,10 @@ export class OrdersService {
               quantity: item.quantity,
               lineTotal,
               lineCostTotal,
+              ownerType,
+              vendorId: resolvedVendorId,
+              vendorStoreNameSnapshot,
+              appliedTierMinQty: tiered.appliedTierMinQty,
             });
           }
         }
@@ -664,59 +868,160 @@ export class OrdersService {
     const discountTotal = Math.min(subtotal, bundleDiscount + couponDiscount);
     const freeThreshold = settings?.freeShippingThresholdEgp ?? 450;
     const subtotalAfterDiscount = Math.max(0, subtotal - discountTotal);
-    const { shippingFee } = computeEffectiveShipping(
-      subtotalAfterDiscount,
-      zone.customerShippingFee,
-      freeThreshold,
-    );
+
+    const { breakdown: shippingBreakdown, totalShippingFee: shippingFee } =
+      await this.computeSellerShippingBreakdown(
+        lineItems.map((li) => ({
+          ownerType: li.ownerType,
+          vendorId: li.vendorId?.toString(),
+          vendorStoreName: li.vendorStoreNameSnapshot,
+          quantity: li.quantity,
+          lineTotal: li.lineTotal,
+        })),
+        zone,
+        freeThreshold,
+        discountTotal,
+      );
+
+    const vendorItemGroups = new Map<string, OrderLineItemSubdoc[]>();
+    for (const li of lineItems) {
+      if (li.ownerType === 'vendor' && li.vendorId) {
+        const key = li.vendorId.toString();
+        const arr = vendorItemGroups.get(key) ?? [];
+        arr.push(li);
+        vendorItemGroups.set(key, arr);
+      }
+    }
+
+    const isMultiVendor = vendorItemGroups.size > 0;
     const actualCourierCost = zone.estimatedCourierCost;
     const grandTotal = subtotalAfterDiscount + shippingFee;
 
-    const order = await this.orderModel.create({
-      orderNumber,
-      trackingTokenHash,
-      customerProfileId: customerProfile._id,
-      customer: {
-        name: input.customer.name,
-        phone: input.customer.phone,
-        email: input.customer.email || undefined,
-      },
-      deliveryAddress: input.deliveryAddress,
-      items: lineItems,
-      subtotal,
-      bundleDiscount,
-      discountTotal,
-      couponCode: appliedCouponCode,
-      giftWrap: Boolean(input.giftWrap || input.giftCardMessage),
-      giftRecipientName: input.giftRecipientName?.trim() || undefined,
-      giftCardMessage: input.giftCardMessage?.trim() || undefined,
-      giftCardTheme: input.giftCardTheme || (input.giftCardMessage ? 'rose_gold' : undefined),
-      emailUpdatesOptIn: Boolean(input.emailUpdatesOptIn),
-      shippingFee,
-      actualCourierCost,
-      packagingCost,
-      grandTotal,
-      totalCogs,
-      currency: 'EGP',
-      paymentMethod: input.paymentMethod || 'cod',
-      paymentStatus: 'pending',
-      paymentProofUrl: input.paymentProofUrl || undefined,
-      paymentReference: input.paymentReference?.trim() || undefined,
-      orderStatus: 'pending_confirmation',
-      statusHistory: [
-        {
-          status: 'pending_confirmation',
-          note: 'تم استلام الطلب بنجاح وبانتظار التأكيد',
-          changedAt: new Date(),
+    let order: OrderDocument;
+    try {
+      order = await this.orderModel.create({
+        orderNumber,
+        trackingTokenHash,
+        customerProfileId: customerProfile._id,
+        customer: {
+          name: input.customer.name,
+          phone: input.customer.phone,
+          email: input.customer.email || undefined,
         },
-      ],
-      customerNotes: input.customerNotes,
-      customerAttachmentUrl: input.customerAttachmentUrl || undefined,
-      visitorSessionId: input.visitorSessionId,
-      attribution: input.attribution,
-      source: 'website',
-      idempotencyKey: idempotencyKey || undefined,
-    });
+        deliveryAddress: input.deliveryAddress,
+        items: lineItems,
+        subtotal,
+        bundleDiscount,
+        discountTotal,
+        couponCode: appliedCouponCode,
+        giftWrap: Boolean(input.giftWrap || input.giftCardMessage),
+        giftRecipientName: input.giftRecipientName?.trim() || undefined,
+        giftCardMessage: input.giftCardMessage?.trim() || undefined,
+        giftCardTheme: input.giftCardTheme || (input.giftCardMessage ? 'rose_gold' : undefined),
+        emailUpdatesOptIn: Boolean(input.emailUpdatesOptIn),
+        shippingFee,
+        shippingSnapshot: {
+          mode: 'vendor_managed',
+          totalShippingFee: shippingFee,
+          breakdown: shippingBreakdown.map((b) => ({
+            ownerType: b.ownerType,
+            vendorId: b.vendorId,
+            vendorStoreName: b.vendorStoreName,
+            shippingFee: b.shippingFee,
+            estimatedDeliveryTextAr: b.estimatedDeliveryTextAr,
+            responsibility: b.shippingResponsibility,
+          })),
+        },
+        isMultiVendor,
+        vendorOrdersCount: vendorItemGroups.size,
+        actualCourierCost,
+        packagingCost,
+        grandTotal,
+        totalCogs,
+        currency: 'EGP',
+        paymentMethod: input.paymentMethod || 'cod',
+        paymentStatus: 'pending',
+        paymentProofUrl: input.paymentProofUrl || undefined,
+        paymentReference: input.paymentReference?.trim() || undefined,
+        orderStatus: 'pending_confirmation',
+        statusHistory: [
+          {
+            status: 'pending_confirmation',
+            note: 'تم استلام الطلب بنجاح وبانتظار التأكيد',
+            changedAt: new Date(),
+          },
+        ],
+        customerNotes: input.customerNotes,
+        customerAttachmentUrl: input.customerAttachmentUrl || undefined,
+        visitorSessionId: input.visitorSessionId,
+        attribution: input.attribution,
+        source: 'website',
+        idempotencyKey: idempotencyKey || undefined,
+      });
+
+      // 4b. Create independent VendorOrder sub-orders (one per distinct vendor)
+      if (isMultiVendor && this.vendorOrderModel) {
+        let vendorIndex = 0;
+        const subOrderDocs = Array.from(vendorItemGroups.entries()).map(([vid, vItems]) => {
+          vendorIndex += 1;
+          const bInfo = shippingBreakdown.find(
+            (b) => b.ownerType === 'vendor' && b.vendorId === vid,
+          );
+          const vSubtotal = vItems.reduce((s, li) => s + li.lineTotal, 0);
+          const vShipping = bInfo?.shippingFee ?? 50;
+          return {
+            parentOrderId: order._id,
+            parentOrderNumber: order.orderNumber,
+            subOrderNumber: `${order.orderNumber}-V${vendorIndex}`,
+            vendorId: new Types.ObjectId(vid),
+            vendorStoreNameSnapshot:
+              bInfo?.vendorStoreName || vItems[0]?.vendorStoreNameSnapshot || 'متجر تاجر',
+            customerSnapshot: {
+              name: input.customer.name,
+              phone: input.customer.phone,
+            },
+            deliveryAddressSnapshot: input.deliveryAddress,
+            items: vItems,
+            subtotal: vSubtotal,
+            shippingFee: vShipping,
+            shippingResponsibility: 'vendor' as const,
+            estimatedDeliveryTextAr: bInfo?.estimatedDeliveryTextAr || 'خلال 1-3 أيام عمل',
+            totalAmount: vSubtotal + vShipping,
+            status: 'pending_confirmation' as OrderStatus,
+            statusHistory: [
+              {
+                status: 'pending_confirmation' as OrderStatus,
+                note: 'تم استلام طلب جديد لمتجرك وبانتظار التأكيد',
+                changedAt: new Date(),
+              },
+            ],
+            stockRestored: false,
+          };
+        });
+
+        await this.vendorOrderModel.insertMany(subOrderDocs);
+      }
+    } catch (err) {
+      // Compensating rollback: delete any partially created order/sub-orders & restore stock
+      if (this.vendorOrderModel) {
+        await this.vendorOrderModel.deleteMany({ parentOrderNumber: orderNumber }).exec().catch(() => {});
+      }
+      await this.orderModel.deleteOne({ orderNumber }).exec().catch(() => {});
+      for (const op of decrementedOps) {
+        if (op.variantId) {
+          await this.productModel.updateOne(
+            { _id: op.productId, 'variants._id': new Types.ObjectId(op.variantId) },
+            { $inc: { 'variants.$.stockQuantity': op.qty, stockQuantity: op.qty } },
+          );
+        } else {
+          await this.productModel.updateOne(
+            { _id: op.productId },
+            { $inc: { stockQuantity: op.qty } },
+          );
+        }
+      }
+      throw err;
+    }
 
     // 5. Record Inventory Movements & Increment Real Best-Selling Counter
     if (decrementedOps.length > 0) {
@@ -829,6 +1134,11 @@ export class OrdersService {
       );
     }
 
+    const vendorSubOrders =
+      this.vendorOrderModel && order.isMultiVendor
+        ? await this.vendorOrderModel.find({ parentOrderId: order._id }).sort({ createdAt: 1 }).exec()
+        : [];
+
     const timestamps = order as unknown as { createdAt?: Date };
     return {
       orderNumber: order.orderNumber,
@@ -846,8 +1156,23 @@ export class OrdersService {
         imageSnapshot: i.imageSnapshot,
         quantity: i.quantity,
         unitPrice: i.unitPriceSnapshot,
+        appliedTierMinQty: i.appliedTierMinQty,
         lineTotal: i.lineTotal,
+        vendorStoreName: i.vendorStoreNameSnapshot,
       })),
+      vendorOrders:
+        vendorSubOrders.length > 0
+          ? vendorSubOrders.map((vo) => ({
+              subOrderNumber: vo.subOrderNumber,
+              vendorStoreName: vo.vendorStoreNameSnapshot,
+              status: vo.status,
+              subtotal: vo.subtotal,
+              shippingFee: vo.shippingFee,
+              totalAmount: vo.totalAmount,
+              estimatedDeliveryTextAr: vo.estimatedDeliveryTextAr,
+              itemsCount: vo.items.reduce((s, li) => s + li.quantity, 0),
+            }))
+          : undefined,
       customerAttachmentUrl: order.customerAttachmentUrl,
       subtotal: order.subtotal,
       discountTotal: order.discountTotal,
@@ -949,11 +1274,42 @@ export class OrdersService {
 
     await order.save();
 
-    // Restore inventory on cancel or return
+    // Restore inventory on cancel or return (respecting VendorOrder.stockRestored guard!)
     if (nextStatus === 'cancelled' || nextStatus === 'returned') {
       const moveReason: InventoryMovementReason =
         nextStatus === 'cancelled' ? 'order_cancelled' : 'order_returned';
+
+      // Collect vendorIds whose sub-order already restored stock so we NEVER double-restore
+      const alreadyRestoredVendorIds = new Set<string>();
+      if (this.vendorOrderModel && order.isMultiVendor) {
+        const subOrders = await this.vendorOrderModel.find({ parentOrderId: order._id }).exec();
+        for (const sub of subOrders) {
+          if (sub.stockRestored) {
+            alreadyRestoredVendorIds.add(sub.vendorId.toString());
+          } else {
+            sub.status = nextStatus;
+            sub.stockRestored = true;
+            if (reason) sub.cancellationOrReturnReason = reason;
+            sub.statusHistory.push({
+              status: nextStatus,
+              note: note || 'تم التحديث من إدارة المنصة',
+              reason,
+              changedBy: new Types.ObjectId(actor.id),
+              changedAt: new Date(),
+            });
+            await sub.save();
+          }
+        }
+      }
+
       for (const item of order.items) {
+        if (
+          item.ownerType === 'vendor' &&
+          item.vendorId &&
+          alreadyRestoredVendorIds.has(item.vendorId.toString())
+        ) {
+          continue; // Stock already restored when that vendor's sub-order was cancelled
+        }
         if (item.itemType === 'product' && item.productId) {
           let stockAfter = 0;
           if (item.variantId) {

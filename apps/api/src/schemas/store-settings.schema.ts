@@ -6,67 +6,67 @@ export type StoreSettingsDocument = HydratedDocument<StoreSettings>;
 
 @Schema({ _id: false })
 export class DeliveryZone {
-  @Prop({ required: true, enum: [...EGYPT_GOVERNORATES] })
+  @Prop({ type: String, required: true, enum: [...EGYPT_GOVERNORATES] })
   governorate: EgyptGovernorate;
 
   @Prop({ type: [String], default: [] })
   areas: string[];
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   customerShippingFee: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   estimatedCourierCost: number;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   estimatedDeliveryTextAr: string;
 
-  @Prop({ default: true })
+  @Prop({ type: Boolean, default: true })
   isActive: boolean;
 }
 
 @Schema({ timestamps: true, collection: 'store_settings' })
 export class StoreSettings {
-  @Prop({ required: true, unique: true, default: 'default' })
+  @Prop({ type: String, required: true, unique: true, default: 'default' })
   singletonKey: string;
 
-  @Prop({ required: true, default: 'HAGATY' })
+  @Prop({ type: String, required: true, default: 'HAGATY' })
   storeName: string;
 
-  @Prop({ default: 'ar' })
+  @Prop({ type: String, default: 'ar' })
   defaultLanguage: string;
 
-  @Prop({ default: 'EGP' })
+  @Prop({ type: String, default: 'EGP' })
   currency: string;
 
-  @Prop({ default: 15, min: 0 })
+  @Prop({ type: Number, default: 15, min: 0 })
   defaultPackagingCost: number;
 
-  @Prop({ default: 8000, min: 0 })
+  @Prop({ type: Number, default: 8000, min: 0 })
   inventoryBudgetCapEgp: number;
 
-  @Prop({ default: 450, min: 0 })
+  @Prop({ type: Number, default: 450, min: 0 })
   freeShippingThresholdEgp: number;
 
   @Prop({ type: [DeliveryZone], default: [] })
   deliveryZones: DeliveryZone[];
 
-  @Prop({ default: 'يوميًا من 10 صباحًا حتى 10 مساءً' })
+  @Prop({ type: String, default: 'يوميًا من 10 صباحًا حتى 10 مساءً' })
   supportHoursAr: string;
 
-  @Prop({ default: '01066035716' })
+  @Prop({ type: String, default: '01066035716' })
   vodafoneCashNumber: string;
 
-  @Prop({ default: '01066035716' })
+  @Prop({ type: String, default: '01066035716' })
   instapayNumber: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   instapayHandle?: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   instapayPaymentLink?: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   instapayQrImageUrl?: string;
 }
 

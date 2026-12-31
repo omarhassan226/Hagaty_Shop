@@ -688,3 +688,19 @@ export const adminProductDecisionSchema = z.object({
   action: z.enum(['approve', 'reject']),
   reason: z.string().trim().max(500).optional(),
 });
+
+export const vendorUpdateOrderStatusSchema = z
+  .object({
+    status: z.enum([
+      'confirmed',
+      'preparing',
+      'ready_for_dispatch',
+      'out_for_delivery',
+      'delivered',
+      'cancelled',
+      'returned',
+    ]),
+    note: z.string().trim().max(500).optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();

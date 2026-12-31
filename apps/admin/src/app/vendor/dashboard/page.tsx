@@ -96,6 +96,12 @@ export default function VendorDashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link
+            href="/vendor/orders"
+            className="text-xs font-bold bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            طلباتي
+          </Link>
+          <Link
             href="/vendor/products"
             className="text-xs font-bold bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded-lg transition-colors"
           >

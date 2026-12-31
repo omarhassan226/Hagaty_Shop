@@ -4,6 +4,8 @@ import { Product, ProductSchema } from '../../schemas/product.schema';
 import { Bundle, BundleSchema } from '../../schemas/bundle.schema';
 import { StoreSettings, StoreSettingsSchema } from '../../schemas/store-settings.schema';
 import { Order, OrderSchema } from '../../schemas/order.schema';
+import { Vendor, VendorSchema } from '../../schemas/vendor.schema';
+import { VendorOrder, VendorOrderSchema } from '../../schemas/vendor-order.schema';
 import {
   CustomerProfile,
   CustomerProfileSchema,
@@ -33,6 +35,8 @@ import { PublicOrdersController } from './public-orders.controller';
       { name: Bundle.name, schema: BundleSchema },
       { name: StoreSettings.name, schema: StoreSettingsSchema },
       { name: Order.name, schema: OrderSchema },
+      { name: Vendor.name, schema: VendorSchema },
+      { name: VendorOrder.name, schema: VendorOrderSchema },
       { name: CustomerProfile.name, schema: CustomerProfileSchema },
       { name: InventoryMovement.name, schema: InventoryMovementSchema },
       { name: AuditLog.name, schema: AuditLogSchema },
