@@ -46,16 +46,21 @@ function MarketplaceFinanceContent() {
   async function loadAll() {
     setLoading(true);
     const [vRes, lRes, fRes] = await Promise.all([
-      adminFetch<VendorProfileDto[]>('/admin/vendors'),
+      adminFetch<{ items: VendorProfileDto[] } | VendorProfileDto[]>('/admin/vendors'),
       adminFetch<VendorLedgerEntryDto[]>('/admin/marketplace/ledger'),
       adminFetch<FlaggedReviewItem[]>('/admin/marketplace/flagged-reviews'),
     ]);
     if (vRes.ok && vRes.data) {
-      setVendors(vRes.data);
-      if (!vendorId && vRes.data[0]) setVendorId(vRes.data[0].id);
+      const list = Array.isArray(vRes.data)
+        ? vRes.data
+        : Array.isArray(vRes.data.items)
+          ? vRes.data.items
+          : [];
+      setVendors(list);
+      if (!vendorId && list[0]) setVendorId(list[0].id);
     }
-    if (lRes.ok && lRes.data) setLedger(lRes.data);
-    if (fRes.ok && fRes.data) setFlagged(fRes.data);
+    if (lRes.ok && Array.isArray(lRes.data)) setLedger(lRes.data);
+    if (fRes.ok && Array.isArray(fRes.data)) setFlagged(fRes.data);
     setLoading(false);
   }
 
