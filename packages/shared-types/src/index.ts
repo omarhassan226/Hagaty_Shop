@@ -1110,6 +1110,10 @@ export interface VendorProfileDto {
   description?: LocalizedText;
   businessDocuments: VendorDocumentDto[];
   shippingPolicy: VendorShippingPolicyDto;
+  requestedPlanCode?: string;
+  planPaymentMethod?: 'vodafone_cash' | 'instapay';
+  planPaymentReference?: string;
+  planPaymentProofUrl?: string;
   approvalStatus: VendorApprovalStatus;
   storeStatus: VendorStoreStatus;
   approvedAt?: string;

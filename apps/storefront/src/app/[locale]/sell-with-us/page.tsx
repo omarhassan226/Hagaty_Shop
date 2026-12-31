@@ -20,6 +20,7 @@ import {
   type SubscriptionPlanDto,
 } from '@hagaty/shared-types';
 import { ClientPageShell } from '../../../components/ClientPageShell';
+import { StoreImageUploader } from '../../../components/ImageUploader';
 import { Spinner } from '../../../components/Spinner';
 import {
   fieldBorderClass,
@@ -753,16 +754,18 @@ export default function SellWithUsPage() {
                   <div>
                     <label className="block text-xs font-bold text-amber-950 mb-1">
                       {locale === 'ar'
-                        ? 'رابط صورة إيصال التحويل (اختياري)'
-                        : 'Transfer Receipt URL (Optional)'}
+                        ? 'ارفع صورة إيصال التحويل (سكرين شوت)'
+                        : 'Upload Transfer Receipt Screenshot'}
                     </label>
-                    <input
-                      dir="ltr"
-                      type="url"
+                    <StoreImageUploader
+                      folder="orders"
                       value={planPaymentProofUrl}
-                      onChange={(e) => setPlanPaymentProofUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
+                      onChange={setPlanPaymentProofUrl}
+                      buttonText={
+                        locale === 'ar'
+                          ? 'رفع صورة إيصال التحويل'
+                          : 'Upload receipt screenshot'
+                      }
                     />
                   </div>
                 </div>

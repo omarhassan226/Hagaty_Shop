@@ -31,6 +31,10 @@ import {
   VendorSubscription,
   VendorSubscriptionDocument,
 } from '../../schemas/vendor-subscription.schema';
+import {
+  VendorLedgerEntry,
+  VendorLedgerEntryDocument,
+} from '../../schemas/vendor-ledger.schema';
 import { AuditLog, AuditLogDocument } from '../../schemas/audit-log.schema';
 import { RealtimeService } from '../realtime/realtime.service';
 import { EmailService } from '../email/email.service';
@@ -68,6 +72,9 @@ export class VendorsService {
     @Optional() private readonly realtimeService?: RealtimeService,
     @Optional() private readonly emailService?: EmailService,
     @Optional() @InjectModel(Product.name) private readonly productModel?: Model<ProductDocument>,
+    @Optional()
+    @InjectModel(VendorLedgerEntry.name)
+    private readonly ledgerModel?: Model<VendorLedgerEntryDocument>,
   ) {}
 
   // ==================== SUBSCRIPTION PLANS ====================
@@ -712,7 +719,8 @@ export class VendorsService {
           const now = new Date();
           const durationDays = chosenPlan.monthlyPriceEgp === 0 ? 90 : 30;
           const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
-          await this.subscriptionModel.create({
+          const invoiceNumber = `SUB-${now.getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+          const createdSub = await this.subscriptionModel.create({
             vendorId: vendor._id,
             planId: chosenPlan._id,
             planCodeSnapshot: chosenPlan.code,
@@ -722,8 +730,26 @@ export class VendorsService {
             status: 'active',
             startDate: now,
             endDate,
-            invoiceNumber: `SUB-${now.getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`,
+            paymentReference: vendor.planPaymentReference,
+            invoiceNumber,
           });
+
+          // Automatically record paid subscription invoice in VendorLedgerEntry for full accounting audit
+          if (chosenPlan.monthlyPriceEgp > 0 && this.ledgerModel) {
+            await this.ledgerModel.create({
+              vendorId: vendor._id,
+              entryType: 'subscription_fee',
+              status: 'paid',
+              amountEgp: chosenPlan.monthlyPriceEgp,
+              currency: 'EGP',
+              invoiceNumber,
+              subscriptionId: createdSub._id,
+              descriptionAr: `اشتراك باقة ${chosenPlan.name.ar} (${vendor.planPaymentMethod === 'instapay' ? 'إنستاباي' : 'فودافون كاش'})`,
+              paymentReference: vendor.planPaymentReference,
+              recordedBy: new Types.ObjectId(admin.id),
+              settledAt: now,
+            });
+          }
         }
       }
     } else if (input.action === 'reject') {
@@ -952,6 +978,10 @@ export class VendorsService {
           vendor.shippingPolicy?.estimatedDeliveryTextAr ?? 'خلال 1 إلى 3 أيام عمل',
         returnPolicyAr: vendor.shippingPolicy?.returnPolicyAr,
       },
+      requestedPlanCode: vendor.requestedPlanCode ?? 'early_vendor',
+      planPaymentMethod: vendor.planPaymentMethod,
+      planPaymentReference: vendor.planPaymentReference,
+      planPaymentProofUrl: vendor.planPaymentProofUrl,
       approvalStatus: vendor.approvalStatus,
       storeStatus: vendor.storeStatus,
       approvedAt: vendor.approvedAt?.toISOString(),

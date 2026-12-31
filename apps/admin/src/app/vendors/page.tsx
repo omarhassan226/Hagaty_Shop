@@ -5,9 +5,17 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  CreditCard,
+  ExternalLink,
+  Eye,
+  FileText,
+  MapPin,
+  MessageCircle,
   RefreshCw,
   Search,
   Store,
+  Truck,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -34,6 +42,7 @@ export default function AdminVendorsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedVendor, setSelectedVendor] = useState<VendorProfileDto | null>(null);
   const [actionVendor, setActionVendor] = useState<{
     vendor: VendorProfileDto;
     action: 'approve' | 'reject' | 'suspend' | 'reactivate';
@@ -208,7 +217,7 @@ export default function AdminVendorsPage() {
                           </span>
                           <div className="text-[11px] text-slate-400 mt-1">Store: {v.storeStatus}</div>
                         </td>
-                        <td className="px-4 py-3 text-xs">
+                        <td className="px-4 py-3 text-xs space-y-1">
                           {v.activeSubscription ? (
                             <div>
                               <div className="font-bold text-teal-800">{v.activeSubscription.planName.ar}</div>
@@ -217,11 +226,30 @@ export default function AdminVendorsPage() {
                               </div>
                             </div>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <div className="font-bold text-slate-700">
+                              المطلوبة: {v.requestedPlanCode || 'early_vendor'}
+                            </div>
+                          )}
+                          {v.planPaymentReference && (
+                            <div className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                              <CreditCard className="w-3 h-3" />
+                              <span>
+                                {v.planPaymentMethod === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}:{' '}
+                                {v.planPaymentReference}
+                              </span>
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-end">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedVendor(v)}
+                              className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-lg"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>التفاصيل والإيصال</span>
+                            </button>
                             {v.approvalStatus === 'pending' && (
                               <>
                                 <button
@@ -267,6 +295,203 @@ export default function AdminVendorsPage() {
               </table>
             </div>
           </div>
+
+          {/* Vendor Full Details & Payment Receipt Verification Modal */}
+          {selectedVendor && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+              <div className="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                      <Store className="w-5 h-5 text-teal-700" />
+                      <span>{selectedVendor.storeName.ar}</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      تاريخ التسجيل: {new Date(selectedVendor.createdAt).toLocaleString('ar-EG')} •{' '}
+                      <span dir="ltr">@{selectedVendor.slug}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVendor(null)}
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+                    aria-label="إغلاق"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Payment Verification Box */}
+                <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-extrabold text-sm text-amber-950 flex items-center gap-1.5">
+                      <CreditCard className="w-4 h-4 text-amber-700" />
+                      <span>التحقق من الباقة ودفع الاشتراك</span>
+                    </h3>
+                    <span className="text-xs font-bold bg-white border border-amber-200 px-2.5 py-0.5 rounded-full text-amber-900">
+                      الباقة المطلوبة: {selectedVendor.requestedPlanCode || 'early_vendor'}
+                    </span>
+                  </div>
+                  {selectedVendor.planPaymentReference ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="bg-white rounded-xl p-3 border border-amber-200 space-y-1">
+                        <div className="text-slate-500">طريقة الدفع:</div>
+                        <div className="font-extrabold text-slate-900">
+                          {selectedVendor.planPaymentMethod === 'instapay'
+                            ? 'إنستاباي (InstaPay)'
+                            : 'فودافون كاش (Vodafone Cash)'}
+                        </div>
+                        <div className="text-slate-500 pt-1">رقم عملية التحويل / رقم المحول:</div>
+                        <div className="font-mono font-extrabold text-sm text-teal-800" dir="ltr">
+                          {selectedVendor.planPaymentReference}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-xl p-3 border border-amber-200 space-y-2">
+                        <div className="text-slate-500">صورة إيصال التحويل:</div>
+                        {selectedVendor.planPaymentProofUrl ? (
+                          <a
+                            href={selectedVendor.planPaymentProofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block group"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={selectedVendor.planPaymentProofUrl}
+                              alt="إيصال التحويل"
+                              className="w-full h-32 object-cover rounded-lg border border-slate-200 group-hover:opacity-90"
+                            />
+                            <span className="text-[11px] font-bold text-teal-700 inline-flex items-center gap-1 mt-1">
+                              <ExternalLink className="w-3 h-3" />
+                              <span>فتح الإيصال بحجم كامل</span>
+                            </span>
+                          </a>
+                        ) : (
+                          <p className="text-xs text-slate-500">لم يرفع صورة إيصال (راجع رقم العملية على موبايلك).</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-amber-900">
+                      باقة مجانية تأسيسية (لا يتطلب تحويل مالي).
+                    </p>
+                  )}
+                </div>
+
+                {/* Owner & Store Full Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div className="font-extrabold text-slate-900 mb-1">بيانات صاحب المتجر</div>
+                    <div>الاسم: <span className="font-bold">{selectedVendor.ownerName}</span></div>
+                    <div>الإيميل: <span className="font-mono" dir="ltr">{selectedVendor.ownerEmail}</span></div>
+                    <div>الموبايل: <span className="font-mono font-bold" dir="ltr">{selectedVendor.phone}</span></div>
+                    <div>
+                      واتساب:{' '}
+                      <a
+                        href={`https://wa.me/${selectedVendor.whatsappNumber.replace(/[^\d]/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span dir="ltr">{selectedVendor.whatsappNumber}</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-teal-700" />
+                      <span>العنوان وسياسة الشحن</span>
+                    </div>
+                    <div>المحافظة: <span className="font-bold">{EGYPT_GOVERNORATE_LABELS_AR[selectedVendor.governorate]}</span></div>
+                    <div>العنوان: <span className="font-semibold">{selectedVendor.address}</span></div>
+                    <div className="inline-flex items-center gap-1 text-teal-800 font-bold">
+                      <Truck className="w-3.5 h-3.5" />
+                      <span>
+                        شحن التاجر: {selectedVendor.shippingPolicy.customShippingFee} ج.م (
+                        {selectedVendor.shippingPolicy.estimatedDeliveryTextAr})
+                      </span>
+                    </div>
+                    {selectedVendor.shippingPolicy.returnPolicyAr && (
+                      <div>الاستبدال: {selectedVendor.shippingPolicy.returnPolicyAr}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Documents & Stats */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div className="font-extrabold text-slate-900 flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5 text-teal-700" />
+                      <span>مستندات وروابط التحقق ({selectedVendor.businessDocuments.length})</span>
+                    </div>
+                    {selectedVendor.businessDocuments.length === 0 ? (
+                      <p className="text-slate-500">لم يرفق مستندات إضافية.</p>
+                    ) : (
+                      selectedVendor.businessDocuments.map((doc, idx) => (
+                        <a
+                          key={idx}
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 text-teal-700 font-bold hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>{doc.label}</span>
+                        </a>
+                      ))
+                    )}
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div className="font-extrabold text-slate-900">إحصائيات المتجر</div>
+                    <div>المشاهدات: <span className="font-bold">{selectedVendor.viewsCount}</span></div>
+                    <div>ضغطات واتساب: <span className="font-bold text-emerald-700">{selectedVendor.whatsappClicksCount}</span></div>
+                    <div>التقييم: <span className="font-bold">{selectedVendor.averageRating.toFixed(1)} ({selectedVendor.reviewCount})</span></div>
+                    <div className="text-[11px] text-slate-500">
+                      وافق على الشروط ({selectedVendor.acceptedTermsVersion}) في{' '}
+                      {new Date(selectedVendor.acceptedTermsAt).toLocaleDateString('ar-EG')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Decision Footer */}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                  {selectedVendor.approvalStatus === 'pending' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionVendor({ vendor: selectedVendor, action: 'reject' });
+                          setSelectedVendor(null);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                      >
+                        رفض الطلب
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionVendor({ vendor: selectedVendor, action: 'approve' });
+                          setSelectedVendor(null);
+                        }}
+                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                      >
+                        تأكيد الدفع وقبول التاجر ✓
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVendor(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
+                  >
+                    إغلاق
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Decision Confirmation Modal */}
           {actionVendor && (
