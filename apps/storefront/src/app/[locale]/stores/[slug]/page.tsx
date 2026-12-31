@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { MapPin, MessageCircle, Store, Truck } from 'lucide-react';
+import { MapPin, Store, Truck } from 'lucide-react';
 import {
   EGYPT_GOVERNORATE_LABELS_AR,
   pickLocalized,
@@ -10,6 +10,10 @@ import {
 import { apiGet, getPublicCategories } from '../../../../lib/api';
 import { StoreFooter, StoreHeader } from '../../../../components/StoreChrome';
 import { ProductCard } from '../../../../components/ProductCard';
+import {
+  VendorStoreReviewsSection,
+  VendorWhatsappButton,
+} from './VendorStoreReviewsSection';
 
 interface PublicStoreResponse {
   store: {
@@ -99,15 +103,11 @@ export default async function PublicVendorStorePage({
             </div>
           </div>
 
-          <a
+          <VendorWhatsappButton
+            slug={store.slug}
             href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm px-5 py-2.5 rounded-2xl shadow-lg shrink-0"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>{locale === 'ar' ? 'تواصل مع التاجر (واتساب)' : 'Chat on WhatsApp'}</span>
-          </a>
+            label={locale === 'ar' ? 'تواصل مع التاجر (واتساب)' : 'Chat on WhatsApp'}
+          />
         </section>
 
         {/* Store Products Grid */}
@@ -127,6 +127,8 @@ export default async function PublicVendorStorePage({
             </div>
           )}
         </section>
+
+        <VendorStoreReviewsSection slug={store.slug} locale={locale} />
       </main>
 
       <StoreFooter locale={locale} />

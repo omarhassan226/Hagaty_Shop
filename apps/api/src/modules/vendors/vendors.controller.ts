@@ -12,8 +12,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  adminCreateLedgerEntrySchema,
+  adminModerateReviewSchema,
   adminProductDecisionSchema,
   adminVendorDecisionSchema,
+  createVendorReviewSchema,
+  reportVendorReviewSchema,
   updateVendorStoreSchema,
   vendorCreateProductSchema,
   vendorUpdateOrderStatusSchema,
@@ -33,6 +37,7 @@ import {
 import { VendorsService } from './vendors.service';
 import { VendorProductsService } from './vendor-products.service';
 import { VendorOrdersService } from './vendor-orders.service';
+import { VendorFinanceService } from './vendor-finance.service';
 
 @Controller()
 export class VendorsController {
@@ -40,6 +45,7 @@ export class VendorsController {
     private readonly vendorsService: VendorsService,
     private readonly vendorProductsService: VendorProductsService,
     private readonly vendorOrdersService: VendorOrdersService,
+    private readonly vendorFinanceService: VendorFinanceService,
   ) {}
 
   // ==================== VENDOR PORTAL ENDPOINTS (STRICT TENANT ISOLATION) ====================
@@ -223,6 +229,113 @@ export class VendorsController {
   @Get('stores/:slug')
   getPublicStore(@Param('slug') slug: string) {
     return this.vendorsService.getPublicStoreBySlug(slug);
+  }
+
+  @Post('stores/:slug/whatsapp-click')
+  trackWhatsappClick(@Param('slug') slug: string) {
+    return this.vendorFinanceService.trackStoreWhatsappClick(slug);
+  }
+
+  @Get('stores/:slug/reviews')
+  listPublicStoreReviews(@Param('slug') slug: string) {
+    return this.vendorFinanceService.listPublicVendorReviews(slug);
+  }
+
+  @Post('stores/:slug/reviews')
+  createPublicStoreReview(@Param('slug') slug: string, @Body() body: unknown) {
+    const parsed = createVendorReviewSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'بيانات التقييم غير صالحة',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorFinanceService.createVendorReview(slug, parsed.data);
+  }
+
+  @Post('stores/reviews/:id/report')
+  reportStoreReview(@Param('id') id: string, @Body() body: unknown) {
+    const parsed = reportVendorReviewSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'اكتب سبب الإبلاغ',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorFinanceService.reportVendorReview(id, parsed.data.reason);
+  }
+
+  // ==================== VENDOR FINANCE & ANALYTICS ====================
+
+  @Get('vendor/finance')
+  @UseGuards(VendorAuthGuard)
+  getVendorFinance(@Req() req: VendorAuthenticatedRequest) {
+    return this.vendorFinanceService.getVendorFinanceSummary(req.vendorUser!.vendorId);
+  }
+
+  @Get('vendor/analytics')
+  @UseGuards(VendorAuthGuard)
+  getVendorAnalytics(@Req() req: VendorAuthenticatedRequest) {
+    return this.vendorFinanceService.getVendorAnalytics(req.vendorUser!.vendorId);
+  }
+
+  // ==================== ADMIN MARKETPLACE FINANCE & REVIEW MODERATION ====================
+
+  @Get('admin/marketplace/ledger')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('finance:read')
+  listAdminLedger(@Query('vendorId') vendorId?: string) {
+    return this.vendorFinanceService.adminListLedgerEntries(vendorId);
+  }
+
+  @Post('admin/marketplace/ledger')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('finance:write')
+  createAdminLedgerEntry(
+    @Body() body: unknown,
+    @Req() req: AdminAuthenticatedRequest,
+  ) {
+    const parsed = adminCreateLedgerEntrySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'بيانات القيد المالي غير صالحة',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorFinanceService.adminCreateLedgerEntry(req.adminUser!, parsed.data);
+  }
+
+  @Get('admin/marketplace/flagged-reviews')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('vendors:read')
+  listFlaggedVendorReviews() {
+    return this.vendorFinanceService.adminListFlaggedReviews();
+  }
+
+  @Patch('admin/marketplace/reviews/:id/moderate')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('vendors:approve')
+  moderateVendorReview(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: AdminAuthenticatedRequest,
+  ) {
+    const parsed = adminModerateReviewSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        'قرار المراجعة غير صالح',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorFinanceService.adminModerateReview(
+      id,
+      req.adminUser!,
+      parsed.data.action,
+    );
   }
 
   // ==================== ADMIN VENDOR GOVERNANCE ENDPOINTS ====================

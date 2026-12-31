@@ -1139,3 +1139,61 @@ export interface AuthVendorProfile {
   approvalStatus: VendorApprovalStatus;
   storeStatus: VendorStoreStatus;
 }
+
+export interface VendorLedgerEntryDto {
+  id: string;
+  vendorId: string;
+  vendorStoreName?: string;
+  entryType: 'subscription_fee' | 'order_commission' | 'payout_settlement' | 'refund_adjustment';
+  status: 'pending' | 'paid' | 'settled' | 'refunded';
+  amountEgp: number;
+  currency: string;
+  invoiceNumber?: string;
+  vendorOrderId?: string;
+  subscriptionId?: string;
+  descriptionAr: string;
+  paymentReference?: string;
+  settledAt?: string;
+  createdAt: string;
+}
+
+export interface VendorFinanceSummaryDto {
+  subscriptionTotalPaidEgp: number;
+  subscriptionPendingEgp: number;
+  commissionTotalEgp: number;
+  commissionPendingEgp: number;
+  payoutsSettledEgp: number;
+  refundAdjustmentsEgp: number;
+  entries: VendorLedgerEntryDto[];
+}
+
+export interface VendorAnalyticsDto {
+  viewsCount: number;
+  whatsappClicksCount: number;
+  productsCount: number;
+  publishedProductsCount: number;
+  ordersCount: number;
+  deliveredOrdersCount: number;
+  grossRevenueEgp: number;
+  averageRating: number;
+  reviewCount: number;
+  topProducts: Array<{
+    id: string;
+    nameAr: string;
+    slug: string;
+    viewCount: number;
+    salesCount: number;
+    stockQuantity: number;
+  }>;
+}
+
+export interface PublicVendorReviewDto {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  status: 'published' | 'flagged' | 'hidden';
+  flagCount?: number;
+  createdAt: string;
+}

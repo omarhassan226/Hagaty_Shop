@@ -704,3 +704,40 @@ export const vendorUpdateOrderStatusSchema = z
     reason: z.string().trim().max(500).optional(),
   })
   .strict();
+
+export const createVendorReviewSchema = z
+  .object({
+    reviewerName: z.string().trim().min(2, 'اكتب اسمك').max(80),
+    reviewerPhone: egyptianPhoneSchema,
+    rating: z.coerce.number().int().min(1).max(5),
+    comment: z.string().trim().min(5, 'اكتب تقييمًا لا يقل عن 5 أحرف').max(800),
+  })
+  .strict();
+
+export const reportVendorReviewSchema = z
+  .object({
+    reason: z.string().trim().min(5, 'اكتب سبب الإبلاغ').max(300),
+  })
+  .strict();
+
+export const adminCreateLedgerEntrySchema = z
+  .object({
+    vendorId: z.string().trim().min(1),
+    entryType: z.enum([
+      'subscription_fee',
+      'order_commission',
+      'payout_settlement',
+      'refund_adjustment',
+    ]),
+    status: z.enum(['pending', 'paid', 'settled', 'refunded']).default('paid'),
+    amountEgp: z.coerce.number(),
+    descriptionAr: z.string().trim().min(3).max(300),
+    paymentReference: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+export const adminModerateReviewSchema = z
+  .object({
+    action: z.enum(['approve', 'hide']),
+  })
+  .strict();
