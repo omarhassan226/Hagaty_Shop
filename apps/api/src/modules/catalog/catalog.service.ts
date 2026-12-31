@@ -17,11 +17,13 @@ import {
   NewsletterSubscriberDocument,
 } from '../../schemas/newsletter-subscriber.schema';
 import { Order, OrderDocument } from '../../schemas/order.schema';
+import { Vendor, VendorDocument } from '../../schemas/vendor.schema';
 import type {
   ContactMessageDto,
   ProductReviewDto,
   ProductReviewsSummaryDto,
   ProductSortOption,
+  PublicProductVendorSummaryDto,
   StockAlertSummaryItemDto,
   StockFilterOption,
 } from '@hagaty/shared-types';
@@ -66,6 +68,7 @@ export class CatalogService {
     private readonly newsletterModel: Model<NewsletterSubscriberDocument>,
     @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() @InjectModel(Vendor.name) private readonly vendorModel?: Model<VendorDocument>,
   ) {}
 
   // ==================== PUBLIC STOREFRONT ====================
@@ -100,7 +103,26 @@ export class CatalogService {
   async listPublicProducts(query: ProductListQuery) {
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(50, Math.max(1, query.limit ?? 20));
-    const filter: FilterQuery<ProductDocument> = { status: 'published' };
+    const filter: FilterQuery<ProductDocument> = {
+      status: 'published',
+      approvalStatus: { $nin: ['pending_review', 'rejected'] },
+    };
+
+    // Hide products belonging to suspended/rejected vendors automatically
+    if (this.vendorModel) {
+      const inactiveVendors = await this.vendorModel
+        .find({
+          $or: [
+            { approvalStatus: { $ne: 'approved' } },
+            { storeStatus: { $ne: 'active' } },
+          ],
+        })
+        .select('_id')
+        .exec();
+      if (inactiveVendors.length > 0) {
+        filter.vendorId = { $nin: inactiveVendors.map((v) => v._id) };
+      }
+    }
 
     if (query.categorySlug) {
       const cat = await this.categoryModel
@@ -209,7 +231,7 @@ export class CatalogService {
     ]);
 
     return {
-      items: docs.map(toPublicProduct),
+      items: docs.map((doc) => toPublicProduct(doc)),
       counts: {
         all: allCount,
         inStock: inStockCount,
@@ -227,7 +249,11 @@ export class CatalogService {
   async getPublicProductBySlug(slug: string) {
     const normalized = slug.toLowerCase();
     const doc = await this.productModel
-      .findOne({ slug: normalized, status: 'published' })
+      .findOne({
+        slug: normalized,
+        status: 'published',
+        approvalStatus: { $nin: ['pending_review', 'rejected'] },
+      })
       .exec();
 
     if (!doc) {
@@ -240,6 +266,28 @@ export class CatalogService {
       throw new AppException('NOT_FOUND', 'المنتج غير موجود', HttpStatus.NOT_FOUND);
     }
 
+    let vendorSummary: PublicProductVendorSummaryDto | null = null;
+    if (doc.ownerType === 'vendor' && doc.vendorId && this.vendorModel) {
+      const vendor = await this.vendorModel.findById(doc.vendorId).exec();
+      if (!vendor || vendor.approvalStatus !== 'approved' || vendor.storeStatus !== 'active') {
+        throw new AppException('NOT_FOUND', 'المنتج غير متاح حاليًا', HttpStatus.NOT_FOUND);
+      }
+      vendorSummary = {
+        id: vendor._id.toString(),
+        storeName: vendor.storeName,
+        slug: vendor.slug,
+        governorate: vendor.governorate,
+        logoUrl: vendor.logoUrl,
+        whatsappNumber: vendor.whatsappNumber,
+        shippingFee: vendor.shippingPolicy?.customShippingFee ?? 55,
+        estimatedDeliveryTextAr:
+          vendor.shippingPolicy?.estimatedDeliveryTextAr ?? 'خلال 1 إلى 3 أيام عمل',
+        returnPolicyAr: vendor.shippingPolicy?.returnPolicyAr,
+        averageRating: vendor.averageRating ?? 0,
+        reviewCount: vendor.reviewCount ?? 0,
+      };
+    }
+
     // Increment real popularity view counter without blocking response
     void this.productModel.updateOne({ _id: doc._id }, { $inc: { viewCount: 1 } }).exec();
 
@@ -247,6 +295,7 @@ export class CatalogService {
       .find({
         _id: { $ne: doc._id },
         status: 'published',
+        approvalStatus: { $nin: ['pending_review', 'rejected'] },
         categoryIds: { $in: doc.categoryIds },
       })
       .sort({ isFeatured: -1, createdAt: -1 })
@@ -254,8 +303,8 @@ export class CatalogService {
       .exec();
 
     return {
-      product: toPublicProduct(doc),
-      relatedProducts: relatedDocs.map(toPublicProduct),
+      product: toPublicProduct(doc, vendorSummary),
+      relatedProducts: relatedDocs.map((p) => toPublicProduct(p)),
     };
   }
 

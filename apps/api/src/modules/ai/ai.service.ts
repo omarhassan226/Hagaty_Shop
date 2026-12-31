@@ -80,7 +80,7 @@ export class AiService {
       this.settingsModel.findOne({ singletonKey: 'default' }).exec(),
     ]);
 
-    const publicProducts = productDocs.map(toPublicProduct);
+    const publicProducts = productDocs.map((doc) => toPublicProduct(doc));
     const productById = new Map<string, PublicProductDto>(
       publicProducts.map((p) => [p.id, p]),
     );

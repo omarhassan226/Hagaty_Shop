@@ -1,15 +1,23 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Param,
   Patch,
+  Post,
   Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { adminVendorDecisionSchema, updateVendorStoreSchema } from '@hagaty/validation';
+import {
+  adminProductDecisionSchema,
+  adminVendorDecisionSchema,
+  updateVendorStoreSchema,
+  vendorCreateProductSchema,
+  vendorUpdateProductSchema,
+} from '@hagaty/validation';
 import { AppException } from '../../common/filters/http-exception.filter';
 import {
   AdminAuthGuard,
@@ -22,10 +30,14 @@ import {
   type VendorAuthenticatedRequest,
 } from './vendor-auth.guard';
 import { VendorsService } from './vendors.service';
+import { VendorProductsService } from './vendor-products.service';
 
 @Controller()
 export class VendorsController {
-  constructor(private readonly vendorsService: VendorsService) {}
+  constructor(
+    private readonly vendorsService: VendorsService,
+    private readonly vendorProductsService: VendorProductsService,
+  ) {}
 
   // ==================== VENDOR PORTAL ENDPOINTS (STRICT TENANT ISOLATION) ====================
 
@@ -70,6 +82,109 @@ export class VendorsController {
       vendorId: req.vendorUser!.vendorId,
       approvalStatus: req.vendorUser!.approvalStatus,
     };
+  }
+
+  // --- Vendor Products CRUD (Strict Tenant Isolation + Approved-Only Creation) ---
+
+  @Get('vendor/products')
+  @UseGuards(VendorAuthGuard)
+  listVendorProducts(@Req() req: VendorAuthenticatedRequest) {
+    return this.vendorProductsService.listVendorProducts(req.vendorUser!.vendorId);
+  }
+
+  @Post('vendor/products')
+  @UseGuards(VendorAuthGuard)
+  @RequireApprovedVendor()
+  createVendorProduct(
+    @Req() req: VendorAuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    const parsed = vendorCreateProductSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'بيانات المنتج غير صالحة',
+        HttpStatus.BAD_REQUEST,
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+      );
+    }
+    return this.vendorProductsService.createVendorProduct(
+      req.vendorUser!.vendorId,
+      req.vendorUser!.userId,
+      parsed.data,
+    );
+  }
+
+  @Patch('vendor/products/:id')
+  @UseGuards(VendorAuthGuard)
+  @RequireApprovedVendor()
+  updateVendorProduct(
+    @Req() req: VendorAuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = vendorUpdateProductSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'بيانات التعديل غير صالحة',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorProductsService.updateVendorProduct(
+      req.vendorUser!.vendorId,
+      req.vendorUser!.userId,
+      id,
+      parsed.data,
+    );
+  }
+
+  @Delete('vendor/products/:id')
+  @UseGuards(VendorAuthGuard)
+  deleteVendorProduct(
+    @Req() req: VendorAuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.vendorProductsService.deleteVendorProduct(
+      req.vendorUser!.vendorId,
+      req.vendorUser!.userId,
+      id,
+    );
+  }
+
+  // ==================== ADMIN PRODUCT APPROVAL QUEUE ====================
+
+  @Get('admin/product-approvals')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('catalog:write')
+  listAdminProductApprovals() {
+    return this.vendorProductsService.listAdminProductApprovals();
+  }
+
+  @Patch('admin/products/:id/decision')
+  @UseGuards(AdminAuthGuard)
+  @RequirePermissions('catalog:write')
+  decideAdminProduct(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: AdminAuthenticatedRequest,
+  ) {
+    const parsed = adminProductDecisionSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message || 'قرار المراجعة غير صالح',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.vendorProductsService.decideAdminProduct(id, req.adminUser!, parsed.data);
+  }
+
+  // ==================== PUBLIC VENDOR STOREFRONT PAGE ====================
+
+  @Get('stores/:slug')
+  getPublicStore(@Param('slug') slug: string) {
+    return this.vendorsService.getPublicStoreBySlug(slug);
   }
 
   // ==================== ADMIN VENDOR GOVERNANCE ENDPOINTS ====================

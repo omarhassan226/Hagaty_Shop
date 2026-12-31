@@ -45,6 +45,15 @@ export class ProductSpecSubdoc {
   value: LocalizedTextSubdoc;
 }
 
+@Schema({ _id: false })
+export class PricingTierSubdoc {
+  @Prop({ type: Number, required: true, min: 2 })
+  minQty: number;
+
+  @Prop({ type: Number, required: true, min: 0 })
+  unitPrice: number;
+}
+
 @Schema()
 export class ProductVariantSubdoc {
   _id?: Types.ObjectId;
@@ -67,6 +76,9 @@ export class ProductVariantSubdoc {
   @Prop({ type: Number, min: 0, select: false })
   costPriceOverride?: number;
 
+  @Prop({ type: [PricingTierSubdoc], default: [] })
+  pricingTiers?: PricingTierSubdoc[];
+
   @Prop({ type: Number, required: true, min: 0, default: 0 })
   stockQuantity: number;
 
@@ -87,6 +99,18 @@ export class Product {
 
   @Prop({ type: String, required: true, unique: true, uppercase: true, trim: true })
   sku: string;
+
+  /** Explicit platform vs vendor ownership — existing platform products default safely to 'platform' */
+  @Prop({
+    type: String,
+    enum: ['platform', 'vendor'],
+    default: 'platform',
+    index: true,
+  })
+  ownerType: 'platform' | 'vendor';
+
+  @Prop({ type: Types.ObjectId, ref: 'Vendor', index: true })
+  vendorId?: Types.ObjectId;
 
   @Prop({ type: [Types.ObjectId], ref: 'Category', default: [] })
   categoryIds: Types.ObjectId[];
@@ -125,6 +149,12 @@ export class Product {
   @Prop({ type: Number, min: 0 })
   compareAtPrice?: number;
 
+  @Prop({ type: [PricingTierSubdoc], default: [] })
+  pricingTiers: PricingTierSubdoc[];
+
+  @Prop({ type: String, enum: ['product', 'variant'], default: 'product' })
+  wholesaleScope: 'product' | 'variant';
+
   @Prop({ type: String, default: 'EGP' })
   currency: string;
 
@@ -143,6 +173,36 @@ export class Product {
     default: 'draft',
   })
   status: 'draft' | 'published' | 'archived';
+
+  @Prop({
+    type: String,
+    enum: ['approved', 'pending_review', 'rejected'],
+    default: 'approved',
+    index: true,
+  })
+  approvalStatus: 'approved' | 'pending_review' | 'rejected';
+
+  @Prop({ type: String, trim: true })
+  rejectionReason?: string;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  approvedBy?: Types.ObjectId;
+
+  @Prop({ type: Date })
+  approvedAt?: Date;
+
+  /**
+   * Zero-downtime revision buffer: when a vendor edits sensitive fields of an already-published
+   * product, the approved live version stays visible to customers until Admin approves or rejects.
+   */
+  @Prop({ type: Boolean, default: false, index: true })
+  hasPendingRevision: boolean;
+
+  @Prop({ type: Object })
+  pendingRevision?: {
+    data: Record<string, unknown>;
+    submittedAt: Date;
+  };
 
   @Prop({ type: Boolean, default: false })
   isFeatured: boolean;

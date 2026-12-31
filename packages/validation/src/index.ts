@@ -604,3 +604,87 @@ export const adminVendorDecisionSchema = z.object({
   reason: z.string().trim().max(500).optional(),
   activateStore: z.boolean().optional(),
 });
+
+// --- Phase 6 (Phase 2: Vendor Products, Tiered Wholesale Pricing & Approval Queue) ---
+
+export const pricingTierSchema = z.object({
+  minQty: z.coerce.number().int().min(2, 'أقل كمية للجملة يجب أن تكون 2 فأكثر').max(10000),
+  unitPrice: z.coerce.number().min(1, 'سعر الوحدة يجب أن يكون أكبر من 0'),
+});
+
+export const vendorCreateProductSchema = z
+  .object({
+    name: localizedTextSchema,
+    sku: z.string().trim().min(2).max(40).toUpperCase().optional(),
+    categoryIds: z.array(z.string().min(1)).default([]),
+    shortDescription: optionalLocalizedTextSchema,
+    description: optionalLocalizedTextSchema,
+    benefitsAr: z.array(z.string().trim().min(1)).default([]),
+    benefitsEn: z.array(z.string().trim().min(1)).default([]),
+    specifications: z
+      .array(
+        z.object({
+          key: localizedTextSchema,
+          value: localizedTextSchema,
+        }),
+      )
+      .default([]),
+    images: z
+      .array(
+        z.object({
+          url: z.string().trim().url('رابط الصورة غير صالح'),
+          altAr: z.string().optional(),
+          altEn: z.string().optional(),
+        }),
+      )
+      .min(1, 'يجب إضافة صورة واحدة على الأقل للمنتج')
+      .max(8),
+    basePrice: z.coerce.number().min(1, 'سعر القطاعي مطلوب'),
+    compareAtPrice: z.coerce.number().min(0).optional(),
+    pricingTiers: z.array(pricingTierSchema).max(6).default([]),
+    wholesaleScope: z.enum(['product', 'variant']).default('product'),
+    stockQuantity: z.coerce.number().int().min(0).default(0),
+    tags: z.array(z.string().trim().min(1)).default([]),
+  })
+  .strict();
+
+export const vendorUpdateProductSchema = z
+  .object({
+    name: localizedTextSchema.optional(),
+    categoryIds: z.array(z.string().min(1)).optional(),
+    shortDescription: optionalLocalizedTextSchema,
+    description: optionalLocalizedTextSchema,
+    benefitsAr: z.array(z.string().trim().min(1)).optional(),
+    benefitsEn: z.array(z.string().trim().min(1)).optional(),
+    specifications: z
+      .array(
+        z.object({
+          key: localizedTextSchema,
+          value: localizedTextSchema,
+        }),
+      )
+      .optional(),
+    images: z
+      .array(
+        z.object({
+          url: z.string().trim().url('رابط الصورة غير صالح'),
+          altAr: z.string().optional(),
+          altEn: z.string().optional(),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .optional(),
+    basePrice: z.coerce.number().min(1).optional(),
+    compareAtPrice: z.coerce.number().min(0).optional(),
+    pricingTiers: z.array(pricingTierSchema).max(6).optional(),
+    wholesaleScope: z.enum(['product', 'variant']).optional(),
+    stockQuantity: z.coerce.number().int().min(0).optional(),
+    tags: z.array(z.string().trim().min(1)).optional(),
+  })
+  .strict();
+
+export const adminProductDecisionSchema = z.object({
+  action: z.enum(['approve', 'reject']),
+  reason: z.string().trim().max(500).optional(),
+});

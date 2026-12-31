@@ -46,6 +46,40 @@ export interface PublicCategoryDto {
   seoDescription?: LocalizedText;
 }
 
+export interface PricingTierDto {
+  minQty: number;
+  unitPrice: number;
+}
+
+/**
+ * Deterministic server & client tiered wholesale unit-price resolver.
+ * Variant-level tiers override product-level tiers when provided; otherwise inherit product tiers.
+ */
+export function computeTieredUnitPrice(
+  baseUnitPrice: number,
+  quantity: number,
+  productTiers: readonly PricingTierDto[] = [],
+  variantTiers?: readonly PricingTierDto[],
+): { unitPrice: number; appliedTierMinQty?: number } {
+  const activeTiers =
+    variantTiers && variantTiers.length > 0 ? variantTiers : productTiers;
+  if (!activeTiers || activeTiers.length === 0 || quantity <= 0) {
+    return { unitPrice: baseUnitPrice };
+  }
+
+  let best: PricingTierDto | null = null;
+  for (const tier of activeTiers) {
+    if (quantity >= tier.minQty && (!best || tier.minQty > best.minQty)) {
+      best = tier;
+    }
+  }
+
+  if (best && best.unitPrice >= 0 && best.unitPrice < baseUnitPrice) {
+    return { unitPrice: best.unitPrice, appliedTierMinQty: best.minQty };
+  }
+  return { unitPrice: baseUnitPrice };
+}
+
 export interface PublicProductVariantDto {
   id: string;
   sku: string;
@@ -53,10 +87,25 @@ export interface PublicProductVariantDto {
   labelEn?: string;
   attributes: Record<string, string>;
   priceOverride?: number;
+  pricingTiers?: PricingTierDto[];
   stockQuantity: number;
   inStock: boolean;
   imageUrl?: string;
   isActive: boolean;
+}
+
+export interface PublicProductVendorSummaryDto {
+  id: string;
+  storeName: LocalizedText;
+  slug: string;
+  governorate: EgyptGovernorate;
+  logoUrl?: string;
+  whatsappNumber: string;
+  shippingFee: number;
+  estimatedDeliveryTextAr: string;
+  returnPolicyAr?: string;
+  averageRating: number;
+  reviewCount: number;
 }
 
 export interface PublicProductDto {
@@ -64,6 +113,9 @@ export interface PublicProductDto {
   name: LocalizedText;
   slug: string;
   sku: string;
+  ownerType?: 'platform' | 'vendor';
+  vendorId?: string;
+  vendor?: PublicProductVendorSummaryDto | null;
   categoryIds: string[];
   shortDescription?: LocalizedText;
   description?: LocalizedText;
@@ -75,11 +127,16 @@ export interface PublicProductDto {
   variants: PublicProductVariantDto[];
   basePrice: number;
   compareAtPrice?: number;
+  pricingTiers?: PricingTierDto[];
+  wholesaleScope?: 'product' | 'variant';
   currency: string;
   stockQuantity: number;
   inStock: boolean;
   tags: string[];
   status: CatalogStatus;
+  approvalStatus?: 'approved' | 'pending_review' | 'rejected';
+  hasPendingRevision?: boolean;
+  rejectionReason?: string;
   isFeatured: boolean;
   averageRating?: number;
   reviewCount?: number;

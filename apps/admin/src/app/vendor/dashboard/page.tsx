@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -93,14 +94,22 @@ export default function VendorDashboardPage() {
           <HagatyBrandMark className="w-8 h-8" />
           <span>بوابة التاجر — {profile.storeName.ar}</span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-800 hover:bg-rose-700 px-3 py-1.5 rounded-lg transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>تسجيل الخروج</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/vendor/products"
+            className="text-xs font-bold bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            إدارة منتجاتي
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-800 hover:bg-rose-700 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>تسجيل الخروج</span>
+          </button>
+        </div>
       </header>
 
       <main className="max-w-4xl mx-auto p-4 sm:p-8 space-y-6">

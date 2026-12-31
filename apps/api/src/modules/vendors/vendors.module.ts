@@ -5,6 +5,7 @@ import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { User, UserSchema } from '../../schemas/user.schema';
 import { Vendor, VendorSchema } from '../../schemas/vendor.schema';
+import { Product, ProductSchema } from '../../schemas/product.schema';
 import {
   RefreshSession,
   RefreshSessionSchema,
@@ -20,6 +21,7 @@ import {
 import { AuditLog, AuditLogSchema } from '../../schemas/audit-log.schema';
 import { VendorAuthGuard } from './vendor-auth.guard';
 import { VendorsService } from './vendors.service';
+import { VendorProductsService } from './vendor-products.service';
 import { VendorAuthController } from './vendor-auth.controller';
 import { VendorsController } from './vendors.controller';
 
@@ -31,6 +33,7 @@ import { VendorsController } from './vendors.controller';
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: Vendor.name, schema: VendorSchema },
+      { name: Product.name, schema: ProductSchema },
       { name: RefreshSession.name, schema: RefreshSessionSchema },
       { name: SubscriptionPlan.name, schema: SubscriptionPlanSchema },
       { name: VendorSubscription.name, schema: VendorSubscriptionSchema },
@@ -38,7 +41,7 @@ import { VendorsController } from './vendors.controller';
     ]),
   ],
   controllers: [VendorAuthController, VendorsController],
-  providers: [VendorAuthGuard, VendorsService],
-  exports: [VendorAuthGuard, VendorsService],
+  providers: [VendorAuthGuard, VendorsService, VendorProductsService],
+  exports: [VendorAuthGuard, VendorsService, VendorProductsService],
 })
 export class VendorsModule {}

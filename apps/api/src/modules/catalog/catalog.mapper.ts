@@ -4,6 +4,7 @@ import type {
   PublicBundleDto,
   PublicCategoryDto,
   PublicProductDto,
+  PublicProductVendorSummaryDto,
 } from '@hagaty/shared-types';
 import type { CategoryDocument } from '../../schemas/category.schema';
 import type { ProductDocument } from '../../schemas/product.schema';
@@ -36,13 +37,19 @@ export function computeProductTotalStock(doc: ProductDocument): number {
 /**
  * Strictly strips costPrice and costPriceOverride for public storefront responses.
  */
-export function toPublicProduct(doc: ProductDocument): PublicProductDto {
+export function toPublicProduct(
+  doc: ProductDocument,
+  vendor?: PublicProductVendorSummaryDto | null,
+): PublicProductDto {
   const totalStock = computeProductTotalStock(doc);
   return {
     id: doc._id.toString(),
     name: doc.name,
     slug: doc.slug,
     sku: doc.sku,
+    ownerType: doc.ownerType ?? 'platform',
+    vendorId: doc.vendorId?.toString(),
+    vendor: vendor ?? null,
     categoryIds: doc.categoryIds.map((id) => id.toString()),
     shortDescription: doc.shortDescription,
     description: doc.description,
@@ -68,6 +75,7 @@ export function toPublicProduct(doc: ProductDocument): PublicProductDto {
         labelEn: v.labelEn,
         attributes: v.attributes ?? {},
         priceOverride: v.priceOverride,
+        pricingTiers: v.pricingTiers ?? [],
         stockQuantity: v.stockQuantity,
         inStock: v.stockQuantity > 0,
         imageUrl: v.imageUrl,
@@ -78,11 +86,15 @@ export function toPublicProduct(doc: ProductDocument): PublicProductDto {
       doc.compareAtPrice && doc.compareAtPrice > doc.basePrice
         ? doc.compareAtPrice
         : undefined,
+    pricingTiers: doc.pricingTiers ?? [],
+    wholesaleScope: doc.wholesaleScope ?? 'product',
     currency: doc.currency || 'EGP',
     stockQuantity: totalStock,
     inStock: totalStock > 0,
     tags: doc.tags ?? [],
     status: doc.status,
+    approvalStatus: doc.approvalStatus ?? 'approved',
+    hasPendingRevision: Boolean(doc.hasPendingRevision),
     isFeatured: doc.isFeatured,
     averageRating: doc.averageRating ?? 0,
     reviewCount: doc.reviewCount ?? 0,

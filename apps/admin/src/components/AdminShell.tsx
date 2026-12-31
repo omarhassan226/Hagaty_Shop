@@ -138,6 +138,11 @@ export function AdminShell({
       label: locale === 'ar' ? 'إدارة التجار (Marketplace)' : 'Vendors & Onboarding',
       Icon: Store,
     },
+    {
+      href: '/product-approvals',
+      label: locale === 'ar' ? 'مراجعة منتجات التجار' : 'Product Approvals',
+      Icon: ClipboardList,
+    },
     { href: '/customers', label: t.customers, Icon: Users },
     { href: '/inventory', label: t.inventory, Icon: ClipboardList },
     { href: '/products', label: t.products, Icon: Package },

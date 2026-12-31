@@ -17,6 +17,8 @@ import { AppException } from '../../common/filters/http-exception.filter';
 import { getVendorJwtSecrets } from '../../config/env';
 import { User, UserDocument } from '../../schemas/user.schema';
 import { Vendor, VendorDocument } from '../../schemas/vendor.schema';
+import { Product, ProductDocument } from '../../schemas/product.schema';
+import { toPublicProduct } from '../catalog/catalog.mapper';
 import {
   RefreshSession,
   RefreshSessionDocument,
@@ -65,6 +67,7 @@ export class VendorsService {
     private readonly jwtService: JwtService,
     @Optional() private readonly realtimeService?: RealtimeService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() @InjectModel(Product.name) private readonly productModel?: Model<ProductDocument>,
   ) {}
 
   // ==================== SUBSCRIPTION PLANS ====================
@@ -752,6 +755,62 @@ export class VendorsService {
     }
 
     return this.getAdminVendorDetail(vendor._id.toString());
+  }
+
+  // ==================== PUBLIC VENDOR STORE PAGE ====================
+
+  async getPublicStoreBySlug(slug: string) {
+    const vendor = await this.vendorModel
+      .findOne({
+        slug: slug.toLowerCase().trim(),
+        approvalStatus: 'approved',
+        storeStatus: 'active',
+      })
+      .exec();
+
+    if (!vendor) {
+      throw new AppException('NOT_FOUND', 'المتجر غير موجود أو غير متاح حاليًا', HttpStatus.NOT_FOUND);
+    }
+
+    void this.vendorModel.updateOne({ _id: vendor._id }, { $inc: { viewsCount: 1 } }).exec();
+
+    const products = this.productModel
+      ? await this.productModel
+          .find({
+            ownerType: 'vendor',
+            vendorId: vendor._id,
+            status: 'published',
+            approvalStatus: { $nin: ['pending_review', 'rejected'] },
+          })
+          .sort({ isFeatured: -1, createdAt: -1 })
+          .limit(60)
+          .exec()
+      : [];
+
+    const vendorSummary = {
+      id: vendor._id.toString(),
+      storeName: vendor.storeName,
+      slug: vendor.slug,
+      governorate: vendor.governorate,
+      logoUrl: vendor.logoUrl,
+      whatsappNumber: vendor.whatsappNumber,
+      shippingFee: vendor.shippingPolicy?.customShippingFee ?? 55,
+      estimatedDeliveryTextAr:
+        vendor.shippingPolicy?.estimatedDeliveryTextAr ?? 'خلال 1 إلى 3 أيام عمل',
+      returnPolicyAr: vendor.shippingPolicy?.returnPolicyAr,
+      averageRating: vendor.averageRating ?? 0,
+      reviewCount: vendor.reviewCount ?? 0,
+    };
+
+    return {
+      store: {
+        ...vendorSummary,
+        description: vendor.description,
+        bannerUrl: vendor.bannerUrl,
+        address: vendor.address,
+      },
+      products: products.map((p) => toPublicProduct(p, vendorSummary)),
+    };
   }
 
   // ==================== HELPERS ====================
