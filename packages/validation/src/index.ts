@@ -562,6 +562,7 @@ export const vendorRegisterSchema = z.object({
   customShippingFee: z.coerce.number().min(0, 'سعر الشحن لا يمكن أن يكون سالبًا').max(2000).default(55),
   estimatedDeliveryTextAr: z.string().trim().min(2).max(120).default('خلال 1 إلى 3 أيام عمل'),
   returnPolicyAr: z.string().trim().max(500).optional(),
+  requestedPlanCode: z.string().trim().max(40).default('early_vendor'),
   businessDocuments: z.array(vendorDocumentSchema).max(5).default([]),
   acceptedTerms: z.literal(true, {
     errorMap: () => ({ message: 'يجب الموافقة على شروط الاستخدام وسياسة البيع على منصة حاجاتي' }),

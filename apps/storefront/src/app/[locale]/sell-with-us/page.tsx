@@ -30,6 +30,7 @@ export default function SellWithUsPage() {
   const locale: Locale = params?.locale === 'en' ? 'en' : 'ar';
 
   const [plans, setPlans] = useState<SubscriptionPlanDto[]>([]);
+  const [selectedPlanCode, setSelectedPlanCode] = useState<string>('early_vendor');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -99,6 +100,7 @@ export default function SellWithUsPage() {
           customShippingFee: Number(customShippingFee) || 0,
           estimatedDeliveryTextAr,
           returnPolicyAr: returnPolicyAr.trim() || undefined,
+          requestedPlanCode: selectedPlanCode,
           businessDocuments,
           acceptedTerms: true,
         }),
@@ -154,38 +156,60 @@ export default function SellWithUsPage() {
           </div>
         </section>
 
-        {/* Subscription Plans */}
+        {/* Subscription Plans (Interactive Selection) */}
         {plans.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-ink">
-              {locale === 'ar' ? 'باقات التجار المتاحة' : 'Vendor Plans'}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-ink">
+                {locale === 'ar' ? 'اختر باقة متجرك المناسبة' : 'Choose Your Vendor Plan'}
+              </h2>
+              <span className="text-xs text-ink-muted">
+                {locale === 'ar'
+                  ? 'اضغط على أي باقة لاختيارها قبل إرسال الطلب'
+                  : 'Click any plan to select it for your store'}
+              </span>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {plans.map((p) => (
-                <div
-                  key={p.id}
-                  className={`rounded-2xl border p-4 bg-surface space-y-2 ${
-                    p.code === 'early_vendor' ? 'border-brand-primary ring-2 ring-teal-500/15' : 'border-line'
-                  }`}
-                >
-                  <div className="font-bold text-sm text-ink">{pickLocalized(p.name, locale)}</div>
-                  <div className="text-2xl font-extrabold text-brand-primary">
-                    {p.monthlyPriceEgp === 0
-                      ? locale === 'ar'
-                        ? 'مجاني'
-                        : 'Free'
-                      : `${p.monthlyPriceEgp} ${locale === 'ar' ? 'ج.م / شهريًا' : 'EGP / mo'}`}
-                  </div>
-                  <div className="text-xs font-semibold text-slate-600">
-                    {locale === 'ar' ? `حتى ${p.maxProducts} منتج` : `Up to ${p.maxProducts} products`}
-                  </div>
-                  {p.description && (
-                    <p className="text-xs text-ink-muted leading-relaxed">
-                      {pickLocalized(p.description, locale)}
-                    </p>
-                  )}
-                </div>
-              ))}
+              {plans.map((p) => {
+                const isSelected = selectedPlanCode === p.code;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedPlanCode(p.code)}
+                    className={`text-start rounded-2xl border p-4 space-y-2 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-brand-primary bg-teal-50/70 ring-2 ring-teal-600/30 shadow-md'
+                        : 'border-line bg-surface hover:border-teal-400 hover:shadow-sm'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-bold text-sm text-ink">{pickLocalized(p.name, locale)}</div>
+                      {isSelected && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-brand-primary text-white px-2 py-0.5 rounded-full shrink-0">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>{locale === 'ar' ? 'مختارة' : 'Selected'}</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-2xl font-extrabold text-brand-primary">
+                      {p.monthlyPriceEgp === 0
+                        ? locale === 'ar'
+                          ? 'مجاني'
+                          : 'Free'
+                        : `${p.monthlyPriceEgp} ${locale === 'ar' ? 'ج.م / شهريًا' : 'EGP / mo'}`}
+                    </div>
+                    <div className="text-xs font-semibold text-slate-600">
+                      {locale === 'ar' ? `حتى ${p.maxProducts} منتج` : `Up to ${p.maxProducts} products`}
+                    </div>
+                    {p.description && (
+                      <p className="text-xs text-ink-muted leading-relaxed">
+                        {pickLocalized(p.description, locale)}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </section>
         )}
@@ -225,10 +249,21 @@ export default function SellWithUsPage() {
             className="bg-surface border border-line rounded-3xl p-6 sm:p-8 space-y-6"
           >
             <div className="flex items-center justify-between flex-wrap gap-2 border-b border-line pb-4">
-              <h2 className="text-lg font-bold text-ink inline-flex items-center gap-2">
-                <Store className="w-5 h-5 text-brand-primary" />
-                <span>{locale === 'ar' ? 'نموذج تسجيل تاجر جديد' : 'Vendor Onboarding Form'}</span>
-              </h2>
+              <div className="flex items-center flex-wrap gap-2.5">
+                <h2 className="text-lg font-bold text-ink inline-flex items-center gap-2">
+                  <Store className="w-5 h-5 text-brand-primary" />
+                  <span>{locale === 'ar' ? 'نموذج تسجيل تاجر جديد' : 'Vendor Onboarding Form'}</span>
+                </h2>
+                {plans.find((p) => p.code === selectedPlanCode) && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-700" />
+                    <span>
+                      {locale === 'ar' ? 'الباقة المختارة: ' : 'Selected Plan: '}
+                      {pickLocalized(plans.find((p) => p.code === selectedPlanCode)!.name, locale)}
+                    </span>
+                  </span>
+                )}
+              </div>
               <a
                 href={`${ADMIN_URL}/vendor/login`}
                 className="text-xs font-bold text-brand-primary hover:underline"

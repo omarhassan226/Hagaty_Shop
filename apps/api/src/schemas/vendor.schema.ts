@@ -89,6 +89,9 @@ export class Vendor {
   @Prop({ type: VendorShippingPolicySubdoc, default: () => ({}) })
   shippingPolicy: VendorShippingPolicySubdoc;
 
+  @Prop({ type: String, default: 'early_vendor' })
+  requestedPlanCode?: string;
+
   @Prop({
     type: String,
     enum: ['pending', 'approved', 'rejected', 'suspended'],

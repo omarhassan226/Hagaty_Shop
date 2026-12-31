@@ -173,6 +173,7 @@ export class VendorsService {
       customShippingFee: number;
       estimatedDeliveryTextAr: string;
       returnPolicyAr?: string;
+      requestedPlanCode?: string;
       businessDocuments: Array<{ label: string; url: string }>;
       acceptedTerms: true;
     },
@@ -246,6 +247,7 @@ export class VendorsService {
           estimatedDeliveryTextAr: input.estimatedDeliveryTextAr,
           returnPolicyAr: input.returnPolicyAr?.trim() || undefined,
         },
+        requestedPlanCode: input.requestedPlanCode?.trim() || 'early_vendor',
         approvalStatus: 'pending',
         storeStatus: 'draft',
         acceptedTermsAt: new Date(),
@@ -678,23 +680,27 @@ export class VendorsService {
         vendor.storeStatus = 'active';
       }
 
-      // Ensure vendor has an active subscription (defaults to free Early Vendor plan)
+      // Ensure vendor has an active subscription (uses vendor's requestedPlanCode or defaults to free Early Vendor plan)
       const existingSub = await this.subscriptionModel
         .findOne({ vendorId: vendor._id, status: 'active' })
         .exec();
       if (!existingSub) {
         const plans = await this.ensureDefaultPlans();
-        const earlyPlan = plans.find((p) => p.code === 'early_vendor') ?? plans[0];
-        if (earlyPlan) {
+        const chosenPlan =
+          plans.find((p) => p.code === vendor.requestedPlanCode) ??
+          plans.find((p) => p.code === 'early_vendor') ??
+          plans[0];
+        if (chosenPlan) {
           const now = new Date();
-          const endDate = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000); // 90-day launch period
+          const durationDays = chosenPlan.monthlyPriceEgp === 0 ? 90 : 30;
+          const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
           await this.subscriptionModel.create({
             vendorId: vendor._id,
-            planId: earlyPlan._id,
-            planCodeSnapshot: earlyPlan.code,
-            planNameSnapshot: earlyPlan.name,
-            priceEgpSnapshot: earlyPlan.monthlyPriceEgp,
-            maxProductsSnapshot: earlyPlan.maxProducts,
+            planId: chosenPlan._id,
+            planCodeSnapshot: chosenPlan.code,
+            planNameSnapshot: chosenPlan.name,
+            priceEgpSnapshot: chosenPlan.monthlyPriceEgp,
+            maxProductsSnapshot: chosenPlan.maxProducts,
             status: 'active',
             startDate: now,
             endDate,
